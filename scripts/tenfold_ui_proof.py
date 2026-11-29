@@ -46,6 +46,27 @@ def main():
     evidence = worker.execute(job)
     if evidence.status != "completed" or evidence.exit_code != 0 or evidence.touched_paths or not evidence.isolated:
         raise RuntimeError(str(evidence))
+    projection_bp = BlueprintManifest("prime-manager-pm0-fixture", 1,
+        ("ROADMAP.md@2b49936a82f8ad5ddbe30cb0e24f45b51957c312", "Prime-OS@c209d2178c83203626f0f9eda89682d796bd321d"),
+        (Requirement("PM0-FIXTURE", "Prepare a renderer-only non-authorizing fixture projection", "ROADMAP.md sections 10, 12, 53, 56"),))
+    projection_node = CampaignNode("fixture-proof", "PM0-PREPARATION", ("PM0-FIXTURE",),
+        "Prove fixture rejection and presentation-only boundaries", evidence_obligations=("fixture-tests",))
+    projection_campaign = derive_campaign(projection_bp, nodes=(projection_node,),
+        milestones=(Milestone("PM0-PREPARATION",1,(projection_node.node_id,),("prime","security")),), matrix=FOUNDING_MATRIX)
+    projection_review = independently_assure(projection_bp, projection_campaign)
+    if not projection_review.passed or projection_node.node_id not in Foreman(projection_campaign).frontier()["ready"]:
+        raise RuntimeError("fixture proof frontier invalid")
+    projection_task = TaskPacket("pm-fixture-proof", projection_campaign.campaign_id, 1, projection_node.node_id,
+        "pm-fixture-worker",1,projection_node.objective,("app/renderer/p1-preview.mjs","tests/p1-preview.test.mjs"),
+        ("process",),("read",),("fixture-tests",),("source_moved",),"pm0-preparation",source).sealed()
+    projection_job = WorkerJob("pm0-fixture-tests",projection_task,JobKind.PROCESS,"process",".",
+        argv=("node","--test","tests/p1-preview.test.mjs"),timeout_seconds=20).sealed()
+    projection_evidence = worker.execute(projection_job)
+    if projection_evidence.status != "completed" or projection_evidence.exit_code != 0 or projection_evidence.touched_paths or not projection_evidence.isolated:
+        raise RuntimeError(str(projection_evidence))
+    print(json.dumps({"projection_campaign":projection_campaign.digest,"derivation":asdict(projection_review),
+        "worker":asdict(projection_evidence),"worker_evidence_digest":projection_evidence.digest,
+        "scope":"PM0 renderer preparation only"},sort_keys=True))
     if source != git("rev-parse","HEAD") or git("status","--porcelain","--untracked-files=all"):
         raise RuntimeError("source moved during proof")
     print(json.dumps({"source":source,"campaign":campaign.digest,"frontier":frontier,"derivation":asdict(proof),"worker":asdict(evidence),"worker_evidence_digest":evidence.digest,"scope":"UI reference only; no PM0/PM1 or release proof"}, sort_keys=True))
