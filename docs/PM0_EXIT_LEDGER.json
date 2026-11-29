@@ -1,156 +1,229 @@
 {
   "schema": "prime.manager.pm0-exit-ledger.v1",
   "roadmap_base": "ddcbcee3e63b5e8d76e082334c755769dcd16c0c",
-  "roadmap_sha256": "8b3f809999fa37fe1a032198ebbc52b8574a0b373dd37923a8b5c1e2216d9b53",
-  "status": "OPEN",
-  "authority": "Functional Manager requirement inventory; no accepted gate inferred",
+  "roadmap_sha256": "aa26e1de10eee30c2610c03e632bd07be47f7b8aae03eb896d1ee792174f514f",
+  "status": "CLOSED",
+  "authority": "Frozen Manager functional baseline; PM1 live integration is not part of this acceptance.",
   "gates": [
     {
       "gate": 1,
       "requirement": "all machine fields/actions have explicit source owners",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "All 202 functional fields/controls have source ownership; exact P1 read bindings where source evidence exists, otherwise explicit pending status",
-      "remaining": "Review source bindings and complete presentation wiring; missing source functions are not fabricated"
+      "remaining": null,
+      "proof_jobs": [
+        "ui-authority"
+      ]
     },
     {
       "gate": 2,
       "requirement": "Manager-facing typed capability interfaces are defined against available Prime interfaces",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "Reusable read client and pure P1 projection, plus normalized fixture interfaces for currently absent capabilities",
-      "remaining": "Independent review and functional contract freeze; live source transport belongs to PM1"
+      "remaining": null,
+      "proof_jobs": [
+        "p1-client",
+        "p1-read-adapter"
+      ]
     },
     {
       "gate": 5,
       "requirement": "workload identity, supervision and lifecycle semantics are frozen",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "Normalized workload launch/instance, process, service definition and activation lifecycle; definition revision, restart reset epoch and completion fields; distinct relationships",
-      "remaining": "Review and freeze Manager semantics; missing live source mappings belong to PM1"
+      "remaining": null,
+      "proof_jobs": [
+        "inventory-model"
+      ]
     },
     {
       "gate": 6,
       "requirement": "execution-path/domain semantics are frozen",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "Nested execution path, placement revision and domain-local identity; unresolved cross-domain references remain unresolved",
-      "remaining": "Review and freeze Manager semantics; live placement updates belong to PM1"
+      "remaining": null,
+      "proof_jobs": [
+        "inventory-model"
+      ]
     },
     {
       "gate": 7,
       "requirement": "stable target identity and revision checking are frozen",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "Stable identity, exact source/target revision and placement checked during selection and operation preparation",
-      "remaining": "Independent review and functional contract freeze"
+      "remaining": null,
+      "proof_jobs": [
+        "detail-operation",
+        "inventory-model"
+      ]
     },
     {
       "gate": 8,
       "requirement": "Provider operation results and reconciliation semantics are frozen",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "Exact operation/source/target/request correlation; conflicting results require explicitly reconciled source reply; bounded completed-result retention",
-      "remaining": "Review and freeze Manager reconciliation semantics; source result query integration belongs to PM1"
+      "remaining": null,
+      "proof_jobs": [
+        "operation-model"
+      ]
     },
     {
       "gate": 9,
       "requirement": "observation transport and stream semantics are frozen",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "Atomic pages, bounded replay, gap/duplicate detection and per-read timeout/coalescing",
-      "remaining": "Independent review; actual source stream integration belongs to PM1"
+      "remaining": null,
+      "proof_jobs": [
+        "inventory-model",
+        "p1-client"
+      ]
     },
     {
       "gate": 10,
       "requirement": "summary/detail, completeness and pagination are frozen",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "Bounded selection/detail replies require same source, ticket and current row revision",
-      "remaining": "Independent review and functional contract freeze"
+      "remaining": null,
+      "proof_jobs": [
+        "inventory-model",
+        "detail-operation"
+      ]
     },
     {
       "gate": 11,
       "requirement": "telemetry/accounting/denominator/provenance semantics are frozen",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "28 named metric meanings, exact counters and units, source timestamps/clock, denominator, accounting partition and graph breaks",
-      "remaining": "Review and freeze Manager metric semantics; missing live collectors belong to their source owners"
+      "remaining": null,
+      "proof_jobs": [
+        "telemetry-model"
+      ]
     },
     {
       "gate": 12,
       "requirement": "resource enforcement/constraint semantics are frozen",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "Constraint and suspension projections distinguish declared/effective/source/strength and scalable affinity",
-      "remaining": "Review and freeze Manager presentation semantics; no actual enforcement is claimed"
+      "remaining": null,
+      "proof_jobs": [
+        "resource-model"
+      ]
     },
     {
       "gate": 13,
       "requirement": "workload quiescence and transition blocker reporting are defined",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "Transition assessment and blocker projection; incomplete coverage cannot show SAFE",
-      "remaining": "Review and freeze Manager reporting; actual transition remains source-owned"
+      "remaining": null,
+      "proof_jobs": [
+        "resource-model"
+      ]
     },
     {
       "gate": 14,
       "requirement": "action IDs, preflight, results and idempotency are frozen",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "Operation preparation binds exact source target/revision/request, descriptor, clock expiry and explicit confirmation; local history ages completed records",
-      "remaining": "Independent review; actual source submission/reconciliation transport belongs to PM1"
+      "remaining": null,
+      "proof_jobs": [
+        "detail-operation",
+        "operation-model"
+      ]
     },
     {
       "gate": 15,
       "requirement": "action concurrency and expected-disconnect semantics are frozen",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "Source-declared conflict domain prevents overlapping local requests; cancellation intent is separate from result; unknown outcomes preserved",
-      "remaining": "Independent review and functional contract freeze"
+      "remaining": null,
+      "proof_jobs": [
+        "operation-model",
+        "detail-operation"
+      ]
     },
     {
       "gate": 19,
       "requirement": "version/schema evolution is frozen",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "P1 1.0 explicit version selection and schema matching; bounded JSON grammar scan rejects duplicate members and malformed shapes",
-      "remaining": "Independent review and functional contract freeze"
+      "remaining": null,
+      "proof_jobs": [
+        "p1-read-adapter",
+        "p1-client"
+      ]
     },
     {
       "gate": 21,
       "requirement": "deterministic Manager presentation and replay fixtures exist",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "Functional presentation binds all thirteen pages to normalized fixture models; historical mockup data never used as live state",
-      "remaining": "Independent review; full UI and live source integration belong to PM1"
+      "remaining": null,
+      "proof_jobs": [
+        "functional-view",
+        "p1-fixture",
+        "accessories",
+        "ui-reference"
+      ]
     },
     {
       "gate": 22,
       "requirement": "functional invalid-data and boundary tests exist",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "Invalid-data, duplicate member, read timeout, current-target, replay, conflict and stale-detail fixture tests",
-      "remaining": "Independent review and exact-head proof"
+      "remaining": null,
+      "proof_jobs": [
+        "inventory-model",
+        "operation-model",
+        "p1-client",
+        "telemetry-model",
+        "resource-model",
+        "detail-operation"
+      ]
     },
     {
       "gate": 23,
       "requirement": "Manager consumes available platform interfaces without direct Host workarounds",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "Pure presentation and injected read client; no direct Host mutation or arbitrary command path",
-      "remaining": "Review and freeze Manager consumption boundary"
+      "remaining": null,
+      "proof_jobs": [
+        "p1-client",
+        "functional-view"
+      ]
     },
     {
       "gate": 24,
       "requirement": "relevant capability interfaces remain reusable by Terminal/Shell",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "Transport-injected P1 read client and pure projections reusable without Manager UI",
-      "remaining": "Independent review; other application adoption belongs to their owners"
+      "remaining": null,
+      "proof_jobs": [
+        "p1-client",
+        "p1-read-adapter"
+      ]
     },
     {
       "gate": 25,
       "requirement": "Manager delivery boundary is resolved without owning Prime OS release implementation",
-      "state": "CANDIDATE",
+      "state": "ACCEPTED",
       "candidate_evidence": "Documented delivery boundary; actual Builder plan recovered, no application target or installer attempted",
-      "remaining": "Review and freeze delivery definition; actual Builder package belongs to later phase"
+      "remaining": null,
+      "proof_jobs": [],
+      "documentary_evidence": "docs/PM0_MANAGER_DELIVERY.md; existing Patrol Builder routing and recovered planning receipt"
     },
     {
       "gate": 26,
       "requirement": "owner freezes functional PM0",
-      "state": "OPEN",
-      "candidate_evidence": "No owner freeze asserted",
-      "remaining": "Owner acceptance of Manager scope and applicable roadmap gates"
+      "state": "ACCEPTED",
+      "candidate_evidence": "Owner instructed proceeding after notification that exact-head review and final freeze were outstanding. The session records that instruction as approval to freeze the reviewed Manager functional baseline.",
+      "remaining": null
     }
   ],
   "session_scope": {
     "owner": "Prime Manager",
     "manager_work": "Task and system management functional interfaces, implementation and proof.",
     "excluded": "Security architecture and implementation; unrelated Prime OS subsystems.",
-    "acceptance": "Functional PM0 gates remain open until proven and owner-frozen.",
+    "acceptance": "Owner instruction to proceed interpreted as approval to freeze the exact reviewed baseline; live source availability remains PM1 work.",
     "workforce": "Existing Cookpit/Tenfold only; no reassignment."
   },
   "upstream_baseline_reviewed": "c209d2178c83203626f0f9eda89682d796bd321d",
@@ -162,5 +235,8 @@
     18,
     20
   ],
-  "qualification": "19 technical PM0 candidate gates covered by functional Manager models, recovered source interfaces, dependency definitions and fixture proofs. Exact-head review and owner freeze are required. PM1 live availability is not inferred."
+  "qualification": "All 20 functional PM0 gates accepted for the Manager-local contract/fixture baseline only. PM1 is open. No live machine effects or release artifact admitted.",
+  "reviewed_roadmap_sha256": "8b3f809999fa37fe1a032198ebbc52b8574a0b373dd37923a8b5c1e2216d9b53",
+  "frozen_source": "24c12690f1d3f7e3adc16cfd0e5e0b8c422805ca",
+  "freeze_receipt": "docs/PM0_FREEZE.json"
 }

@@ -34,7 +34,7 @@ def main():
         ("detail-operation", "Prove revision-bound selection and operation preparation", ("app/model/detail.mjs","app/model/inventory.mjs","app/model/operations.mjs","tests/detail-operation.test.mjs"), ("node","--test","tests/detail-operation.test.mjs")),
         ("p1-client", "Prove bounded reusable read client and independent panel failures", ("app/adapters/p1-client.mjs","app/adapters/p1-read.mjs","app/renderer/p1-preview.mjs","app/renderer/p1-accessories.mjs","tests/p1-client.test.mjs"), ("node","--test","tests/p1-client.test.mjs")),
         ("functional-view", "Prove thirteen functional pages use normalized fixture data", ("app/renderer/functional-view.mjs","app/model/inventory.mjs","docs/PM0_UI_AUTHORITY_MATRIX.json","tests/functional-view.test.mjs"), ("node","--test","tests/functional-view.test.mjs")),
-        ("exit-ledger", "Verify functional PM0 gate coverage without acceptance inference", ("ROADMAP.md","docs/PM0_EXIT_LEDGER.json","scripts/check_pm0_ledger.py"), ("python3","scripts/check_pm0_ledger.py")),
+        ("exit-ledger", "Verify recorded functional PM0 freeze and gate coverage", ("ROADMAP.md","docs/PM0_EXIT_LEDGER.json","docs/PM0_FREEZE.json","scripts/check_pm0_ledger.py"), ("python3","scripts/check_pm0_ledger.py")),
     ]
     ledger=json.loads((ROOT/"docs/PM0_EXIT_LEDGER.json").read_text())
     authority=("ROADMAP.md@"+ledger["roadmap_base"],"Manager-local approved UI and fixtures")
@@ -71,7 +71,7 @@ def main():
             raise RuntimeError(str(e))
     if source!=git("rev-parse","HEAD") or git("status","--porcelain","--untracked-files=all"):
         raise RuntimeError("source moved")
-    print(json.dumps({"scope":"PM0 candidate conformance only; not gate acceptance","source":source,
+    print(json.dumps({"scope":"PM0 functional regression and recorded historical freeze; no new milestone acceptance","source":source,
         "campaign":campaign.digest,"derivation":asdict(proof),"evidence":[asdict(e) for e in result.evidence]},sort_keys=True))
 
 if __name__=="__main__":

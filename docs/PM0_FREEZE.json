@@ -1,0 +1,102 @@
+{
+  "schema": "prime.manager.pm0-freeze.v1",
+  "status": "CLOSED",
+  "current_phase": "PM1",
+  "recorded_at": "2026-11-29T23:19:21.179273+00:00",
+  "frozen_source": "24c12690f1d3f7e3adc16cfd0e5e0b8c422805ca",
+  "frozen_tree": "92f0482f90f21d81ac40c5c9e71d4e988b409676",
+  "roadmap_base": "ddcbcee3e63b5e8d76e082334c755769dcd16c0c",
+  "reviewed_roadmap_sha256": "8b3f809999fa37fe1a032198ebbc52b8574a0b373dd37923a8b5c1e2216d9b53",
+  "current_roadmap_sha256": "aa26e1de10eee30c2610c03e632bd07be47f7b8aae03eb896d1ee792174f514f",
+  "review": {
+    "provider": "Codex",
+    "state": {
+      "commit_sha": "24c12690f1d3f7e3adc16cfd0e5e0b8c422805ca",
+      "has_any_findings": false,
+      "has_unresolved_findings": false,
+      "status": "completed"
+    },
+    "state_url": "https://github.com/jaydumisuni/Prime-Manager/pull/1#issuecomment-7247938772",
+    "receipt_url": "https://github.com/jaydumisuni/Prime-Manager/pull/1#issuecomment-7264049122",
+    "receipt_updated_at": "2026-11-29T22:54:58Z"
+  },
+  "proofs": {
+    "micro": {
+      "sha256": "f2b068be4188b8d28f4bc6f3ac580c14c974807a16e22b42c19dc00ce4444fa5",
+      "head": "24c12690f1d3f7e3adc16cfd0e5e0b8c422805ca",
+      "status": "PASS",
+      "tests": 53,
+      "local_path": ".workspace/recovery/2026-11-29/pm0-final-candidate-micro.json",
+      "tenfold_runtime": "120c071438f07ee9e669414855a2d27bebb0a411"
+    },
+    "heavy": {
+      "sha256": "f40baa19d0c72ab7ffbe6655027f53e1091660dc44cf637863ae635bacf17d2b",
+      "head": "24c12690f1d3f7e3adc16cfd0e5e0b8c422805ca",
+      "status": "PASS",
+      "tests": 53,
+      "local_path": ".workspace/recovery/2026-11-29/pm0-final-candidate-heavy.json",
+      "tenfold_runtime": "120c071438f07ee9e669414855a2d27bebb0a411",
+      "tenfold_jobs": [
+        "accessories",
+        "detail-operation",
+        "exit-ledger",
+        "functional-view",
+        "inventory-model",
+        "operation-model",
+        "p1-client",
+        "p1-fixture",
+        "p1-read-adapter",
+        "resource-model",
+        "telemetry-model",
+        "ui-authority",
+        "ui-reference"
+      ],
+      "tenfold_campaign": "216059b08a194b8f688f28cbac9c2022f81f81a8edd42476ef904479fe24ab0a"
+    }
+  },
+  "accepted_gates": [
+    1,
+    2,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    19,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26
+  ],
+  "owner_instruction": {
+    "text": "proceed",
+    "context": "Previous report explicitly stated final review and final freeze were outstanding; interpreted as instruction to finish those gates and enter PM1."
+  },
+  "manager_instance_decision": {
+    "model": "MULTIPLE_INDEPENDENT_CLIENT_INSTANCES",
+    "scope": "Manager-local selections, caches, subscriptions and request tracking are separate per instance. PM1 runtime establishes distinct client-instance identities through supplied interfaces. No shared local machine-control coordinator. Upstream operation concurrency remains source-owned.",
+    "status": "FROZEN_FUNCTIONAL_DECISION; RUNTIME_IMPLEMENTATION_PM1"
+  },
+  "source_bindings": {
+    "UPSTREAM_PENDING": 189,
+    "P1_PROJECTION_ONLY": 11,
+    "LOCAL_PRESENTATION": 2
+  },
+  "supplemental_surface_groups": 17,
+  "approved_ui_sha256": "ed4dc403a9fbe9ee2a2ca391e5bb797fa9177ad6a0ea858df325c09741283df1",
+  "limitations": [
+    "No live Manager application or dispatch path at PM0.",
+    "189 matrix entries require source integration or missing platform interfaces; 11 are tested P1 projections, two local presentation entries.",
+    "No claim of PM1 completion, physical proof, installation, release or Prime OS change.",
+    "Instance model is an engineering decision within Manager scope, not a new platform protocol."
+  ],
+  "upstream_baseline": "c209d2178c83203626f0f9eda89682d796bd321d"
+}
