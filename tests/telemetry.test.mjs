@@ -33,3 +33,10 @@ test('signed temperatures, missing denominators and explicit stream gaps',()=>{
  const h=new MetricHistory();h.append(base);h.append({...base,tick:'110',value:'9007199254740994'},{gap:true});
  assert.equal(h.view()[1].break,true);
 });
+test('accounting partition is explicit; shared usage cannot become additive',()=>{
+ assert.equal(metric(base).aggregation,'NON_SUMMABLE');
+ const m={...base,aggregation:'DISJOINT_PARTITION',partitionId:'host-cpu'};
+ assert.equal(metric(m).partitionId,'host-cpu');
+ assert.throws(()=>metric({...m,provenance:'SHARED'}));
+ assert.equal(counterDelta(m,{...m,tick:'120',value:'9007199254740999',partitionId:'guest-cpu'}),null);
+});

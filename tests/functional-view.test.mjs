@@ -37,3 +37,11 @@ test('P1 projection-only fields map exact values without inventing unsupported r
  assert.equal(v.metrics.find(m=>m.label==='Logical CPUs').value,'16');
  assert.equal(v.metrics.find(m=>m.label==='RAM available').state,'UNAVAILABLE');
 });
+test('independent Host data are not combined with another Host inventory',()=>{
+ const m=new InventoryModel(source);
+ m.begin({source,snapshot:'s',revision:'v',sequence:'1',coverage:'COMPLETE',cursor:null,nextCursor:null,rows:[row('process','a',{pid:'5'})]});
+ const p1={state:'PROJECTED',host:{id:'other',generation:'g'},hardware:{state:'OBSERVED',data:{logicalCpus:'16'}}};
+ const v=presentPage(matrix,'Processes',{inventory:m,p1});
+ assert.equal(v.metrics.find(m=>m.label==='Logical CPUs').state,'UNAVAILABLE');
+ assert.equal(v.rows[0].cells[v.columns.indexOf('PID')].value,'5');
+});

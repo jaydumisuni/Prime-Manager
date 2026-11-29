@@ -17,6 +17,14 @@ const copySource = s => {
 };
 const key = (kind,id,domain) => JSON.stringify([kind,id,domain]);
 function optional(v){if(v===null||v===undefined)return null;if(!text(v))throw Error('INVALID_TEXT');return v;}
+function enumOptional(v,values){if(v===undefined||v===null)return null;if(!values.includes(v))throw Error('INVALID_ENUM');return v;}
+function observation(v){
+ if(v===undefined||v===null)return null;
+ if(!obj(v)||!text(v.observedAt)||!text(v.receivedAt)||
+   !(v.clock===null&&v.tick===null||text(v.clock)&&counter(v.tick))||
+   !Array.isArray(v.limitations)||v.limitations.length>64||!v.limitations.every(text))throw Error('INVALID_OBSERVATION');
+ return {observedAt:v.observedAt,receivedAt:v.receivedAt,clock:v.clock,tick:v.tick,limitations:[...v.limitations]};
+}
 function reference(r){
   if(!obj(r)||!KINDS.has(r.kind)||!text(r.id)||!text(r.domain))throw Error('INVALID_REFERENCE');
   return {kind:r.kind,id:r.id,domain:r.domain};
@@ -29,7 +37,7 @@ function row(r){
     throw Error('INVALID_PATH');
   if(!Array.isArray(r.relationships)||r.relationships.length>128)throw Error('INVALID_RELATIONSHIPS');
   const relationships=r.relationships.map(x=>{
-    if(!['PRIMARY','SHARED','SERVICE','PARENT','ACTIVATION','UNATTRIBUTED'].includes(x?.role))throw Error('INVALID_RELATIONSHIP');
+    if(!['PRIMARY','SHARED','SERVICE','PARENT','ACTIVATION','DEPENDENCY','UNATTRIBUTED'].includes(x?.role))throw Error('INVALID_RELATIONSHIP');
     const target=reference(x.target);
     if(x.role==='PARENT'&&(r.kind!=='process'||target.kind!=='process'||target.domain!==r.domain||target.id===r.id))throw Error('INVALID_PARENT');
     return {role:x.role,target};
@@ -40,13 +48,22 @@ function row(r){
   return {kind:r.kind,id:r.id,revision:r.revision,domain:r.domain,label:r.label,state:r.state,
     nativeState:optional(r.nativeState),owner:optional(r.owner),initiator:optional(r.initiator),
     account:optional(r.account),launchId:optional(r.launchId),placementRevision:optional(r.placementRevision),
+    classification:optional(r.classification),applicationId:optional(r.applicationId),profileRevision:optional(r.profileRevision),
+    policyRevision:optional(r.policyRevision),runtime:optional(r.runtime),architecture:optional(r.architecture),
+    executableRevision:optional(r.executableRevision),completion:enumOptional(r.completion,['SUCCEEDED','FAILED','TERMINATED','CRASHED','INTERRUPTED','UNKNOWN']),
+    definitionRevision:optional(r.definitionRevision),serviceScope:optional(r.serviceScope),
+    persistence:enumOptional(r.persistence,['PERSISTENT','TRANSIENT','SESSION','PROVIDER','UNKNOWN']),
+    activationPolicy:enumOptional(r.activationPolicy,['BOOT','LOGIN','ON_DEMAND','EVENT','SCHEDULED','MANUAL','DISABLED','UNKNOWN']),
+    activationLabel:optional(r.activationLabel),restartPolicy:optional(r.restartPolicy),lastExit:optional(r.lastExit),
+    restartCount:r.restartCount===undefined||r.restartCount===null?null:(counter(r.restartCount)?r.restartCount:(()=>{throw Error('INVALID_RESTART_COUNT');})()),
+    restartEpoch:optional(r.restartEpoch),
     path:r.path.map(x=>({kind:x.kind,id:x.id})),relationships,pid};
 }
 const rowKey=r=>key(r.kind,r.id,r.domain);
 // One inventory stream/consistency domain per instance. No global atomicity claim.
 export class InventoryModel{
   #source; #revision; #seq; #rows=new Map(); #tombstones=new Map(); #seen=new Map(); #eventIds=new Map();
-  #retainedUnits=0;#replayUnits=0;
+  #retainedUnits=0;#replayUnits=0;#observation=null;
   #state='EMPTY'; #coverage='PARTIAL'; #reason=null; #pending=null;
   constructor(source){this.#source=copySource(source);}
   #resync(reason){this.#state='RESYNC_REQUIRED';this.#reason=reason;this.#pending=null;return false;}
@@ -61,7 +78,7 @@ export class InventoryModel{
       if(this.#seq!==undefined&&BigInt(page.sequence)<BigInt(this.#seq))throw Error('STALE_SNAPSHOT');
       if(this.#seq===page.sequence&&this.#revision!==page.revision)throw Error('INCONSISTENT_SNAPSHOT_REVISION');
       this.#pending={snapshot:page.snapshot,revision:page.revision,sequence:page.sequence,coverage:page.coverage,
-        cursor:null,cursors:new Set(),rows:new Map(),units:0};
+        cursor:null,cursors:new Set(),rows:new Map(),units:0,observation:observation(page.observation)};
       return this.append(page);
     }catch(e){return this.#resync(e.message);}
   }
@@ -69,7 +86,7 @@ export class InventoryModel{
     try{
       const p=this.#pending;
       if(!p||!obj(page)||!sameSource(page.source,this.#source)||page.snapshot!==p.snapshot||
-        page.revision!==p.revision||page.sequence!==p.sequence||page.coverage!==p.coverage||page.cursor!==p.cursor)
+        page.revision!==p.revision||page.sequence!==p.sequence||page.coverage!==p.coverage||page.cursor!==p.cursor||JSON.stringify(observation(page.observation))!==JSON.stringify(p.observation))
         throw Error('SNAPSHOT_MISMATCH');
       if(!Array.isArray(page.rows)||page.rows.length+p.rows.size>MAX_ROWS||
         !(page.nextCursor===null||text(page.nextCursor)))throw Error('INVALID_PAGE');
@@ -78,7 +95,7 @@ export class InventoryModel{
         if(p.cursors.has(page.nextCursor)||p.cursors.size>=128)throw Error('CURSOR_LOOP');
         p.cursors.add(page.nextCursor);p.cursor=page.nextCursor;return true;
       }
-      this.#rows=p.rows;this.#retainedUnits=p.units;this.#revision=p.revision;this.#seq=p.sequence;this.#coverage=p.coverage;
+      this.#rows=p.rows;this.#retainedUnits=p.units;this.#observation=p.observation;this.#revision=p.revision;this.#seq=p.sequence;this.#coverage=p.coverage;
       this.#tombstones.clear();this.#seen.clear();this.#eventIds.clear();this.#replayUnits=0;this.#pending=null;this.#state='CURRENT';this.#reason=null;
       return true;
     }catch(e){return this.#resync(e.message);}
@@ -88,7 +105,7 @@ export class InventoryModel{
   rebind(source){
     const next=copySource(source);
     if(sameSource(next,this.#source))return;
-    this.#source=next;this.#revision=undefined;this.#seq=undefined;
+    this.#source=next;this.#observation=null;this.#revision=undefined;this.#seq=undefined;
     this.#rows.clear();this.#retainedUnits=0;this.#tombstones.clear();this.#seen.clear();this.#eventIds.clear();this.#replayUnits=0;this.#pending=null;
     this.#state='EMPTY';this.#coverage='PARTIAL';this.#reason='SOURCE_CHANGED';
   }
@@ -104,7 +121,8 @@ export class InventoryModel{
       else if(e.type==='HEARTBEAT')normalized=null;
       else throw Error('UNKNOWN_EVENT');
       // Exact normalized replay comparison; no unbounded event journal.
-      const stamp=JSON.stringify([e.sequence,e.eventId,e.baseRevision,e.revision,e.type,normalized]);
+      const obs=observation(e.observation);
+      const stamp=JSON.stringify([e.sequence,e.eventId,e.baseRevision,e.revision,e.type,normalized,obs]);
       if(this.#seen.has(e.sequence)){
         if(this.#seen.get(e.sequence).stamp!==stamp)throw Error('CONFLICTING_REPLAY');
         return true;
@@ -128,16 +146,17 @@ export class InventoryModel{
         if(units>MAX_RETAINED_UNITS)throw Error('INVENTORY_SIZE_LIMIT');
         this.#retainedUnits=units;this.#rows.set(k,normalized);
       }
-      this.#seq=e.sequence;this.#revision=e.revision;this.#seen.set(e.sequence,{stamp,id:e.eventId});this.#eventIds.set(e.eventId,e.sequence);this.#replayUnits+=stamp.length;
+      this.#seq=e.sequence;this.#revision=e.revision;this.#observation=obs;this.#seen.set(e.sequence,{stamp,id:e.eventId});this.#eventIds.set(e.eventId,e.sequence);this.#replayUnits+=stamp.length;
       while(this.#seen.size>MAX_EVENTS||this.#replayUnits>MAX_REPLAY_UNITS){const oldest=this.#seen.keys().next().value;const saved=this.#seen.get(oldest);this.#replayUnits-=saved.stamp.length;this.#eventIds.delete(saved.id);this.#seen.delete(oldest);}
       return true;
     }catch(err){return this.#resync(err.message);}
   }
-  view(){
-    // Detached presentation records; callers cannot change retained model state.
+  metadata(){
     return structuredClone({source:this.#source,revision:this.#revision??null,sequence:this.#seq??null,
-      state:this.#state,coverage:this.#coverage,reason:this.#reason,rows:[...this.#rows.values()],
-      tombstones:[...this.#tombstones.values()]});
+      observation:this.#observation,state:this.#state,coverage:this.#coverage,reason:this.#reason});
+  }
+  view(){
+    return {...this.metadata(),rows:structuredClone([...this.#rows.values()]),tombstones:structuredClone([...this.#tombstones.values()])};
   }
   resolve(ref){
     const r=reference(ref),k=key(r.kind,r.id,r.domain);

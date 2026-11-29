@@ -6,17 +6,21 @@ const text=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const PROVENANCE=new Set(['CORE_OBSERVED','PROVIDER_OBSERVED','DERIVED','ESTIMATED','SHARED','UNATTRIBUTED','UNSUPPORTED','UNAVAILABLE']);
 const UNITS=new Set(['BYTES','BYTES_PER_SECOND','MICROSECONDS','NANOSECONDS','COUNT','MILLI_CELSIUS','MILLIWATTS','MICROJOULES','RATIO']);
 const fields=['host','boot','core','provider','incarnation','domain','subject','metric','unit','denominatorId','accountingRevision'];
-const same=(a,b)=>fields.every(k=>a[k]===b[k]);
+const same=(a,b)=>fields.every(k=>a[k]===b[k])&&a.aggregation===b.aggregation&&a.partitionId===b.partitionId;
 export function metric(input){
  if(!input||!fields.every(k=>text(input[k]))||!UNITS.has(input.unit)||!PROVENANCE.has(input.provenance)||
     !decimal(input.tick)||!text(input.clock)||!['GAUGE','COUNTER'].includes(input.kind))throw Error('INVALID_METRIC');
+ const aggregation=input.aggregation??'NON_SUMMABLE',partitionId=input.partitionId??null;
+ if(!['NON_SUMMABLE','DISJOINT_PARTITION'].includes(aggregation)||
+    (aggregation==='DISJOINT_PARTITION'?(!text(partitionId)||['SHARED','UNATTRIBUTED','UNSUPPORTED','UNAVAILABLE'].includes(input.provenance)):partitionId!==null))
+  throw Error('INVALID_ACCOUNTING_PARTITION');
  const absent=['UNSUPPORTED','UNAVAILABLE'].includes(input.provenance);
  if(absent?input.value!==null:!(decimal(input.value)||(input.unit==='MILLI_CELSIUS'&&input.kind==='GAUGE'&&signed(input.value))))throw Error('INVALID_VALUE');
  if(input.unit==='RATIO'){
    if(!(absent&&input.denominator===null)&&(!decimal(input.denominator)||input.denominator==='0'))throw Error('INVALID_DENOMINATOR');
  }else if(input.denominator!==null)throw Error('UNEXPECTED_DENOMINATOR');
  return {...Object.fromEntries(fields.map(k=>[k,input[k]])),tick:input.tick,clock:input.clock,kind:input.kind,
-  provenance:input.provenance,value:input.value,denominator:input.denominator};
+  provenance:input.provenance,value:input.value,denominator:input.denominator,aggregation,partitionId};
 }
 // Return exact decimal percentage for presentation only, preserving >100%
 // when the declared denominator is one CPU and the numerator spans CPUs.

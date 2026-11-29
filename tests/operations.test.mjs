@@ -19,7 +19,8 @@ test('disconnect requires reconciliation; expected disconnect not automatic succ
  assert.equal(h.request('a',target,'HOST_REBOOT'),false);
  assert.ok(h.observe('a',target,'COMPLETED',{result:'UNKNOWN_FINAL_STATE'}));
  assert.equal(h.view('a').phase,'RECONCILE');
- assert.ok(h.observe('a',target,'COMPLETED',{result:'COMMITTED_EXPECTED_DISCONNECT'}));
+ assert.equal(h.observe('a',target,'COMPLETED',{result:'COMMITTED_EXPECTED_DISCONNECT'}),false);
+ assert.ok(h.observe('a',target,'COMPLETED',{result:'COMMITTED_EXPECTED_DISCONNECT',reconciled:true}));
  const h2=new OperationHistory();h2.request('b',target);
  assert.equal(h2.observe('b',target,'COMPLETED',{result:'COMMITTED_EXPECTED_DISCONNECT'}),false);
 });

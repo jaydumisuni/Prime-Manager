@@ -42,10 +42,10 @@ export class OperationHistory{
   if(!r||!r.cancellationSupported||!['ACCEPTED','DISPATCHED'].includes(r.phase)||r.cancelRequested)return false;
   r.cancelRequested=true;return true;
  }
- observe(id,binding,phase,{result=null,resultRevision=null,detail=null}={}){
+ observe(id,binding,phase,{result=null,resultRevision=null,detail=null,reconciled=false}={}){
   const record=this.#records.get(id);
   if(!record||!equal(record.target,normalize(binding))||!PHASES.has(phase)||phase==='REQUESTED')return false;
-  if(detail!==null&&!text(detail)||resultRevision!==null&&!text(resultRevision))return false;
+  if(typeof reconciled!=='boolean'||detail!==null&&!text(detail)||resultRevision!==null&&!text(resultRevision))return false;
   if(phase==='COMPLETED'){
    if(!RESULTS.has(result))return false;
    if(result==='COMMITTED_EXPECTED_DISCONNECT'&&record.expectedDisconnect==='NONE')return false;
@@ -60,6 +60,7 @@ export class OperationHistory{
   // stays reconcilable; it is not a terminal success or a retry invitation.
   if(phase==='ACCEPTED'&&!['REQUESTED','ACCEPTED'].includes(record.phase))return false;
   if(phase==='DISPATCHED'&&!['REQUESTED','ACCEPTED','DISPATCHED'].includes(record.phase))return false;
+  if(record.phase==='RECONCILE'&&phase==='COMPLETED'&&result!=='UNKNOWN_FINAL_STATE'&&!reconciled)return false;
   if(result==='UNKNOWN_FINAL_STATE')phase='RECONCILE';
   Object.assign(record,{phase,result,resultRevision,detail});return true;
  }
@@ -77,7 +78,7 @@ export class OperationHistory{
 // The adapter must refresh target and preflight from the source before use.
 export function prepareOperation(inventory,ref,descriptor,preflight,request,now){
  const unavailable=reason=>({state:'UNAVAILABLE',reason});
- const v=inventory.view(),target=inventory.resolve(ref);
+ const v=inventory.metadata(),target=inventory.resolve(ref);
  if(target.state!=='CURRENT')return unavailable('TARGET_NOT_CURRENT');
  const r=target.row,s=v.source;
  if(!descriptor||descriptor.availability!=='AVAILABLE'||descriptor.kind!==r.kind||

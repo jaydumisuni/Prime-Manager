@@ -7,7 +7,7 @@ const sameTarget=(a,b)=>a?.kind===b?.kind&&a?.id===b?.id&&a?.domain===b?.domain&
 export class DetailSelection{
  #selected=null;#ticket=null;#detail=null;#sequence=0n;
  select(inventory,ref){
-  const resolved=inventory.resolve(ref),v=inventory.view();
+  const resolved=inventory.resolve(ref),v=inventory.metadata();
   this.#ticket=null;this.#detail=null;
   this.#selected={ref:structuredClone(ref),source:v.source};
   if(resolved.state!=='CURRENT')return {state:resolved.state,ticket:null};
@@ -18,10 +18,10 @@ export class DetailSelection{
  accept(inventory,reply){
   const t=this.#ticket;
   if(!t||!reply||reply.id!==t.id||!same(reply.source,t.source)||!sameTarget(reply.target,t.target))return false;
-  const view=inventory.view(),resolved=inventory.resolve(t.target);
+  const view=inventory.metadata(),resolved=inventory.resolve(t.target);
   if(!same(view.source,t.source)||resolved.state!=='CURRENT'||!sameTarget(resolved.row,t.target))return false;
   if(!['COMPLETE','PARTIAL','TRUNCATED','UNAVAILABLE'].includes(reply.coverage)||
-     !Array.isArray(reply.fields)||reply.fields.length>128)return false;
+     !Array.isArray(reply.fields)||reply.fields.length>128||(reply.coverage==='UNAVAILABLE'&&reply.fields.length!==0))return false;
   const names=new Set(),rows=[];
   for(const f of reply.fields){
    if(!f||!text(f.name)||names.has(f.name)||!(f.value===null||typeof f.value==='string'&&f.value.length<=4096))return false;
@@ -31,7 +31,7 @@ export class DetailSelection{
  }
  view(inventory){
   if(!this.#selected)return {state:'EMPTY',detail:null};
-  const v=inventory.view();
+  const v=inventory.metadata();
   if(!same(v.source,this.#selected.source))return {state:'SOURCE_CHANGED',detail:null};
   const current=inventory.resolve(this.#selected.ref);
   if(current.state!=='CURRENT')return {state:current.state,detail:null};

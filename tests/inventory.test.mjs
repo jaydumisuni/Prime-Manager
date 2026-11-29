@@ -74,3 +74,12 @@ test('same sequence cannot describe conflicting snapshot revision',()=>{
  assert.equal(m.begin(page([row('a')],{revision:'other'})),false);
  assert.equal(m.view().reason,'INCONSISTENT_SNAPSHOT_REVISION');
 });
+test('service definition, activation, source timestamp and missing fields remain distinct',()=>{
+ const m=new InventoryModel(source);
+ const observation={observedAt:'2026-11-30T00:00:00Z',receivedAt:'2026-11-30T00:00:01Z',clock:'source-us',tick:'100',limitations:[]};
+ assert.ok(m.begin(page([row('def','service',{definitionRevision:'d1',serviceScope:'user',activationPolicy:'SCHEDULED',persistence:'PERSISTENT',restartCount:'9007199254740993',restartEpoch:'boot'}),
+ row('run','activation',{relationships:[{role:'SERVICE',target:{kind:'service',id:'def',domain:'host'}}]})],{observation})));
+ assert.deepEqual(m.metadata().observation,observation);
+ assert.equal(m.resolve({kind:'service',id:'def',domain:'host'}).row.restartCount,'9007199254740993');
+ assert.equal(m.resolve({kind:'activation',id:'run',domain:'host'}).row.activationPolicy,null);
+});
