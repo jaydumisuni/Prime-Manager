@@ -1,6 +1,7 @@
 // Manager-local metric semantics. No native collector or Prime wire contract.
 const U64=18446744073709551615n;
 const decimal=v=>typeof v==='string'&&/^(0|[1-9][0-9]{0,19})$/.test(v)&&BigInt(v)<=U64;
+const signed=v=>typeof v==='string'&&/^-?[1-9][0-9]{0,18}$/.test(v)&&BigInt(v)>=-9223372036854775808n&&BigInt(v)<=9223372036854775807n;
 const text=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const PROVENANCE=new Set(['CORE_OBSERVED','PROVIDER_OBSERVED','DERIVED','ESTIMATED','SHARED','UNATTRIBUTED','UNSUPPORTED','UNAVAILABLE']);
 const UNITS=new Set(['BYTES','BYTES_PER_SECOND','MICROSECONDS','NANOSECONDS','COUNT','MILLI_CELSIUS','MILLIWATTS','MICROJOULES','RATIO']);
@@ -10,9 +11,9 @@ export function metric(input){
  if(!input||!fields.every(k=>text(input[k]))||!UNITS.has(input.unit)||!PROVENANCE.has(input.provenance)||
     !decimal(input.tick)||!text(input.clock)||!['GAUGE','COUNTER'].includes(input.kind))throw Error('INVALID_METRIC');
  const absent=['UNSUPPORTED','UNAVAILABLE'].includes(input.provenance);
- if(absent?input.value!==null:!decimal(input.value))throw Error('INVALID_VALUE');
+ if(absent?input.value!==null:!(decimal(input.value)||(input.unit==='MILLI_CELSIUS'&&input.kind==='GAUGE'&&signed(input.value))))throw Error('INVALID_VALUE');
  if(input.unit==='RATIO'){
-   if(!decimal(input.denominator)||input.denominator==='0')throw Error('INVALID_DENOMINATOR');
+   if(!(absent&&input.denominator===null)&&(!decimal(input.denominator)||input.denominator==='0'))throw Error('INVALID_DENOMINATOR');
  }else if(input.denominator!==null)throw Error('UNEXPECTED_DENOMINATOR');
  return {...Object.fromEntries(fields.map(k=>[k,input[k]])),tick:input.tick,clock:input.clock,kind:input.kind,
   provenance:input.provenance,value:input.value,denominator:input.denominator};
@@ -36,9 +37,9 @@ export function counterDelta(previous,current){
 export class MetricHistory{
  #limit;#samples=[];
  constructor(limit=120){if(!Number.isInteger(limit)||limit<1||limit>4096)throw Error('INVALID_HISTORY_LIMIT');this.#limit=limit;}
- append(input){
+ append(input,{gap=false}={}){
   const m=metric(input),prior=this.#samples.at(-1)?.sample;
-  if(prior&&(!same(prior,m)||prior.clock!==m.clock||prior.kind!==m.kind||
+  if(prior&&(gap||!same(prior,m)||prior.clock!==m.clock||prior.kind!==m.kind||
       prior.provenance!==m.provenance||prior.denominator!==m.denominator||BigInt(m.tick)<=BigInt(prior.tick)||
       prior.value===null||m.value===null||(m.kind==='COUNTER'&&BigInt(m.value)<BigInt(prior.value))))
    this.#samples.push({break:true,sample:m});

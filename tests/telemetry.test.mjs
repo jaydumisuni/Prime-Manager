@@ -26,3 +26,10 @@ test('bounded graph history breaks on source replacement, gaps and resets',()=>{
  h.append({...base,tick:'130',provenance:'UNAVAILABLE',value:null});
  assert.equal(h.view().length,3);assert.equal(h.view()[0].break,true);assert.equal(h.view()[2].break,true);
 });
+
+test('signed temperatures, missing denominators and explicit stream gaps',()=>{
+ assert.equal(metric({...base,unit:'MILLI_CELSIUS',kind:'GAUGE',value:'-5000'}).value,'-5000');
+ assert.equal(percent({...base,unit:'RATIO',kind:'GAUGE',value:null,denominator:null,provenance:'UNAVAILABLE'}),null);
+ const h=new MetricHistory();h.append(base);h.append({...base,tick:'110',value:'9007199254740994'},{gap:true});
+ assert.equal(h.view()[1].break,true);
+});
