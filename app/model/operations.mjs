@@ -60,3 +60,30 @@ export class OperationHistory{
  view(id){const r=this.#records.get(id);return r?structuredClone(r):null;}
  list(){return structuredClone([...this.#records.values()]);}
 }
+
+// Prepare a *local presentation* of a source-supplied operation descriptor.
+// No source call, effect, confirmation dialog or request dispatcher is here.
+// The adapter must refresh target and preflight from the source before use.
+export function prepareOperation(inventory,ref,descriptor,preflight,request,now){
+ const unavailable=reason=>({state:'UNAVAILABLE',reason});
+ const v=inventory.view(),target=inventory.resolve(ref);
+ if(target.state!=='CURRENT')return unavailable('TARGET_NOT_CURRENT');
+ const r=target.row,s=v.source;
+ if(!descriptor||descriptor.availability!=='AVAILABLE'||descriptor.kind!==r.kind||
+    !text(descriptor.operation)||!text(descriptor.version)||!text(descriptor.conflictDomain)||
+    !SCOPES.has(descriptor.expectedDisconnect)||typeof descriptor.requiresConfirmation!=='boolean')
+  return unavailable('OPERATION_NOT_SUPPLIED');
+ if(!request||!text(request.id)||!text(request.requestKey)||request.operation!==descriptor.operation||
+    typeof request.confirmed!=='boolean'||!text(r.placementRevision))return unavailable('INVALID_REQUEST');
+ const binding=normalize({host:s.host,boot:s.boot,core:s.core,provider:s.provider,incarnation:s.incarnation,
+  domain:r.domain,kind:r.kind,targetId:r.id,targetRevision:r.revision,placementRevision:r.placementRevision,
+  operation:request.operation,requestKey:request.requestKey});
+ const tick=x=>typeof x==='string'&&/^(0|[1-9][0-9]{0,19})$/.test(x)&&BigInt(x)<=18446744073709551615n;
+ if(!preflight||preflight.id!==request.id||!preflight.binding||!equal(binding,preflight.binding)||
+    preflight.version!==descriptor.version||preflight.status!=='READY'||!text(preflight.clock)||
+    !now||now.clock!==preflight.clock||!tick(now.tick)||!tick(preflight.expires)||BigInt(now.tick)>=BigInt(preflight.expires))
+  return unavailable('PREFLIGHT_REFRESH_REQUIRED');
+ if(descriptor.requiresConfirmation&&!request.confirmed)return {state:'CONFIRMATION_REQUIRED',target:binding};
+ return {state:'PREPARED',id:request.id,binding,expectedDisconnect:descriptor.expectedDisconnect,
+  conflictDomain:descriptor.conflictDomain};
+}
