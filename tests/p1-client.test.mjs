@@ -31,3 +31,11 @@ test('bounded response parsing rejects malformed UTF8, depth, bytes and strings'
  assert.throws(()=>decodeP1Response(new TextEncoder().encode('['.repeat(34)+'0'+']'.repeat(34))));
  assert.throws(()=>decodeP1Response(json('a'.repeat(65537))));
 });
+
+test('refresh coalesces concurrent calls and times out a nonresponding reader',async()=>{
+ let calls=0;
+ const c=new P1ReadClient(()=>{calls++;return new Promise(()=>{});},10);
+ const a=c.refresh(),b=c.refresh();
+ assert.equal(a,b);assert.equal(await a,null);assert.equal(calls,1);
+ assert.equal(c.view().reason,'READ_TIMEOUT');c.close();
+});

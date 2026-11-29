@@ -1,7 +1,7 @@
 // Local operation presentation tracker. No dispatch, command execution or
 // upstream protocol definition. A supplied source adapter owns submission.
 const text=x=>typeof x==='string'&&x.length>0&&x.length<=512;
-const RESULTS=new Set(['SUCCESS','FAILED','DENIED','ALREADY_SATISFIED','NO_CHANGE','PARTIAL','COMMITTED_EXPECTED_DISCONNECT','UNKNOWN_FINAL_STATE']);
+const RESULTS=new Set(['SUCCESS','FAILED','DENIED','ALREADY_SATISFIED','NO_CHANGE','PARTIAL','CANCELLED','COMMITTED_EXPECTED_DISCONNECT','UNKNOWN_FINAL_STATE']);
 const SCOPES=new Set(['NONE','MANAGER_CLIENT','CORE_CONTROL_CHANNEL','GRAPHICAL_SESSION','PROVIDER_LINK','REMOTE_HOST_LINK','HOST_REBOOT','HOST_POWER']);
 const PHASES=new Set(['REQUESTED','ACCEPTED','DISPATCHED','COMPLETED','RECONCILE']);
 const bindingFields=['host','boot','core','provider','incarnation','domain','kind','targetId','targetRevision','placementRevision','operation','requestKey'];
@@ -13,14 +13,16 @@ const equal=(a,b)=>bindingFields.every(k=>a[k]===b[k]);
 export class OperationHistory{
  #records=new Map(); #limit;
  constructor(limit=256){if(!Number.isInteger(limit)||limit<1||limit>4096)throw Error('INVALID_LIMIT');this.#limit=limit;}
- request(id,binding,expectedDisconnect='NONE'){
+ request(id,binding,expectedDisconnect='NONE',conflictDomain=null,cancellationSupported=false){
   const target=normalize(binding);
-  if(!text(id)||!SCOPES.has(expectedDisconnect))throw Error('INVALID_REQUEST');
+  if(!text(id)||!SCOPES.has(expectedDisconnect)||(conflictDomain!==null&&!text(conflictDomain))||typeof cancellationSupported!=='boolean')throw Error('INVALID_REQUEST');
   const prior=this.#records.get(id);
   if(prior){
-   if(!equal(target,prior.target)||expectedDisconnect!==prior.expectedDisconnect)throw Error('OPERATION_ID_CONFLICT');
+   if(!equal(target,prior.target)||expectedDisconnect!==prior.expectedDisconnect||conflictDomain!==prior.conflictDomain||cancellationSupported!==prior.cancellationSupported)throw Error('OPERATION_ID_CONFLICT');
    return false; // repeated local request never creates a new dispatch
   }
+  if(conflictDomain!==null&&[...this.#records.values()].some(r=>r.target.host===target.host&&r.target.provider===target.provider&&r.conflictDomain===conflictDomain&&r.phase!=='COMPLETED'))
+   throw Error('CONFLICTING_OPERATION_PENDING');
   if(this.#records.size>=this.#limit){
    // Display retention only: source-owned operation IDs/results remain
    // queryable outside this bounded local cache. Never evict uncertain work.
@@ -28,8 +30,17 @@ export class OperationHistory{
    if(!completed)throw Error('HISTORY_FULL');
    this.#records.delete(completed.id);
   }
-  this.#records.set(id,{id,target,expectedDisconnect,phase:'REQUESTED',result:null,resultRevision:null,detail:null});
+  this.#records.set(id,{id,target,expectedDisconnect,conflictDomain,cancellationSupported,cancelRequested:false,phase:'REQUESTED',result:null,resultRevision:null,detail:null});
   return true;
+ }
+ requestPrepared(p){
+  if(p?.state!=='PREPARED')return false;
+  return this.request(p.id,p.binding,p.expectedDisconnect,p.conflictDomain,p.cancellationSupported);
+ }
+ requestCancellation(id){
+  const r=this.#records.get(id);
+  if(!r||!r.cancellationSupported||!['ACCEPTED','DISPATCHED'].includes(r.phase)||r.cancelRequested)return false;
+  r.cancelRequested=true;return true;
  }
  observe(id,binding,phase,{result=null,resultRevision=null,detail=null}={}){
   const record=this.#records.get(id);
@@ -71,7 +82,7 @@ export function prepareOperation(inventory,ref,descriptor,preflight,request,now)
  const r=target.row,s=v.source;
  if(!descriptor||descriptor.availability!=='AVAILABLE'||descriptor.kind!==r.kind||
     !text(descriptor.operation)||!text(descriptor.version)||!text(descriptor.conflictDomain)||
-    !SCOPES.has(descriptor.expectedDisconnect)||typeof descriptor.requiresConfirmation!=='boolean')
+    !SCOPES.has(descriptor.expectedDisconnect)||typeof descriptor.requiresConfirmation!=='boolean'||typeof descriptor.cancellationSupported!=='boolean')
   return unavailable('OPERATION_NOT_SUPPLIED');
  if(!request||!text(request.id)||!text(request.requestKey)||request.operation!==descriptor.operation||
     typeof request.confirmed!=='boolean'||!text(r.placementRevision))return unavailable('INVALID_REQUEST');
@@ -80,10 +91,10 @@ export function prepareOperation(inventory,ref,descriptor,preflight,request,now)
   operation:request.operation,requestKey:request.requestKey});
  const tick=x=>typeof x==='string'&&/^(0|[1-9][0-9]{0,19})$/.test(x)&&BigInt(x)<=18446744073709551615n;
  if(!preflight||preflight.id!==request.id||!preflight.binding||!equal(binding,preflight.binding)||
-    preflight.version!==descriptor.version||preflight.status!=='READY'||!text(preflight.clock)||
+    preflight.version!==descriptor.version||preflight.conflictDomain!==descriptor.conflictDomain||preflight.expectedDisconnect!==descriptor.expectedDisconnect||preflight.status!=='READY'||!text(preflight.clock)||
     !now||now.clock!==preflight.clock||!tick(now.tick)||!tick(preflight.expires)||BigInt(now.tick)>=BigInt(preflight.expires))
   return unavailable('PREFLIGHT_REFRESH_REQUIRED');
  if(descriptor.requiresConfirmation&&!request.confirmed)return {state:'CONFIRMATION_REQUIRED',target:binding};
  return {state:'PREPARED',id:request.id,binding,expectedDisconnect:descriptor.expectedDisconnect,
-  conflictDomain:descriptor.conflictDomain};
+  conflictDomain:descriptor.conflictDomain,cancellationSupported:descriptor.cancellationSupported};
 }

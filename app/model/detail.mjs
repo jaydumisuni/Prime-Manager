@@ -36,7 +36,7 @@ export class DetailSelection{
   const current=inventory.resolve(this.#selected.ref);
   if(current.state!=='CURRENT')return {state:current.state,detail:null};
   if(!this.#ticket||!sameTarget(current.row,this.#ticket.target))return {state:'REFRESH_REQUIRED',detail:null};
-  return this.#detail?{state:'CURRENT',target:structuredClone(this.#ticket.target),detail:structuredClone(this.#detail)}:{state:'LOADING',detail:null};
+  return this.#detail?{state:'CURRENT',target:structuredClone(this.#ticket.target),source:structuredClone(this.#ticket.source),detail:structuredClone(this.#detail)}:{state:'LOADING',detail:null};
  }
  clear(){this.#selected=null;this.#ticket=null;this.#detail=null;}
 }

@@ -36,3 +36,14 @@ test('completed display records age out without discarding pending work',()=>{
  h.disconnect();assert.throws(()=>h.request('d',target),/HISTORY_FULL/);
  assert.equal(h.observe('b',target,'COMPLETED',{result:'SUCCESS'}),false);
 });
+
+test('source-reported conflict domains and cancellation intent stay separate from completion',()=>{
+ const h=new OperationHistory();
+ const p={state:'PREPARED',id:'a',binding:target,expectedDisconnect:'NONE',conflictDomain:'process:a',cancellationSupported:true};
+ assert.ok(h.requestPrepared(p));assert.equal(h.requestPrepared(p),false);
+ assert.throws(()=>h.requestPrepared({...p,id:'b'}),/CONFLICTING_OPERATION_PENDING/);
+ assert.ok(h.observe('a',target,'ACCEPTED'));assert.ok(h.requestCancellation('a'));
+ assert.equal(h.view('a').phase,'ACCEPTED');assert.equal(h.view('a').result,null);
+ assert.ok(h.observe('a',target,'COMPLETED',{result:'CANCELLED'}));
+ assert.ok(h.requestPrepared({...p,id:'b'}));
+});

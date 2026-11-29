@@ -7,6 +7,7 @@ const val=(root,path)=>{
  return path.split('.').reduce((v,k)=>v&&Object.hasOwn(v,k)?v[k]:null,root);
 };
 const ref=r=>({kind:r.kind,id:r.id,domain:r.domain});
+const sameSource=(a,b)=>['host','lineage','generation','boot','core','provider','incarnation','domain'].every(k=>a?.[k]===b?.[k]);
 const match=(a,b)=>a?.kind===b?.kind&&a?.id===b?.id&&a?.domain===b?.domain;
 function rowValue(r,label){
  switch(label){
@@ -46,7 +47,7 @@ export function presentPage(matrix,page,{inventory=null,p1=null,selected=null,qu
   columns,rows:rows.map(r=>({ref:ref(r),cells:fields.filter(f=>f.kind==='column').map(f=>field(f,r))})),
   metrics:fields.filter(f=>f.kind==='metric').map(f=>({label:f.label,...field(f,selectedRow)})),
   inspector:fields.filter(f=>f.kind==='inspector').map(f=>{
-   const v=detail?.state==='CURRENT'&&iv?.state==='CURRENT'&&selectedRow&&match(detail.target,selectedRow)&&detail.target.revision===selectedRow.revision?detail.detail?.fields?.find(x=>x.name===f.label):null;
+   const v=detail?.state==='CURRENT'&&iv?.state==='CURRENT'&&selectedRow&&sameSource(detail.source,iv.source)&&match(detail.target,selectedRow)&&detail.target.revision===selectedRow.revision?detail.detail?.fields?.find(x=>x.name===f.label):null;
    return {label:f.label,...(v?{state:v.value===null?'UNAVAILABLE':'FIXTURE',value:v.value}:field(f,selectedRow))};
   }),actions};
 }

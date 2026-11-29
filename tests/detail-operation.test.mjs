@@ -25,10 +25,10 @@ test('late detail never attaches to a changed or replaced process',()=>{
 });
 test('preflight is exact to current source, target, request and clock',()=>{
  const m=inventory();
- const descriptor={kind:'process',operation:'STOP',version:'source-v1',availability:'AVAILABLE',requiresConfirmation:true,expectedDisconnect:'NONE',conflictDomain:'process:a'};
+ const descriptor={kind:'process',operation:'STOP',version:'source-v1',availability:'AVAILABLE',requiresConfirmation:true,cancellationSupported:true,expectedDisconnect:'NONE',conflictDomain:'process:a'};
  const request={id:'a1',operation:'STOP',requestKey:'stop-a',confirmed:true};
  const binding={host:'h',boot:'b',core:'c',provider:'native',incarnation:'p',domain:'host',kind:'process',targetId:'a',targetRevision:'r1',placementRevision:'p1',operation:'STOP',requestKey:'stop-a'};
- const receipt={id:'a1',binding,version:'source-v1',status:'READY',clock:'fixture',expires:'10'};
+ const receipt={id:'a1',binding,version:'source-v1',conflictDomain:'process:a',expectedDisconnect:'NONE',status:'READY',clock:'fixture',expires:'10'};
  const now={clock:'fixture',tick:'1'};
  assert.equal(prepareOperation(m,ref,descriptor,receipt,request,now).state,'PREPARED');
  assert.equal(prepareOperation(m,ref,descriptor,receipt,{...request,confirmed:false},now).state,'CONFIRMATION_REQUIRED');
