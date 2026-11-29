@@ -62,13 +62,37 @@ function health(r,h){
  if(!scoped(r,h)||!text(r.observed_at)||!['HEALTHY','DEGRADED','FAILED','UNKNOWN'].includes(r.status))return unavailable('INVALID_HEALTH');
  return {state:'OBSERVED',data:{reported:r.status,observedAt:r.observed_at}};
 }
+function system(caps,h){
+ const c=caps.capabilities.find(v=>v.capability_id==='prime.system.status');
+ if(!c||c.capability_version!=='1.0.0'||!['AVAILABLE','DEGRADED'].includes(c.availability)||
+    c.placement?.host_id!==h.host_id||c.provider?.generation_id!==h.generation_id||
+    c.resources?.schema!=='prime.system-status.v1'||!text(c.resources.observed_at))return unavailable('SYSTEM_STATUS_UNAVAILABLE');
+ const r=c.resources;
+ if(![r.network_links,r.power_supplies,r.thermal_zones].every(v=>bound(v,4096)))return unavailable('INVALID_SYSTEM_STATUS');
+ const links=[],supplies=[],thermal=[];
+ for(const n of r.network_links){
+  if(!text(n?.interface)||typeof n.wireless!=='boolean')return unavailable('INVALID_NETWORK_LINK');
+  links.push({interface:n.interface,wireless:n.wireless,state:safeText(n.oper_state),carrier:typeof n.carrier==='boolean'?n.carrier:null});
+ }
+ for(const p of r.power_supplies){
+  if(!text(p?.kernel_name))return unavailable('INVALID_POWER_SUPPLY');
+  supplies.push({name:p.kernel_name,type:safeText(p.supply_type),status:safeText(p.status),online:typeof p.online==='boolean'?p.online:null,
+   percent:Number.isInteger(p.capacity_percent)&&p.capacity_percent>=0&&p.capacity_percent<=100?p.capacity_percent:null});
+ }
+ for(const t of r.thermal_zones){
+  if(!text(t?.kernel_name))return unavailable('INVALID_THERMAL_ZONE');
+  thermal.push({name:t.kernel_name,type:safeText(t.zone_type),milliCelsius:Number.isSafeInteger(t.temperature_millicelsius)?String(t.temperature_millicelsius):null});
+ }
+ return {state:'OBSERVED',data:{observedAt:r.observed_at,links,supplies,thermal,internetReachability:'UNKNOWN'}};
+}
 export function projectP1Reads(responses){
  if(!obj(responses)||!selectP1Version(responses.versions))return unavailable('INCOMPATIBLE_INTERFACE');
  const summary=projectP1Fixture(responses.host,responses.capabilities);
  if(summary.state!=='PREVIEW')return unavailable(summary.reason);
  const h=responses.host.host;
- const accessories=projectP1Accessories(responses.host,responses.hardware);
+ const hardwareView=hardware(responses.hardware,h);
+ const accessories=hardwareView.state==='OBSERVED'?projectP1Accessories(responses.host,responses.hardware):unavailable(hardwareView.reason);
  return {state:'PROJECTED',mode:'SUPPLIED_RESPONSES',live:false,version:P1_VERSION,host:summary.host,
-  capabilities:summary.capabilities,hardware:hardware(responses.hardware,h),storage:storage(responses.storage,h),health:health(responses.health,h),
-  accessories,actions:[]};
+  capabilities:summary.capabilities,hardware:hardwareView,storage:storage(responses.storage,h),health:health(responses.health,h),
+  accessories,system:system(responses.capabilities,h),actions:[]};
 }

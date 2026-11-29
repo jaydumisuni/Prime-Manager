@@ -32,7 +32,21 @@ test('typed projections from existing read shapes never claim live',()=>{
 });
 test('one invalid projection does not destroy unrelated observations',()=>{
  const s=structuredClone(source);s.hardware.graph.revision=4;s.storage.inventory.mounts[0].capacity.total_bytes=9007199254740992;
- const v=projectP1Reads(s);assert.equal(v.hardware.state,'UNAVAILABLE');
+ const v=projectP1Reads(s);assert.equal(v.hardware.state,'UNAVAILABLE');assert.equal(v.accessories.state,'UNAVAILABLE');
  assert.equal(v.storage.data.mounts[0].capacity,null);assert.equal(v.health.state,'OBSERVED');
  s.storage.generation_id='other';assert.equal(projectP1Reads(s).storage.state,'UNAVAILABLE');
+});
+
+test('system status only reports supplied link, battery and temperature facts',()=>{
+ const s=structuredClone(source);
+ s.capabilities.capabilities.push({capability_id:'prime.system.status',capability_version:'1.0.0',availability:'AVAILABLE',
+  health:{status:'HEALTHY'},provider:{generation_id:'g'},placement:{host_id:hostId},
+  resources:{schema:'prime.system-status.v1',observed_at:'2026-11-30T00:00:00Z',
+   network_links:[{interface:'eth0',wireless:false,oper_state:'up',carrier:true}],
+   power_supplies:[{kernel_name:'BAT0',capacity_percent:80}],thermal_zones:[{kernel_name:'thermal0',temperature_millicelsius:-5000}]}});
+ const v=projectP1Reads(s);
+ assert.equal(v.system.data.links[0].carrier,true);assert.equal(v.system.data.internetReachability,'UNKNOWN');
+ assert.equal(v.system.data.thermal[0].milliCelsius,'-5000');assert.equal(v.system.data.supplies[0].percent,80);
+ s.capabilities.capabilities[0].placement.host_id='other';
+ assert.equal(projectP1Reads(s).system.state,'UNAVAILABLE');
 });
