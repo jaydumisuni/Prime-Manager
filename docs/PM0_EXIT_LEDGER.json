@@ -1,7 +1,7 @@
 {
   "schema": "prime.manager.pm0-exit-ledger.v1",
-  "roadmap_base": "2b49936a82f8ad5ddbe30cb0e24f45b51957c312",
-  "roadmap_sha256": "a39adef2a88ddcaf5fb72afb535434a24718c39743ae8e14f0ef198e1339e440",
+  "roadmap_base": "ddcbcee3e63b5e8d76e082334c755769dcd16c0c",
+  "roadmap_sha256": "8b3f809999fa37fe1a032198ebbc52b8574a0b373dd37923a8b5c1e2216d9b53",
   "status": "OPEN",
   "authority": "Functional Manager requirement inventory; no accepted gate inferred",
   "gates": [

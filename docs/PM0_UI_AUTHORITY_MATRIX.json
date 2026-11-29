@@ -2,7 +2,7 @@
   "schema": "prime.manager.ui-authority-matrix.v1",
   "status": "CANDIDATE_NOT_ADMITTED",
   "ui_sha256": "ed4dc403a9fbe9ee2a2ca391e5bb797fa9177ad6a0ea858df325c09741283df1",
-  "roadmap_base": "2b49936a82f8ad5ddbe30cb0e24f45b51957c312",
+  "roadmap_base": "ddcbcee3e63b5e8d76e082334c755769dcd16c0c",
   "notice": "Functional Manager feature and source-owner inventory only. Operation names are UI intents, not wire contracts. The immutable approved HTML remains a historical reference; excluded fields/pages are not active work.",
   "families": {
     "host": {

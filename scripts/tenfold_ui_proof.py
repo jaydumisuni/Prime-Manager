@@ -24,7 +24,7 @@ def main():
     if git("status", "--porcelain", "--untracked-files=all"):
         raise RuntimeError("dirty source is not exact-head evidence")
     bp = BlueprintManifest("prime-manager-ui-baseline", 1,
-        ("ROADMAP.md@2b49936a82f8ad5ddbe30cb0e24f45b51957c312", "approved-ui-sha256:"+EXPECTED),
+        ("ROADMAP.md@ddcbcee3e63b5e8d76e082334c755769dcd16c0c", "approved-ui-sha256:"+EXPECTED),
         (Requirement("UI-BASELINE", "Preserve approved UI and verify deterministic syntax", "approved-ui-sha256:"+EXPECTED),))
     node = CampaignNode("ui-baseline-proof", "UI-REFERENCE", ("UI-BASELINE",),
                         "Verify exact UI reference without host mutation", evidence_obligations=("hash","syntax"))
@@ -47,7 +47,7 @@ def main():
     if evidence.status != "completed" or evidence.exit_code != 0 or evidence.touched_paths or not evidence.isolated:
         raise RuntimeError(str(evidence))
     projection_bp = BlueprintManifest("prime-manager-pm0-fixture", 1,
-        ("ROADMAP.md@2b49936a82f8ad5ddbe30cb0e24f45b51957c312", "Prime-OS@c209d2178c83203626f0f9eda89682d796bd321d"),
+        ("ROADMAP.md@ddcbcee3e63b5e8d76e082334c755769dcd16c0c", "Prime-OS@c209d2178c83203626f0f9eda89682d796bd321d"),
         (Requirement("PM0-FIXTURE", "Prepare a renderer-only non-authorizing fixture projection", "ROADMAP.md functional owner scope and sections 53, 56"),))
     projection_node = CampaignNode("fixture-proof", "PM0-PREPARATION", ("PM0-FIXTURE",),
         "Prove fixture rejection and presentation-only boundaries", evidence_obligations=("fixture-tests",))

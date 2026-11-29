@@ -1,21 +1,21 @@
 # Prime Manager — Roadmap
 
-**Repository:** `jaydumisuni/Prime-Manager`  
-**Product:** Prime Manager  
-**Authority:** THETECHGUY DIGITAL SOLUTIONS / Prime OS architecture  
-**Reviewed baseline:** `main` at `375ca5475d97d9378e5ecfd86ff2c24b5137c103`  
-**Status:** **MANAGER FUNCTIONAL SCOPE — OWNER CORRECTION**
-**Review state:** architecture saturation review complete; PM0 implementation not started
+**Repository:** `jaydumisuni/Prime-Manager`
+**Product:** Prime Manager
+**Authority:** THETECHGUY DIGITAL SOLUTIONS / Prime OS architecture
+**Scope authority:** current canonical roadmap
+**Status:** **MANAGER FUNCTIONAL ROADMAP**
+**Review state:** functional scope corrected; PM0 remains open
 
 ---
 
-# Owner scope correction — 2026-11-29
+# Product scope
 
-Prime Manager is the task and system management application. Its work is inventory, workloads, processes, services, compute, hardware/accessories, storage, network, automation, power, diagnostics, logs and their supported operational controls. Security architecture is not a Manager project or milestone dependency. The owner's separate security design will be handled outside this work. No Manager worker is assigned to implement, freeze, qualify or deploy a security subsystem.
+Prime Manager is the task and system management application. Its scope is workload, process and service management; compute and resource accounting; hardware and accessories; storage, network, automation, power, diagnostics and logs. It consumes the platform interfaces provided by Prime OS and its Providers. Missing interfaces are recorded as upstream dependencies and shown as unavailable, not implemented as competing platform subsystems.
 
-This correction governs every phase, proof, delivery condition and earlier clause below. Historical security-specific requirements (including sections 10 insofar as it describes client security architecture, 38 insofar as it defines authorization, 45–48, 50 insofar as it defines security/export permission policy, 52 insofar as it defines security policy, 73, 78, 92 insofar as it defines remote trust, 94 insofar as it defines disclosure, 98 and 103) are **not actionable Manager work or exit conditions**. Elsewhere, security-specific language is historical context only; retain functional identity, observation, process controls, resource accounting, accurate operation results, compatibility and recovery semantics. Consume platform interfaces as supplied; do not design their security. The approved UI file remains an immutable historical visual reference; the Security page and dedicated protection/disclosure controls are not part of the active implementation. Do not modify Prime OS from this project or use the withdrawn Core proposal.
+Security architecture, design, implementation and qualification belong to the owner's separate project scope. They are not Manager features, milestones, prerequisites or workforce assignments. Do not modify Prime OS from Manager work. Operational correctness (stable target identity, accurate measurements, bounded resource usage, explicit confirmation, reliable outcomes and recovery) remains part of Manager.
 
-The original complete roadmap is recoverable at Git commit 2b49936a82f8ad5ddbe30cb0e24f45b51957c312. PM0's active gate is the functional list in §56; later phase exit/proof clauses apply to functional Manager scope only. No past proof constitutes PM0 acceptance.
+The 13 functional pages in the approved visual reference define the initial navigation. Historical excluded controls are not active requirements. Section numbers retain their original identifiers for traceability.
 
 ---
 
@@ -23,7 +23,7 @@ The original complete roadmap is recoverable at Git commit 2b49936a82f8ad5ddbe30
 
 Prime Manager is Prime OS's first-party deep system-management and operator application.
 
-It is not merely a process table, graph dashboard, Linux administration frontend or clone of another operating-system task manager. Its purpose is to give an authorized operator a mechanically defensible view of one Prime Host and to request bounded machine actions through Prime-owned authority.
+It is not merely a process table, graph dashboard, Linux administration frontend or clone of another operating-system task manager. Its purpose is to give an operator a mechanically defensible view of one Prime Host and to request bounded machine actions through Prime-owned authority.
 
 Prime Manager should make it possible to answer:
 
@@ -44,7 +44,7 @@ Prime Manager should make it possible to answer:
 - what stronger constraints come from providers, system clamps or future external leases;
 - what can be terminated, suspended, resumed, restarted, constrained or diagnosed;
 - which actions are unavailable and why;
-- what exact target was authorized;
+- what exact target was selected;
 - whether that target changed before commit;
 - what Prime Core accepted, denied, failed, committed or could not determine;
 - what authority performed the effect;
@@ -97,7 +97,6 @@ Manager should remain useful under CPU, memory and I/O pressure while the minimu
 This does not make Manager:
 
 - a replacement for Prime Recovery;
-- immune to security revocation;
 - more important than Core, Recovery, compositor or essential input authorities;
 - guaranteed to cold-start if Core/application admission itself is unavailable.
 
@@ -129,7 +128,7 @@ Opening a view or running preflight must not silently perform the requested targ
 - workload quiescence;
 - update/rollback/recovery authority;
 - power and thermal coordination;
-- device/network/filesystem/secret policy;
+- device/network/filesystem configuration;
 - machine-action admission;
 - Host action evidence and audit;
 - mechanical event authority;
@@ -147,16 +146,13 @@ Opening a view or running preflight must not silently perform the requested targ
 - selection/follow state;
 - action-request UX;
 - evidence/diagnostic UX;
-- report assembly from already-authorized Prime facts.
+- report assembly from available Prime facts.
 
 ## Prime Manager must never
 
 - directly mutate `/proc` or `/sys`;
 - directly manipulate cgroups or systemd;
-- directly manipulate privileged device nodes;
-- silently invoke `sudo`;
-- expose arbitrary root shell execution;
-- expose one generic privileged `execute(action, payload)` API;
+- expose a generic arbitrary-command interface;
 - independently scan Host internals and override Core truth;
 - create a competing process/workload/service/storage/update/recovery authority;
 - parse logs to manufacture structured state.
@@ -171,11 +167,11 @@ AgentOps owns semantic Operation lifecycle. Prime owns typed machine actions. A 
 
 ## Ptah
 
-Ptah owns higher-level Workspace, Activity, Attempt, Environment, Node, Provider, Grant, Lease, Fence, Receipt and Evidence semantics. Prime may later expose stricter constraints imposed by Ptah but does not duplicate Ptah concepts.
+Ptah owns higher-level Workspace, Activity, Attempt, Environment, Node, Provider and Evidence semantics. Prime may later expose stricter constraints imposed by Ptah but does not duplicate Ptah concepts.
 
 ## Origins
 
-Origins may aggregate Prime Hosts into Nodes/missions. Origins discovery is not authorization to control a Host.
+Origins may aggregate Prime Hosts into Nodes/missions. Origins discovery is not a machine-control capability.
 
 ## Hunter
 
@@ -187,7 +183,7 @@ Oracle remains an optional AI eyes-and-hands/workstation-control layer. It is no
 
 ## Grid-Knight
 
-Grid-Knight owns cybersecurity interpretation. Manager presents Prime mechanical events/enforcement evidence without becoming a malware judgment engine.
+Grid-Knight is a separate project; Manager does not duplicate its functions.
 
 ## Prime Terminal
 
@@ -211,50 +207,31 @@ Default disposition:
 
 > **Preserve Prime OS P1.**
 
-Manager enters the first later Prime generation that explicitly admits it. Once Prime P2 component/package delivery exists, Manager should normally evolve as an independently delivered signed first-party component.
+Manager enters the first later Prime generation that supports its delivery. Once Prime P2 component/package delivery exists, Manager should normally evolve as an independently delivered first-party component.
 
 Manager PM phase numbers do not correspond to Prime OS phase numbers.
 
 ---
 
-# 6. Current Prime OS gaps that PM0 must close
+# 6. Manager-facing platform dependencies
 
-Before PM1 can exist, Prime OS must evolve beyond current P1 plumbing. The Manager-capable generation requires at minimum:
+Inventory the existing Prime interfaces and record which required functional capabilities are available, partial or unavailable:
 
-- scoped non-root system-application authorization;
-- per-capability read authorization and disclosure mediation;
-- Application Profile permission mediation;
-- a recoverable live workload registry;
-- asynchronous Prime Exec supervision;
-- workload lifecycle events;
-- effective enforcement readback;
-- live hardware graph revision/events;
-- live capability/Provider revision/events;
-- observation streaming/framing transport;
-- Host action evidence/journal;
-- purpose-bound operator authorization;
-- renderer/broker privilege separation.
+- live workload registry and asynchronous supervision;
+- workload lifecycle events and effective resource readback;
+- live hardware and capability/Provider revisions;
+- observation streams and framing;
+- operation results, history and reconciliation.
 
-Current root/shared-socket-group P1 mechanisms remain implementation history, not the permanent Manager security architecture. Manager must never be made UID 0 merely to bypass missing mediation.
+PM0 defines Manager-facing expectations and deterministic conformance fixtures. It does not implement missing platform subsystems. Live features consume the existing or later supplied Prime interfaces; unavailable features remain explicitly unavailable. Delivery of upstream capabilities is owned by Prime OS.
 
 ---
 
 # 7. Product shape
 
-Initial primary navigation:
+Initial primary navigation: Overview, Workloads, Processes, Services, Compute, Hardware, Accessories, Storage, Network, Automation, Power, Diagnostics, Logs & Audit.
 
-1. **Overview**
-2. **Workloads & Processes**
-3. **Performance**
-4. **Hardware**
-5. **Storage**
-6. **Network**
-7. **Thermals**
-8. **Services**
-9. **Drivers**
-10. **Prime**
-
-Later depth may introduce Startup & Background, richer Power/Energy, Host Login Sessions after Prime defines a real session authority, and diagnostics sub-surfaces. Do not prematurely freeze every possible feature as a top-level tab.
+Hardware covers internal system components. Accessories groups attached devices by their native device classes, including separate HID, keyboard and pointing-device groups. Workloads explain what runs and why; Processes expose the implementing processes; Services expose definitions, activations and persistence. Hosts/fleet is later PM5 scope, not a duplicate local navigation surface.
 
 ---
 
@@ -262,94 +239,36 @@ Later depth may introduce Startup & Background, richer Power/Energy, Host Login 
 
 ## Goal
 
-Freeze all machine semantics required by Prime Manager before UI engineering becomes accidental operating-system architecture.
-
-PM0 is primarily Prime OS/Core contract work. Prime Manager is the first major consumer.
+Freeze Manager-facing functional semantics, source ownership, presentation and conformance before implementation. Prime Manager owns its client-side interfaces and fixtures; upstream platform contracts remain with their owners.
 
 ---
 
 # 8. PM0 reusable capability families
 
-Prime OS should define or reconcile reusable capability families for:
+Map Manager features to existing or required Prime capability families:
 
 - workload inventory/lifecycle/control;
 - process inventory/control;
 - service inventory/control;
-- resource control;
-- telemetry;
-- mechanical Host events;
-- bounded logs;
-- Prime Host action evidence;
-- Host audit;
-- operator/client authorization;
-- disclosure policy;
-- workload quiescence;
-- update/recovery projections;
-- public system-status projections required by Manager.
+- resource control and telemetry;
+- mechanical Host events and bounded logs;
+- Host operation results and history;
+- workload quiescence reporting;
+- update/recovery and system-status projections.
 
-Existing authorities remain canonical for Host identity, generation, capability registry, hardware, storage, Application Profiles, Workload Policy, Prime Exec, driver trust and Host health.
-
-No Manager-specific root capability.
+Existing authorities remain canonical for Host identity, generation, hardware, storage, Application Profiles, Workload Policy, Prime Exec, driver binding and Host health. Record dependencies and expected semantics without creating competing platform contracts.
 
 ---
 
 # 9. Required vs optional capability dependencies
 
-Manager must have a minimal required capability set sufficient to authenticate the client, identify the Host, negotiate Core compatibility and display basic degraded state.
-
-Telemetry, storage depth, GPU, diagnostics, optional Providers and other advanced capability families remain negotiated/optional where possible. Their absence degrades only affected surfaces.
+Manager requires enough available capability information to identify the Host, negotiate compatibility and display degraded state. Advanced telemetry, storage depth, GPU, diagnostics and optional Providers degrade only affected surfaces when unavailable.
 
 ---
 
-# 10. Trusted application architecture
+# 10. Manager application architecture
 
-Preferred shape:
-
-```text
-unprivileged renderer
-        ↓
-typed allow-listed bridge
-        ↓
-minimal trusted Manager broker/native host
-        ↓
-Prime Core secure IPC
-```
-
-The renderer must not be capable of opening privileged Core IPC directly.
-
-The separation must be mechanically enforced through Prime sandboxing, broker-only handles, separate privilege domains or an equivalent Prime mechanism.
-
-### Renderer rules
-
-The renderer receives:
-
-- presentation data;
-- safe action status;
-- no reusable authorization grant;
-- no preflight/fencing commit token;
-- no generic Core request primitive;
-- no unrestricted shell primitive;
-- no unnecessary direct network authority for local PM1.
-
-External content never retains the bridge-enabled trusted origin.
-
-Production renderer devtools/remote debugging are disabled unless explicitly enabled through Prime Developer Mode.
-
-### Broker responsibilities
-
-The trusted broker:
-
-- is mechanically bound to the admitted Manager workload/client instance;
-- opens Core IPC;
-- negotiates contracts;
-- allocates action IDs before submission;
-- retains opaque authorization/preflight material;
-- validates schemas and structural bounds;
-- converts lossless integer/path representations;
-- handles reconnect;
-- clears privileged state when the final Manager UI session closes.
-
-The broker is not another Host authority.
+Separate the presentation layer, typed client adapter and Prime platform interfaces. The adapter negotiates supported contracts, converts lossless values, validates response shapes, tracks requests and reconnects. It does not own machine state or manufacture missing capabilities. The renderer consumes presentation data and exposes the supported typed operational controls. No arbitrary command execution interface is a Manager feature.
 
 ---
 
@@ -357,7 +276,7 @@ The broker is not another Host authority.
 
 PM0 explicitly decides whether one Manager client instance per login/session is enforced or multiple simultaneous instances are supported.
 
-If multiple are supported, each has a distinct client-instance identity. Grants, subscriptions, preflights and action identity are instance-bound.
+If multiple are supported, each has a distinct client-instance identity. Subscriptions, preflights and action identity are instance-bound.
 
 ---
 
@@ -375,7 +294,7 @@ Dynamic projections should carry enough metadata to establish:
 - local receipt time for remote/provider data;
 - opaque revision/precondition token;
 - completeness;
-- authorization scope;
+- observation scope;
 - limitations.
 
 Different capability families may have independent consistency/revision domains. Manager must not imply that the entire machine was observed atomically unless Prime explicitly guarantees it.
@@ -402,7 +321,7 @@ Freeze semantics for:
 - service activation instance;
 - device/interface/storage/sensor/driver binding;
 - Host action;
-- principal/client instance.
+- client instance.
 
 ---
 
@@ -413,28 +332,22 @@ Moving Prime storage to materially different hardware normally yields a new Host
 Manager persistence is split into:
 
 - **global user preferences** — layout, columns and similar UI choices;
-- **Host-scoped non-sensitive cache/history** — keyed to exact Host/lineage identity;
-- **disclosure-gated detail** — memory-only by default;
+- **Host-scoped cache/history** — keyed to exact Host/lineage identity;
 - **Host action/audit truth** — never Manager-owned.
 
-Old Host snapshots/actions may remain historical lineage evidence but never become current state on a newly enrolled Host.
+Old Host snapshots/actions may remain historical lineage evidence but never become current state on a newly identified Host.
 
-If cloned storage produces ambiguous/forked Host identity, fleet mutation fails closed until Prime Host identity authority resolves it.
+If cloned storage produces ambiguous/forked Host identity, fleet mutation remains unavailable until Prime Host identity authority resolves it.
 
 ---
 
 # 15. Single-Core authority and Core epochs
 
-Prime maintains one authoritative Core instance per Host/boot authority domain.
+Manager consumes the authoritative Core source for each Host/boot domain.
 
-Manager-era Core requires:
+Manager tracks the source-provided Core epoch and invalidates stale state on replacement.
 
-- instance locking/fencing;
-- explicit Core epoch;
-- stale-Core invalidation;
-- Provider-side Core-epoch fencing.
-
-A superseded Core must not retain privileged Provider mutation authority.
+Manager invalidates stale source references after Core replacement.
 
 ---
 
@@ -486,7 +399,7 @@ Completion should carry a portable class such as SUCCEEDED, FAILED, TERMINATED, 
 
 Historical launch evidence is not live workload truth.
 
-Prime requires a recoverable live workload authority containing:
+Manager expects source-provided live workload information containing:
 
 - workload identity;
 - current lifecycle;
@@ -497,7 +410,7 @@ Prime requires a recoverable live workload authority containing:
 - effective enforcement;
 - active runtime overrides;
 - quiescence classification;
-- protection/action availability.
+- action availability.
 
 Core restart reconstructs only what can be mechanically recovered.
 
@@ -505,7 +418,7 @@ Core restart reconstructs only what can be mechanically recovered.
 
 # 19. Prime Exec launch evolution
 
-Manager requires Prime Exec to evolve from launch-through-completion to:
+Manager consumes asynchronous Prime Exec supervision when supplied:
 
 ```text
 admit
@@ -517,7 +430,7 @@ admit
 → preserve final completion evidence
 ```
 
-Launch provenance must record initiating principal/client/system authority, exact Profile/Policy revision, generation, runtime/backend/provider, and optional Origins/AgentOps correlation.
+Launch provenance must record initiator/client/system authority, exact Profile/Policy revision, generation, runtime/backend/provider, and optional Origins/AgentOps correlation.
 
 ---
 
@@ -525,9 +438,9 @@ Launch provenance must record initiating principal/client/system authority, exac
 
 PID alone is never mutation identity.
 
-Host-native process safety may use boot epoch + PID + start identity + pidfd/equivalent. After Core restart, a lost process handle must be mechanically reconstructed or the process receives a new Prime process-instance identity.
+Use the source-provided reuse-safe process identity. After Core restart, unknown continuity remains unknown until the source establishes it.
 
-A process can `exec()` a different image without changing PID, so action-relevant process state must use revision domains/precondition tokens for instance lifecycle, image/security state, ownership/credentials, workload membership and protection.
+A process can `exec()` a different image without changing PID, so action-relevant process state must use revision domains/precondition tokens for instance lifecycle, image state, ownership, workload membership and operation availability.
 
 Telemetry has its own sample sequence.
 
@@ -542,11 +455,11 @@ Use a portable lifecycle state plus optional backend-native detail. Linux-specif
 Separate:
 
 - application/component ownership;
-- workload owner/admitting principal;
-- initiating principal;
-- execution credential/account.
+- workload owner;
+- initiator;
+- execution account.
 
-DynamicUser/root/Administrator display names are not sufficient ownership authority.
+Account display names alone do not establish workload ownership.
 
 Process parent/child ancestry remains within one process domain. VM/container/runtime containment is a separate execution graph.
 
@@ -594,7 +507,7 @@ Detail may include full argv, rich provenance, environment, open files, sockets,
 
 All truncation is explicit.
 
-Completeness may be complete-for-authorized-scope, filtered, partially unavailable, truncated or Provider-degraded. Completeness metadata itself obeys disclosure policy and must not reveal hidden-object counts where existence is protected.
+Completeness may be complete-for-source-scope, filtered, partially unavailable, truncated or Provider-degraded.
 
 Pages of one inventory belong to one snapshot/revision. If the token expires, return `SNAPSHOT_EXPIRED` / `RESYNC_REQUIRED`; never splice different snapshots into one table.
 
@@ -656,15 +569,15 @@ Version axes:
 4. request/response schema;
 5. evidence/artifact schema.
 
-Freeze syntax, comparison and range negotiation.
+Record supplied syntax, comparison and version negotiation; verify Manager compatibility.
 
 Older clients may ignore explicitly safe unknown response fields. Older Core/Providers must not silently ignore unknown mutation/preflight fields that might contain safety semantics.
 
-Unknown protection/risk/permission/disclosure semantics fail closed.
+Unknown operation semantics remain unavailable.
 
 Capability lifecycle remains INTRODUCE → COEXIST → DEPRECATE → prove migration → RETIRE.
 
-`prime-contracts` should produce machine-readable schemas/fixtures for non-Rust consumers and cross-language conformance tests.
+Consume supplied machine-readable schemas/fixtures and prove Manager conformance.
 
 ---
 
@@ -682,7 +595,7 @@ A capability may be healthy enough to activate but intentionally DORMANT.
 
 Manager must not wake dormant Providers merely to populate a graph.
 
-A privileged action binds the Provider/preflight environment it was authorized against. Provider replacement normally invalidates the action/preflight unless the contract explicitly declares equivalent safe failover semantics.
+An operation binds the Provider/preflight environment it was prepared against. Provider replacement normally invalidates the action/preflight unless the contract explicitly declares equivalent safe failover semantics.
 
 ---
 
@@ -703,7 +616,7 @@ For Provider-owned targets, the Provider contract must define:
 
 If strong enough target identity/fencing does not exist, mutation remains unavailable.
 
-Nested execution preserves one Host action/correlation ID end-to-end while each layer authenticates the next and contributes its own fence/evidence.
+Nested execution preserves one Host action/correlation ID end-to-end while each layer contributes its own operation result and revision.
 
 ---
 
@@ -778,11 +691,11 @@ Expose requested suspension intents, effective suspended state and active constr
 
 # 35. Quiescence
 
-Prime owns quiescence classes such as SAFE_TO_STOP, CHECKPOINTABLE, DURABLE_EXTERNAL_STATE, NON_RESUMABLE and CRITICAL.
+Display source-provided quiescence classes such as SAFE_TO_STOP, CHECKPOINTABLE, DURABLE_EXTERNAL_STATE, NON_RESUMABLE and CRITICAL.
 
 Host transition may be reported safe only when Prime update/recovery authority says coverage is sufficiently complete. Unmanaged activity, unknown Provider state, incomplete checkpoint knowledge or unavailable capability can yield UNKNOWN/BLOCKED/REQUIRES_CONFIRMATION.
 
-Quiescence includes in-flight Host actions and invasive diagnostics. Prime must complete, cancel/fence, carry durably across transition or block on them.
+Quiescence includes in-flight Host actions and invasive diagnostics. Display the source-reported completion, cancellation, carry-over or blocker state.
 
 Manager itself should normally be SAFE_TO_STOP/reconstructible; ordinary UI state does not block a generation change.
 
@@ -790,15 +703,15 @@ Manager itself should normally be SAFE_TO_STOP/reconstructible; ordinary UI stat
 
 # 36. Prime Host Action model
 
-There is no generic privileged action executor.
+There is no generic arbitrary-command executor.
 
 Typed capability requests share common Host Action metadata/evidence.
 
-The trusted broker allocates an unguessable action ID before first Core submission. Renderer does not choose action IDs.
+The client adapter allocates an operation ID before first submission, according to the source interface.
 
-Core binds action ID to Host, client instance, principal, target and canonical request digest. Same ID + different request is conflict.
+Core binds action ID to Host, client instance, target and canonical request digest. Same ID + different request is conflict.
 
-Action descriptors include target scope, availability, stable unavailable reason, required permission, risk class, preflight support, replay/reconciliation class, cancellation, expected postcondition, disconnect scope, evidence durability class, rollback/revert support and limitations.
+Action descriptors include target scope, availability, stable unavailable reason, risk class, preflight support, replay/reconciliation class, cancellation, expected postcondition, disconnect scope, evidence durability class, rollback/revert support and limitations.
 
 Prefer absolute desired-state requests (`STOP`, `SUSPEND`, `SET_CPU_WEIGHT=200`) over toggle/increment verbs.
 
@@ -816,19 +729,13 @@ Receipts are action-bound unless explicitly declared reusable.
 
 Precondition tokens are opaque source-owned values; Manager does not assume integer revision arithmetic.
 
-For Core-owned objects, Core validates and commits at its authoritative boundary. For Provider-owned targets, the authenticated Provider validates the fence at its own authoritative commit boundary.
+For Core-owned objects, Core validates and commits at its authoritative boundary. For Provider-owned targets, the responsible Provider validates the fence at its own authoritative commit boundary.
 
 ---
 
-# 38. Authorization timing
+# 38. Operation admission and completion
 
-Preflight never substitutes for authorization.
-
-A valid purpose-bound grant is required when Core admits the action.
-
-After durable admission, ordinary grant expiry does not retroactively unauthorize accepted work. Provider fence/deadline controls eventual commit.
-
-A separately defined security revocation may cancel/fence still-uncommitted work where supported. Committed effects require a new remediation action rather than magical rollback.
+Distinguish a requested operation, accepted work, dispatch, observed completion and unknown final state. Preflight does not execute the operation. Once work is accepted, track the result using the source-provided operation identity. A completed effect needs a new remediation request if it must be reversed.
 
 ---
 
@@ -855,11 +762,10 @@ Evidence includes:
 - action ID;
 - Host/boot/Core epoch;
 - Provider/execution path;
-- principal and calling client/system authority;
+- initiator and calling client/system source;
 - upstream correlation;
 - target and preconditions/fences;
 - request digest;
-- authorization class;
 - timestamps/sequences;
 - phases;
 - requested/effective values;
@@ -874,26 +780,9 @@ Non-human actors such as update controller, watchdog, Grid-Knight or remote clie
 
 ---
 
-# 41. Durable action journal
+# 41. Operation history and reconciliation
 
-For effects not atomically coupled with evidence storage:
-
-```text
-persist accepted action
-→ durability barrier
-→ dispatch effect
-→ append dispatch/commit/final evidence
-```
-
-Evidence durability classes may include session/reconciliation, Core-restart persistent, Host-reboot persistent and audit-required.
-
-Full evidence retention and idempotency/replay protection are separate. An expired detailed record must not make reuse of an old action ID become a fresh destructive request. Use a replay horizon/lightweight tombstone policy.
-
-Intentional evidence expiry returns `EVIDENCE_EXPIRED`, not `NOT_FOUND`.
-
-Durable evidence has integrity protection. Reconciliation appends state; it does not silently rewrite prior accepted evidence. Corrupt evidence is explicitly untrusted.
-
-Evidence stores minimum proof parameters and avoids secrets/reusable grants/raw protected payloads.
+Manager consumes source-owned operation history and results. Distinguish an expired historical result from an unknown operation and from a current failure. Do not replay uncertain effects or infer completion from a lost response. History remains source-owned; Manager-local display history is bounded and non-authoritative.
 
 ---
 
@@ -911,17 +800,17 @@ Actions may intentionally disconnect:
 
 Each scope has explicit reconciliation semantics.
 
-Reboot/recovery/Core-replacement evidence passes the durability barrier before destructive handoff and resides in system-persistent, generation-independent storage appropriate to Core/Recovery.
+For reboot/recovery/Core replacement, consume the source-provided persistent operation result and reconcile after reconnect.
 
 Where a handoff/action ID can be carried across boot, use it. Otherwise Prime may prove that a later boot happened without falsely claiming that this particular action caused it.
 
-A restarted Core examines durable action state and applies the action's declared reconciliation strategy rather than blindly redispatching all accepted actions.
+After Core restart, Manager queries the source for the recorded action result instead of redispatching accepted work.
 
 ---
 
 # 43. Retry and read-after-write
 
-Unknown final state, timeout or lost response is a retry fence, not permission to repeat a destructive request.
+Unknown final state, timeout or lost response is a retry fence, not a reason to repeat a destructive request.
 
 Reconcile first.
 
@@ -931,101 +820,19 @@ Where possible, completed action evidence returns resulting object revision/stat
 
 # 44. Risk and confirmation
 
-Action risk may be ROUTINE, DISRUPTIVE, DESTRUCTIVE, RECOVERY_CRITICAL or PROHIBITED.
-
-Renderer confirmation is UX, not the security boundary.
-
-High-risk authorization comes from a trusted Prime auth surface and binds exact action, target and preflight. The trusted surface resolves target identity/details from Core rather than trusting a renderer label.
-
-Manager self-targeting actions either use expected-client-disconnect semantics with Core-owned evidence or remain unavailable.
-
----
-
-# 45. Authorization principal and permissions
-
-Authorization considers:
-
-- human/session principal;
-- admitted Manager client;
-- admitted workload;
-- workload owner principal;
-- target ownership/class;
-- protection state;
-- permission scope;
-- step-up grant;
-- Provider/remote principal.
-
-Unix UID/GID alone is not sufficient permanent authority.
-
-Do not create one `prime.manager` super-permission. Define granular permission families for ordinary inventory, sensitive detail, process/workload/service control, resource mutation, diagnostics, disclosure/export and recovery-class actions.
-
-Target scope matters: permission to control one's own user workload is not Host-wide authority.
-
----
-
-# 46. Mechanically bound client identity and grants
-
-Core never trusts a request field claiming `client = Prime Manager`.
-
-The admitted client identity is mechanically bound to the IPC peer/workload.
-
-Purpose-bound step-up grants bind Host, boot/Core epoch, principal, Manager client instance, scope, target and expiry.
-
-Renderer never receives reusable grants or preflight commit tokens.
-
-Grant expiry behaves conservatively across wall-clock rollback, suspend, lock, logout and user switch.
-
-If Prime auth authority is unavailable, new high-risk actions/sensitive disclosures fail closed unless an already-issued grant explicitly supports bounded offline verification.
-
----
-
-# 47. Read/disclosure authorization
-
-Authorization governs reads as well as writes, including inventory visibility, argv, paths, environment, sockets, logs, policy detail, diagnostics and history.
-
-Errors must not become existence oracles. Where policy hides existence, denied/not-found semantics may collapse into a non-disclosing result.
-
-Core loss never extends a disclosure grant.
-
-Disclosure-gated detail is memory-only by default. Manager purges gated views/subscriptions on expiry/revocation/lock/logout according to policy.
-
----
-
-# 48. Clipboard, notifications and other leakage channels
-
-Copying protected data is a separate disclosure action and uses a disclosure-aware broker path.
-
-Sensitive data must not automatically flow into window titles, lock-screen notifications, recent-item metadata, search indexes, crash/debug logs or external URLs.
-
-Renderer direct external networking is unnecessary for local PM1. Safe resource-open must not become a data-exfiltration proxy.
+Show the exact target and expected impact of disruptive or destructive operations and request explicit operator confirmation. Refresh stale target and preflight information before submission. Manager self-targeting actions use the source-provided expected-disconnect semantics or remain unavailable.
 
 ---
 
 # 49. Logs and history
 
-Structured Prime state/events are authority. Logs are diagnostics.
-
-Log/history queries are bounded, cursor-based and authorized at query/fetch time.
-
-Cursors are opaque and scoped to Host/source/principal/disclosure context and expiry. A cursor obtained under elevation cannot be replayed after authorization ends.
-
-Server-side snapshots/subscriptions have leases and automatic cleanup after client crash.
-
-Persistent Host history is Prime OS-owned; it need not live permanently inside `primed`.
+Structured Prime state/events are authority; logs are diagnostics. Queries are bounded and cursor-based, with explicit source, Host, observation time, revision and expiry. Expired snapshots resynchronize rather than combine different revisions. Persistent Host history is source-owned; release subscriptions when views close.
 
 ---
 
-# 50. Export disclosure and artifacts
+# 50. Reports and artifacts
 
-Export redaction belongs to Prime policy, not Manager-local judgment.
-
-Prime owns versioned disclosure/export profiles defining audience, permitted fields, mandatory redactions, prohibited data and artifact sensitivity.
-
-Long-running export generation and external artifact release are separate authorization points. Delivery/fetch rechecks disclosure.
-
-Exports use authorized artifact/temp storage with retention, digest, cleanup and destination authority. Do not leave plaintext temp copies in ordinary Manager cache.
-
-Large dumps/diagnostic captures use artifact references containing ID, size, digest, sensitivity, retention and authorized fetch class rather than inline huge payloads.
+Build reports from available source facts. Large diagnostic captures use source-provided artifact references with identity, size, provenance, retention and availability. Keep exports bounded and report missing or expired data explicitly. Manager does not implement a platform artifact subsystem.
 
 ---
 
@@ -1041,50 +848,17 @@ For local files, locator actions revalidate object identity rather than trusting
 
 ---
 
-# 52. Manager's own Profile/Policy
+# 52. Manager resource posture and preferences
 
-Manager needs a bounded Profile/Policy proving:
-
-- sufficient responsiveness under pressure;
-- bounded OOM/memory posture;
-- I/O responsiveness;
-- telemetry shedding;
-- renderer restartability;
-- no arbitrary root;
-- no unrestricted filesystem/home access;
-- no unnecessary direct network;
-- mediated GUI/GPU/device access only as needed.
-
-Do not invent a `SYSTEM_UTILITY` policy class unless evidence proves one is necessary.
-
-Survive pressure does not mean immune to security isolation, update quiescence, Profile revocation or owner-authorized termination.
-
-Manager preferences use an authorized app-state/config facility or scoped exposure. If persistence is unavailable/read-only, Manager falls back to defaults/memory-only and continues basic management.
+Manager must remain responsive under pressure with bounded CPU, memory, I/O, telemetry and display-history cost. Shed optional detail before essential inspection. Restore the presentation after restart. Persist ordinary UI preferences through the supplied application-state interface or fall back to memory-only defaults. Do not invent a platform policy class.
 
 ---
 
 # 53. PM0 deterministic proof assets
 
-PM0 must produce deterministic fixtures for:
+Provide deterministic Manager-local fixtures and a fake/replay Core adapter for normal Host/workload/process/service state, stable identity and PID reuse, process image change, service revision change, placement migration, Core/Provider restart, unknown enum/version, stream replay/gap/overflow, invalid strings, large counters, unavailable history and conflicting or duplicate operation results.
 
-- normal Host/workload/process/service states;
-- Host-native and Provider-owned identity/fencing;
-- weak-identity read-only domains;
-- PID reuse and process `exec()`;
-- service definition revision change;
-- placement migration;
-- Core/Provider restart;
-- unknown enum/version fields;
-- stream replay/gap/overflow;
-- hostile strings/non-UTF8;
-- >2^53 values;
-- evidence store failure/corruption;
-- stale/expired authorization;
-- Provider forgery/replay/deadline cases.
-
-Provide a deterministic fake/replay Core.
-
-Add property/fuzz testing for malformed frames, nesting/cardinality bounds, canonicalization and schema/version evolution.
+Test malformed data, nesting/cardinality bounds, serialization and schema/version evolution. Fixtures demonstrate Manager behavior, not live upstream capability.
 
 ---
 
@@ -1097,8 +871,8 @@ STOP affected work
 → preserve failing evidence
 → identify exact contract/version
 → do not implement a private Manager workaround
-→ reopen Prime authority
-→ design correction
+→ route upstream contract defects to their owner
+→ correct Manager-owned contracts
 → assign compatible/breaking version
 → review
 → freeze
@@ -1113,27 +887,13 @@ Historical proof remains bound to the exact old schema/version.
 
 # 55. PM0 dependency matrix
 
-Every Manager feature maps:
-
-```text
-feature
-→ Prime capability
-→ capability version
-→ schema
-→ permission
-→ evidence class
-→ minimum proven Prime OS authority/milestone
-→ degraded fallback
-→ Manager phase
-```
-
-Manager phase depth never authorizes an OS capability Prime has not yet earned.
+Map each feature to source owner, available or required capability, capability version/schema where supplied, expected operation/result semantics, evidence class, dependency status, degraded fallback and Manager phase. Do not infer availability from a planned interface or assign upstream implementation to Manager.
 
 ---
 
 # 56. PM0 exit gate
 
-PM0 closes only when the following functional requirements are satisfied. IDs retain the original gate numbering for traceability. Former gates 3, 4, 16, 17, 18 and 20 are withdrawn from Manager scope.
+PM0 closes only when the following functional requirements are satisfied. IDs retain the original gate numbering for traceability. Only the listed functional gates are active.
 
 1. all machine fields/actions have explicit source owners;
 2. Manager-facing typed capability interfaces are defined against available Prime interfaces;
@@ -1193,7 +953,7 @@ Show:
 
 - workload identity;
 - application;
-- workload owner/admitting principal;
+- workload owner;
 - initiator;
 - runtime/backend;
 - workload architecture and Host architecture;
@@ -1209,7 +969,6 @@ Show:
 - metric accounting domain;
 - declared/effective limits and constraint provenance;
 - quiescence;
-- protection;
 - action availability.
 
 Remote/guest metrics must remain visibly scoped and non-summable with local Host totals unless Prime explicitly says otherwise.
@@ -1229,13 +988,13 @@ Show:
 - safe argv display;
 - workload/service relationship;
 - Prime owner/initiator where available;
-- execution credential;
+- execution account;
 - parent/children within domain;
 - execution containment breadcrumb;
 - CPU/memory/I/O/thread count;
-- protection/action availability.
+- action availability.
 
-Visible process title/argv is not trusted executable identity.
+Visible process title/argv is not proof of executable identity.
 
 ---
 
@@ -1253,7 +1012,7 @@ Where safe authority exists:
 
 Unsupported execution domains remain explicitly read-only.
 
-UI actions bind stable object identity, never row position. Paused display/history/tombstone views must re-resolve current target and rerun required authorization/preflight before any action.
+UI actions bind stable object identity, never row position. Paused display/history/tombstone views must re-resolve current target and rerun required preflight before any action.
 
 ---
 
@@ -1287,7 +1046,6 @@ Consume Prime hardware truth:
 - USB;
 - audio/input;
 - thermal sensors;
-- TPM/Secure Boot;
 - virtualization;
 - driver binding;
 - device assignment/passthrough where known.
@@ -1324,7 +1082,7 @@ PM1 baseline:
 - assignment/context;
 - limitations.
 
-Raw MAC/IP configuration and ordinary Wi-Fi/IP configuration remain Settings/Shell or later authorized diagnostic projections.
+Raw MAC/IP configuration and ordinary Wi-Fi/IP configuration remain Settings/Shell or later supported diagnostic projections.
 
 ---
 
@@ -1352,7 +1110,6 @@ Show:
 - last completion/failure;
 - restart policy;
 - dependencies;
-- protection;
 - bounded logs.
 
 Actions include start, stop, restart and persistent activation-policy change where supported.
@@ -1361,7 +1118,7 @@ Actions include start, stop, restart and persistent activation-policy change whe
 
 # 67. Drivers
 
-Show device, driver identity/version where known, Provider/component owner, trust tier, current binding, health, Developer Mode relationship and limitations.
+Show device, driver identity/version where known, Provider/component owner, current binding and health and limitations.
 
 Driver mutation is not PM1-required.
 
@@ -1377,7 +1134,7 @@ Show:
 - HEALTH_PROVING / KNOWN_GOOD;
 - capability/Provider graph;
 - activation state/health;
-- Application Profiles and compatibility/revocation;
+- Application Profiles and compatibility;
 - Workload Policies;
 - declared/effective enforcement;
 - runtime/backend/provider ownership;
@@ -1389,7 +1146,7 @@ Show:
 
 # 69. Action / Evidence drawer
 
-Show current-authorized action evidence with action ID, actor/system authority, target Host/domain, target/preconditions, phases, stable result, evidence strength, resulting state and limitations.
+Show available action evidence with action ID, initiator/system source, target Host/domain, target/preconditions, phases, stable result, evidence strength, resulting state and limitations.
 
 Examples include SUCCESS, FAILED, DENIED, ALREADY_SATISFIED, PARTIAL, COMMITTED_EXPECTED_DISCONNECT and UNKNOWN_FINAL_STATE.
 
@@ -1409,7 +1166,7 @@ Require:
 - stable sorting;
 - configurable columns;
 - search/filter;
-- safe copy handling;
+- copy handling;
 - display pause;
 - persistent selection;
 - tombstones.
@@ -1418,19 +1175,7 @@ Require:
 
 # 71. PM1 exit gate
 
-PM1 exits only when:
-
-- all required surfaces use live Prime truth;
-- live workload supervision exists;
-- renderer cannot bypass broker;
-- scoped non-root Manager authorization exists;
-- optional capability loss degrades only affected surfaces;
-- listed mutations produce typed evidence;
-- unsupported Provider actions remain unavailable;
-- remote/guest/local resource values remain correctly scoped;
-- no required panel is static proof UI;
-- Manager satisfies the distress contract without outranking Core/Recovery;
-- accessibility/operator-safety requirements pass.
+PM1 exits only when required functional surfaces use live source facts, live workload supervision is available, optional capability loss degrades only affected surfaces, supported mutations produce typed results, unsupported operations remain unavailable, resource domains remain correctly scoped, no required panel is static proof UI, and distress, accessibility and operator mechanics pass.
 
 ---
 
@@ -1438,7 +1183,7 @@ PM1 exits only when:
 
 ## Goal
 
-Prove PM1 on KRATOS and deterministic provider/runtime fixtures under normal, hostile and failure conditions.
+Prove PM1 on KRATOS and deterministic provider/runtime fixtures under normal, high-load and failure conditions.
 
 No inferred PASS states.
 
@@ -1446,71 +1191,19 @@ No inferred PASS states.
 
 # 72. Normal physical proof
 
-Prove:
-
-- Manager admission/Profile/Policy;
-- Host/software identity;
-- live workload lifecycle and provenance;
-- process membership;
-- hardware agreement;
-- CPU/memory/GPU/storage/network/thermal response where physically available;
-- terminate/force-stop/tree/workload stop;
-- suspend/resume;
-- priority/affinity;
-- service lifecycle;
-- protected denial;
-- effective enforcement readback.
-
----
-
-# 73. Client-security proof
-
-Attack:
-
-- compromised renderer direct Core IPC;
-- same-UID non-Manager impersonation;
-- stolen/replayed grant;
-- grant from another Manager instance;
-- preflight-token replay;
-- action-ID/request-digest mismatch;
-- spoofed high-risk confirmation target;
-- stale grant after suspend/lock/logout;
-- privileged cursor replay.
-
-All must deny mechanically.
+Prove Manager launch, Host/software identity, workload lifecycle/provenance, process membership, hardware/accessory agreement, actual CPU/memory/GPU/storage/network/thermal responses where physically available, terminate/force-stop/tree/workload stop, suspend/resume, priority/affinity, service lifecycle and effective enforcement readback. Verify unavailable operations are represented accurately.
 
 ---
 
 # 74. Provider fixtures
 
-Prove:
-
-- forged/stale Provider fence;
-- wrong Provider epoch;
-- Provider replacement;
-- duplicate action with changed request;
-- execution after deadline;
-- unauthenticated Provider result;
-- Provider restart without action continuity;
-- read-only degradation when safe mutation semantics do not exist.
+Prove stale target fence rejection, wrong Provider epoch, replacement, duplicate action with changed request, execution deadline, unavailable or inconsistent result, restart without continuity and read-only degradation when the source cannot support mutation.
 
 ---
 
 # 75. Action lifecycle fault injection
 
-Inject failure:
-
-1. before admission;
-2. after admission before durable journal;
-3. after durable journal before dispatch;
-4. after dispatch before Provider response;
-5. after commit before final evidence;
-6. after final evidence before client delivery;
-7. after Manager closes;
-8. during Core restart;
-9. across Host reboot where relevant.
-
-Prove no duplicate effect and truthful reconciliation.
+Inject failure before submission, after acceptance, before dispatch, after dispatch before response, after commit before final result, after final result before client delivery, after Manager closes, during Core restart and across Host reboot where relevant. Prove truthful reconciliation and no client-initiated duplicate effect.
 
 ---
 
@@ -1520,7 +1213,7 @@ Include:
 
 - PID reuse;
 - process `exec()` change;
-- credential/ownership change;
+- ownership change;
 - service-definition update;
 - placement migration;
 - Provider switch;
@@ -1554,20 +1247,9 @@ Include:
 
 ---
 
-# 78. Disclosure proof
+# 78. History and report proof
 
-Include:
-
-- sensitive fields;
-- clipboard;
-- stale view;
-- grant expiry/revocation;
-- lock/logout;
-- history/log queries;
-- notifications;
-- export;
-- expired artifacts;
-- hidden-object enumeration attempts.
+Test stale views, expired cursors and artifacts, bounded logs/history, export provenance, missing source data and accurate report assembly. No history is promoted to current machine state.
 
 ---
 
@@ -1590,11 +1272,9 @@ Opening Manager must not unnecessarily wake GPU/VM/runtime/Provider/storage or o
 
 ---
 
-# 80. Hotplug / evidence proof
+# 80. Hotplug and operation-result proof
 
-Where physically available, prove USB/network/display/hardware-graph/device-assignment changes live without Manager restart.
-
-Test evidence store full/read-only/corrupt, Host-reboot persistence, rollback reading newer evidence schema, evidence expiry and idempotency tombstone behavior.
+Where physically available, prove USB/network/display/hardware-graph/device-assignment changes live without Manager restart. Exercise unavailable, full, read-only or inconsistent source history, restart, schema change and expired results. Manager reports limitations and reconciles uncertain outcomes rather than redispatching.
 
 ---
 
@@ -1631,7 +1311,6 @@ Where supported:
 - open files/deleted-open files;
 - memory maps;
 - working directory;
-- security context;
 - sockets/listeners;
 - detailed I/O;
 - page faults/context switches;
@@ -1642,13 +1321,13 @@ Where supported:
 - GPU engines/VRAM;
 - process/network attribution.
 
-Sensitive depth remains authorization-gated.
+Detail is shown only where the source provides it.
 
 ---
 
 # 83. Startup & Background
 
-Add an operational sub-surface for boot/login/event/scheduled/on-demand activation, Workload Policy background permission, startup/resource impact, component owner and change authority.
+Add an operational sub-surface for boot/login/event/scheduled/on-demand activation, Workload Policy background activation, startup/resource impact, component owner and change authority.
 
 ---
 
@@ -1672,7 +1351,7 @@ Add service dependency/failure graphs, richer event history and resource attribu
 
 Use Prime Storage Intelligence for health, SMART/NVMe, wear, ownership and open-deleted storage.
 
-Add network connections/sockets/listeners/policy where authorized; ordinary network configuration stays Settings/Shell.
+Add network connections/sockets/listeners/policy where supported; ordinary network configuration stays Settings/Shell.
 
 Add hardware operational facts such as negotiated USB/PCIe link, storage health, firmware, battery cycles, fan state, assignment/passthrough and throttle/constraint where Prime can mechanically support them.
 
@@ -1688,15 +1367,15 @@ Make Manager the best local place to understand Prime itself.
 
 # 86. Prime-native workload intelligence
 
-Expose application, workload, launch, initiator, Profile, Policy, revocation, effective enforcement, runtime, backend, translation, execution path, Provider, component, generation, compatibility and quiescence.
+Expose application, workload, launch, initiator, Profile, Policy, effective enforcement, runtime, backend, translation, execution path, Provider, component, generation, compatibility and quiescence.
 
-Profile revocation must identify affected running workloads and resulting enforcement evidence instead of looking like an unexplained crash.
+Profile or policy changes should identify affected workloads and resulting state where reported.
 
 ---
 
 # 87. Component ownership
 
-Once Prime P2 exists, distinguish image-owned material from component-owned applications/services/runtimes/Providers/capabilities and show component identity/version/publisher/channel/trust/update authority.
+Once Prime P2 exists, distinguish image-owned material from component-owned applications/services/runtimes/Providers/capabilities and show component identity/version/publisher/channel/update source.
 
 Manager does not become the component transaction engine.
 
@@ -1706,7 +1385,7 @@ Manager does not become the component transaction engine.
 
 Expose current/retained/STAGED/BOOT_TRY/HEALTH_PROVING/KNOWN_GOOD/rollback/recovery state, update preflight, storage reserve, quiescence blockers and in-flight action blockers.
 
-Generation/recovery mutations become visible only after Prime OS separately earns/proves those capabilities. Manager maturity alone never authorizes an unproven OS action.
+Generation/recovery mutations become visible only after Prime OS separately earns/proves those capabilities. Manager maturity alone never makes an unavailable OS action available.
 
 Emergency Host recovery outranks Manager-version compatibility.
 
@@ -1746,13 +1425,13 @@ Diagnostics declare invasiveness/cost and use preflight for target revision, pau
 
 If cleanup fails after a pause/freeze-assisted capture, evidence reports the actual resulting target state.
 
-Raw dumps/memory captures remain sensitive artifacts with explicit authorization/retention/export policy.
+Raw dumps/memory captures use the source-provided artifact interface and report retention and availability.
 
 ---
 
 # 91. Export provenance
 
-Every Manager-built report records Manager revision, Host/generation, source capability/schema/version, observation times, disclosure profile ID/version, withheld fields and relevant artifact digests.
+Every Manager-built report records Manager revision, Host/generation, source capability/schema/version, observation times, missing fields and limitations and relevant artifact digests.
 
 The report is an artifact assembled from Prime truth, not a new machine authority.
 
@@ -1764,21 +1443,13 @@ The report is an artifact assembled from Prime truth, not a new machine authorit
 
 Manage multiple Prime Hosts while preserving local Host sovereignty.
 
-PM5 remains design-only until Prime OS exposes an authenticated remote Host capability interface through the appropriate distributed-host milestone or deliberate amendment.
+PM5 remains design-only until Prime OS exposes an remote Host capability interface through the appropriate distributed-host milestone or deliberate amendment.
 
 ---
 
-# 92. Remote trust / discovery / principal identity
+# 92. Remote Host discovery and identity
 
-Each Host remains self-authoritative.
-
-Host ID is identity, not authentication. Remote trust uses approved cryptographic identity with key rotation/revocation/expiry/rebind semantics.
-
-Origins discovery is not authority.
-
-Principal identity is Host-scoped/federated; equal display names across Hosts do not imply one principal.
-
-Target confirmation keeps human label, immutable Host identity/trust state and execution context visible.
+Each Host remains its own source of machine state. Show immutable Host identity, human-readable label, reachability and execution context. Discovery does not imply available control capability. Do not equate matching labels or account names across Hosts.
 
 ---
 
@@ -1790,29 +1461,15 @@ A fleet action resolves a fixed target-set snapshot/digest before confirmation.
 
 Hosts that are incompatible/offline/denied remain explicit and are not silently removed from the result.
 
-One central confirmation cannot manufacture local authorization on remote Hosts.
+One central confirmation does not establish operation availability on each Host.
 
 Results are per Host and may be PARTIAL.
 
 ---
 
-# 94. Remote retry / stale disclosure / time
+# 94. Remote retry, stale data and time
 
-Remote mutation uses the same action ID/fencing/idempotency/reconciliation rules.
-
-Default offline behavior:
-
-```text
-Host unreachable → mutation unavailable
-```
-
-No hidden destructive command queue.
-
-Remote stale caches obey the same disclosure expiry/purge rules as local stale mode.
-
-Fleet timelines preserve Host-local ordering and clock-quality metadata rather than inventing one exact global order.
-
-Non-Prime Windows/macOS/cloud/specialist machines remain Providers rather than fake Prime Hosts.
+Remote operations use the same source-provided action identity, target revision, idempotency and reconciliation semantics. Unreachable Host means mutation unavailable; no hidden destructive queue. Mark cached data stale and preserve Host-local ordering and clock quality. Non-Prime machines remain distinct Providers rather than fake Prime Hosts.
 
 ---
 
@@ -1830,13 +1487,9 @@ Every mutable target has Core-owned or Core-verified Provider-supplied reuse-saf
 
 Observed, Provider-attested, derived, estimated, stale, shared, unattributed, unsupported and unavailable remain distinct.
 
-# 98. Disclosure gate
-
-Visible does not automatically mean persistable, copyable, exportable or remotely shareable.
-
 # 99. Resource gate
 
-Measure Manager idle CPU/RAM, broker/renderer cost, baseline/detail telemetry, event processing, history, reconnect and diagnostic overhead.
+Measure Manager idle CPU/RAM, client adapter/renderer cost, baseline/detail telemetry, event processing, history, reconnect and diagnostic overhead.
 
 # 100. Distress gate
 
@@ -1850,10 +1503,6 @@ Manager does not materially activate dormant machinery merely by observing it.
 
 Every release records supported Core envelope, transport, capability and schema ranges.
 
-# 103. Security gate
-
-Manager uses least authority, has no generic root, mechanically binds client identity, keeps grants out of renderer, separates renderer from Core IPC, applies disclosure to live/history/export data and prevents secondary-channel leakage.
-
 # 104. Proof gate
 
 No inferred PASS. Architecture contradiction triggers the Contract Amendment Protocol.
@@ -1862,9 +1511,9 @@ No inferred PASS. Architecture contradiction triggers the Contract Amendment Pro
 
 Manager failure may fail Manager product/release quality but does not automatically make Prime unable to boot/recover unless a deliberate generation-health policy explicitly says otherwise.
 
-# 106. Emergency recovery exception
+# 106. Recovery boundary
 
-If ordinary Manager evidence storage/auth path is unhealthy, Manager may fail closed for high-impact actions. A separately designed emergency Recovery/power authority remains outside Manager and may use its own minimal emergency semantics. Manager never silently downgrades itself into that authority.
+When the source interface or required operation results are unavailable, Manager reports the limitation. Prime Recovery remains an independent fallback. Manager does not become a replacement recovery or power authority.
 
 ---
 
@@ -1872,7 +1521,7 @@ If ordinary Manager evidence storage/auth path is unhealthy, Manager may fail cl
 
 # 107. First delivery
 
-Preserve already-proven Prime P1 unless deliberately reopened. Manager enters a later explicitly authorized generation.
+Preserve already-proven Prime P1 unless deliberately reopened. Manager enters a later supported generation.
 
 # 108. Manager release identity
 
@@ -1880,112 +1529,40 @@ Record exact source revision, artifact digest, Application Profile revision, Wor
 
 # 109. P2+ component delivery
 
-After Prime component/package authority exists, Manager normally evolves as a signed first-party component. A Manager package must not patch image-owned Prime Core merely to obtain a missing capability.
+After Prime component/package authority exists, Manager normally evolves as a first-party component. A Manager package must not patch image-owned Prime Core merely to obtain a missing capability.
 
 # 110. Cross-roadmap cleanup
 
-Prime Terminal also contains sequencing language around the first daily-usable Prime installation. That wording should be reconciled separately with frozen Prime OS P1 authority. It does not authorize Manager or Terminal to silently expand P1.
+Prime Terminal also contains sequencing language around the first daily-usable Prime installation. That wording should be reconciled separately with frozen Prime OS P1 authority. Manager and Terminal do not expand P1.
 
 ---
 
 # First production baseline
 
-Prime Manager reaches its first production baseline only when:
-
-- this roadmap is frozen;
-- PM0 contracts are frozen;
-- Manager-required Prime OS authority exists;
-- scoped non-root authorization exists;
-- permission/disclosure mediation exists;
-- live workload supervision exists;
-- live hardware/capability refresh exists;
-- PM1 is complete;
-- PM1.5 adversarial physical + contract proof passes;
-- any falsified contract has been amended and re-proven;
-- exact Manager artifact/Profile/Policy are reproducible;
-- compatibility matrix is recorded;
-- no listed mutation can falsely report success;
-- no Provider without adequate fencing exposes unsafe mutation;
-- action/evidence reconciliation survives required failure boundaries;
-- stale/sensitive data cannot outlive authorization;
-- Manager failure does not threaten Host survival.
+The functional roadmap and PM0 contracts are frozen; the required live platform interfaces exist; PM1 and PM1.5 pass; falsified contracts have been amended and re-proven; the exact Manager artifact and compatibility matrix are reproducible; supported mutations report truthful results and reconcile required failure boundaries; resource accounting, distress, accessibility and Host survival are proven. Unavailable optional capabilities remain explicit.
 
 ---
 
 # Engineering execution sequence
 
-```text
-1. Freeze this Prime Manager roadmap.
+1. Freeze the functional Manager roadmap and reconcile the approved UI.
+2. Inventory existing platform interfaces, define Manager-facing functional semantics and record missing upstream dependencies.
+3. Build deterministic presentation and fake/replay fixtures.
+4. Review, freeze and prove functional PM0 requirements.
+5. Build the PM1 application and typed client adapter using available interfaces.
+6. Prove PM1 live behavior and operator controls.
+7. Run PM1.5 physical and functional failure/concurrency proofs on KRATOS.
+8. Amend, review, freeze and re-prove falsified contracts.
+9. Freeze and deliver the first production Manager baseline through Builder.
+10. Continue PM2 through PM5 as corresponding functional capabilities become available.
 
-2. Prime OS / prime-contracts:
-   define the reusable PM0 contracts.
-
-3. Add Manager-required Prime authority:
-   - scoped non-root system-app authorization
-   - permission/disclosure mediation
-   - live workload registry
-   - asynchronous Prime Exec supervision
-   - effective enforcement readback
-   - dynamic hardware/capability state
-   - observation transport
-   - Host action evidence/journal
-
-4. Freeze/version the Prime OS contract amendments.
-
-5. Build deterministic fixtures + fake/replay Core.
-
-6. Prove contract/wire/security/provider semantics.
-
-7. Build minimal trusted Manager broker.
-
-8. Prove renderer cannot bypass broker.
-
-9. Build PM1 renderer/UI.
-
-10. Internal architecture/security review.
-
-11. Run PM1.5 KRATOS physical + contract/adversarial campaign.
-
-12. If evidence disproves a frozen contract:
-      STOP
-      amend
-      review
-      freeze
-      re-prove.
-
-13. Freeze first production Manager baseline.
-
-14. PM2 → PM5 only as corresponding Prime OS capabilities are earned.
-```
+Cookpit and Tenfold perform bounded Manager-local implementation and proof under the responsible session. Do not reassign fleet supervisor shifts or implement unrelated platform subsystems.
 
 ---
 
 # Independent review mandate
 
-An independent reviewer should attempt to falsify, not expand by default:
-
-1. Host authority ownership;
-2. renderer/broker isolation;
-3. client identity binding;
-4. principal/target authorization;
-5. process/workload/service identity;
-6. nested execution identity;
-7. Provider fencing;
-8. Provider idempotency/reconciliation;
-9. Host action lifecycle;
-10. evidence durability/integrity/privacy;
-11. expected-disconnect behavior;
-12. disclosure lifecycle;
-13. cursor/subscription security;
-14. resource accounting;
-15. telemetry provenance/denominators;
-16. quiescence completeness;
-17. Core/Provider restart semantics;
-18. schema/version migration;
-19. update/rollback compatibility;
-20. fleet authority isolation.
-
-Verdict should be `PASS`, `NEEDS WORK` with exact deficiency/consequence/minimum correction, or `BLOCK` with the exact contradiction and evidence.
+Review against the functional roadmap: source ownership, workload/process/service and nested execution identity, Provider compatibility, action lifecycle and reconciliation, expected disconnect, resource accounting, telemetry provenance/denominators, transition blockers, restart behavior, schema evolution, observer cost, distress, accessibility, delivery compatibility and per-Host fleet results. Falsify unsupported claims rather than expand project scope. Verdict: PASS, NEEDS WORK with exact deficiency, or BLOCK with exact contradiction and evidence.
 
 ---
 
@@ -1999,19 +1576,13 @@ Verdict should be `PASS`, `NEEDS WORK` with exact deficiency/consequence/minimum
 
 > **No strong target identity/fence means no mutation.**
 
-> **The renderer is not trusted with Core IPC, authorization grants or preflight commit tokens.**
-
-> **Authorization is Prime-owned and exact-target bound; confirmation dialogs are UX, not security.**
-
 > **Every Host action has an identity before first submission.**
 
-> **Unknown action outcome is a reconciliation requirement, not permission to retry.**
+> **Unknown action outcome requires reconciliation before retry.**
 
-> **Required action evidence is durable before destructive dispatch.**
+> **An accepted operation is tracked to a source-reported result or explicit unknown state.**
 
 > **Persistent machine evidence is never Manager cache.**
-
-> **Visible sensitive data is not automatically persistent, copyable or exportable.**
 
 > **Remote/guest resource values never silently enter local Host totals.**
 
@@ -2031,7 +1602,7 @@ Verdict should be `PASS`, `NEEDS WORK` with exact deficiency/consequence/minimum
 
 # Current disposition
 
-**Roadmap architecture review:** SATURATED.  
-**PM0 implementation:** NOT STARTED.  
-**Next engineering frontier:** Prime OS reusable PM0 contracts and Manager-required authorization/workload/observation foundations.  
-**Documentation rule:** update this roadmap when authority changes; do not create competing policy copies elsewhere.
+**Roadmap scope:** FUNCTIONAL MANAGER ONLY.
+**PM0 implementation:** OPEN.
+**Next engineering frontier:** Manager-local functional contracts, implementation and conformance against available platform interfaces.
+**Documentation rule:** update this roadmap when authority changes; do not create competing roadmap copies elsewhere.
