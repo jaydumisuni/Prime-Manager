@@ -19,3 +19,13 @@ Resource projection keeps declared values, contributing constraints, effective r
 Completed operation display records may age out at the local capacity limit. Pending and uncertain records are retained. Idempotency beyond the bounded presentation cache belongs to the supplied source operation interface; evicted result history is not an invitation to repeat an effect. A future submission adapter must allocate a fresh source-compatible ID for a new operation or query the source for a previous ID.
 
 The delivery boundary is documented in PM0_MANAGER_DELIVERY.md. No package is attempted while Builder sees only proof scripts.
+
+## Client integration and review corrections
+
+The P1 read client accepts a supplied asynchronous read transport, issues only the known P1 GET routes, negotiates exact interface version, coalesces overlapping refreshes, bounds each reply and read wait, cancels on close, and retains independent panel results if another optional read fails or times out. The transport must honor its cancellation signal; Manager does not implement a new platform transport. JSON duplicate member names (including equivalent escaped names) are rejected before native parsing, with bounded depth, size, strings and cardinality.
+
+The inventory model also bounds retained row/tombstone size and event replay size, not only counts. Detail selection is ticket-, source- and revision-bound. The operation model prepares source-supplied descriptors/preflight only when the target is current, the request matches and the source clock has not expired. It reports confirmation requirements, tracks source-declared conflict domains and cancellation intent, and does not dispatch effects. A completed operation is allowed to age out of bounded display history; source identity and reconciliation remain source-owned.
+
+The functional presentation module drives thirteen pages from the 202-field/control inventory. It exposes normalized workload, process and service fixture rows, selected details and the supported P1 fields; all missing data are unavailable and all source actions remain disconnected. This is PM0 replay/presentation proof, not a live application or production UI. The approved HTML remains unchanged.
+
+Codex finding 4733371631 (completed history retention) and 4733531882 (independent P1 panel failure) have specific regression cases in the candidate. A fresh exact-head review is required before acceptance.

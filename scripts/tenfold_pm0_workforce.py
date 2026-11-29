@@ -31,6 +31,9 @@ def main():
         ("operation-model", "Prove Manager operation result reconciliation", ("app/model/operations.mjs","tests/operations.test.mjs"), ("node","--test","tests/operations.test.mjs")),
         ("resource-model", "Prove source constraint, suspension and blocker projections", ("app/model/resources.mjs","tests/resources.test.mjs"), ("node","--test","tests/resources.test.mjs")),
         ("p1-read-adapter", "Prove recovered P1 read compatibility and unavailable behavior", ("app/adapters/p1-read.mjs","app/renderer/p1-preview.mjs","app/renderer/p1-accessories.mjs","tests/p1-read.test.mjs"), ("node","--test","tests/p1-read.test.mjs")),
+        ("detail-operation", "Prove revision-bound selection and operation preparation", ("app/model/detail.mjs","app/model/inventory.mjs","app/model/operations.mjs","tests/detail-operation.test.mjs"), ("node","--test","tests/detail-operation.test.mjs")),
+        ("p1-client", "Prove bounded reusable read client and independent panel failures", ("app/adapters/p1-client.mjs","app/adapters/p1-read.mjs","app/renderer/p1-preview.mjs","app/renderer/p1-accessories.mjs","tests/p1-client.test.mjs"), ("node","--test","tests/p1-client.test.mjs")),
+        ("functional-view", "Prove thirteen functional pages use normalized fixture data", ("app/renderer/functional-view.mjs","app/model/inventory.mjs","docs/PM0_UI_AUTHORITY_MATRIX.json","tests/functional-view.test.mjs"), ("node","--test","tests/functional-view.test.mjs")),
         ("exit-ledger", "Verify functional PM0 gate coverage without acceptance inference", ("ROADMAP.md","docs/PM0_EXIT_LEDGER.json","scripts/check_pm0_ledger.py"), ("python3","scripts/check_pm0_ledger.py")),
     ]
     ledger=json.loads((ROOT/"docs/PM0_EXIT_LEDGER.json").read_text())

@@ -16,8 +16,8 @@
       "gate": 2,
       "requirement": "Manager-facing typed capability interfaces are defined against available Prime interfaces",
       "state": "CANDIDATE",
-      "candidate_evidence": "Pure P1 read adapter with exact recovered v1.0 shapes and normalized Manager models",
-      "remaining": "Source availability and future live adapter mapping remain explicit; complete client contract review"
+      "candidate_evidence": "Reusable read client and pure P1 projection, plus normalized fixture interfaces for currently absent capabilities",
+      "remaining": "Independent review and functional contract freeze; live source transport belongs to PM1"
     },
     {
       "gate": 5,
@@ -37,8 +37,8 @@
       "gate": 7,
       "requirement": "stable target identity and revision checking are frozen",
       "state": "CANDIDATE",
-      "candidate_evidence": "Distinct object identity and revision, stale/tombstone selection",
-      "remaining": "Complete current-target resolution in actual source adapter"
+      "candidate_evidence": "Stable identity, exact source/target revision and placement checked during selection and operation preparation",
+      "remaining": "Independent review and functional contract freeze"
     },
     {
       "gate": 8,
@@ -51,15 +51,15 @@
       "gate": 9,
       "requirement": "observation transport and stream semantics are frozen",
       "state": "CANDIDATE",
-      "candidate_evidence": "Bounded sequenced inventory replay, heartbeat, gap and paging resync",
-      "remaining": "Complete source transport mapping and integration"
+      "candidate_evidence": "Atomic pages, bounded replay, gap/duplicate detection and per-read timeout/coalescing",
+      "remaining": "Independent review; actual source stream integration belongs to PM1"
     },
     {
       "gate": 10,
       "requirement": "summary/detail, completeness and pagination are frozen",
       "state": "CANDIDATE",
-      "candidate_evidence": "Atomic bounded pagination and explicit coverage",
-      "remaining": "Complete detail loading and source cursor adapters"
+      "candidate_evidence": "Bounded selection/detail replies require same source, ticket and current row revision",
+      "remaining": "Independent review and functional contract freeze"
     },
     {
       "gate": 11,
@@ -86,36 +86,36 @@
       "gate": 14,
       "requirement": "action IDs, preflight, results and idempotency are frozen",
       "state": "CANDIDATE",
-      "candidate_evidence": "Local operation history correlates exact request and target revision, rejects duplicate ID conflicts",
-      "remaining": "Complete source descriptor/preflight/request mapping"
+      "candidate_evidence": "Operation preparation binds exact source target/revision/request, descriptor, clock expiry and explicit confirmation; local history ages completed records",
+      "remaining": "Independent review; actual source submission/reconciliation transport belongs to PM1"
     },
     {
       "gate": 15,
       "requirement": "action concurrency and expected-disconnect semantics are frozen",
       "state": "CANDIDATE",
-      "candidate_evidence": "Unknown outcomes and expected disconnect handled distinctly",
-      "remaining": "Complete source concurrency and cancellation semantics"
+      "candidate_evidence": "Source-declared conflict domain prevents overlapping local requests; cancellation intent is separate from result; unknown outcomes preserved",
+      "remaining": "Independent review and functional contract freeze"
     },
     {
       "gate": 19,
       "requirement": "version/schema evolution is frozen",
       "state": "CANDIDATE",
-      "candidate_evidence": "Exact P1 interface version selection and fixed schema versions; malformed and unrepresentable values unavailable",
-      "remaining": "Complete functional compatibility review; no new upstream wire format"
+      "candidate_evidence": "P1 1.0 explicit version selection and schema matching; bounded JSON grammar scan rejects duplicate members and malformed shapes",
+      "remaining": "Independent review and functional contract freeze"
     },
     {
       "gate": 21,
       "requirement": "deterministic Manager presentation and replay fixtures exist",
       "state": "CANDIDATE",
-      "candidate_evidence": "Manager inventory, telemetry and operation replay fixtures added",
-      "remaining": "Complete remaining functional fixture families and UI integration"
+      "candidate_evidence": "Functional presentation binds all thirteen pages to normalized fixture models; historical mockup data never used as live state",
+      "remaining": "Independent review; full UI and live source integration belong to PM1"
     },
     {
       "gate": 22,
       "requirement": "functional invalid-data and boundary tests exist",
       "state": "CANDIDATE",
-      "candidate_evidence": "Boundary tests for invalid pages, stream replay, large counters and conflicting outcomes",
-      "remaining": "Complete remaining functional negative cases"
+      "candidate_evidence": "Invalid-data, duplicate member, read timeout, current-target, replay, conflict and stale-detail fixture tests",
+      "remaining": "Independent review and exact-head proof"
     },
     {
       "gate": 23,
@@ -128,8 +128,8 @@
       "gate": 24,
       "requirement": "relevant capability interfaces remain reusable by Terminal/Shell",
       "state": "CANDIDATE",
-      "candidate_evidence": "Reusable transport-independent P1 read projection exported independently of UI",
-      "remaining": "Review reusable module boundary; Terminal/Shell integration belongs to their projects"
+      "candidate_evidence": "Transport-injected P1 read client and pure projections reusable without Manager UI",
+      "remaining": "Independent review; other application adoption belongs to their owners"
     },
     {
       "gate": 25,
@@ -161,5 +161,6 @@
     17,
     18,
     20
-  ]
+  ],
+  "qualification": "PM0 functional candidate only. Upstream capabilities that do not exist are recorded as unavailable, not assigned to Manager. No live Manager or owner freeze asserted."
 }
