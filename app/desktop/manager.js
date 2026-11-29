@@ -51,7 +51,9 @@ function table(d){
 function inspector(d){
  const r=d.rows.find(r=>r.id===selected);
  const props=r?Object.entries(r.detail):d.inspector.map(name=>[name,null]);
- $('#inspect').innerHTML='<h3><span class="muted">INSPECT / </span>'+esc(r?show(r.cells[0]?.value??r.id):selected?'Target no longer reported':'Select an entry')+'</h3><dl class="properties">'+props.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl><div class="actions">'+d.actions.map(a=>'<button disabled title="'+esc(a.reason)+'">'+esc(a.label)+'</button>').join('')+'</div><p class="notice">Only source-supported operations may be enabled. No machine action route is connected.</p>'+(d.deep.length?'<div class="deep-list"><h3>Deep inspection &amp; control</h3>'+d.deep.map(x=>'<details><summary>'+esc(x.title)+' — '+esc(x.state)+'</summary><span>'+esc(x.reason)+'</span>'+(x.facts?'<dl class="properties">'+Object.entries(x.facts).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl>':'')+'</details>').join('')+'</div>':'');
+ const rowDeep=r?.deep??[];
+ const deep=[...d.deep.filter(x=>!rowDeep.some(y=>y.title===x.title)),...rowDeep];
+ $('#inspect').innerHTML='<h3><span class="muted">INSPECT / </span>'+esc(r?show(r.cells[0]?.value??r.id):selected?'Target no longer reported':'Select an entry')+'</h3><dl class="properties">'+props.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl><div class="actions">'+d.actions.map(a=>'<button disabled title="'+esc(a.reason)+'">'+esc(a.label)+'</button>').join('')+'</div><p class="notice">Only source-supported operations may be enabled. No machine action route is connected.</p>'+(deep.length?'<div class="deep-list"><h3>Deep inspection &amp; control</h3>'+deep.map(x=>'<details><summary>'+esc(x.title)+' — '+esc(x.state)+'</summary><span>'+esc(x.reason)+'</span>'+(x.facts?'<dl class="properties">'+Object.entries(x.facts).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl>':'')+(x.rows?'<div class="table-scroll"><table><thead><tr>'+x.columns.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+x.rows.slice(0,80).map(r=>'<tr>'+x.columns.map(c=>'<td>'+esc(show(r.values[c]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><p class="notice">'+esc(x.rows.length>80?'First 80 of '+x.rows.length+' reported details':x.rows.length+' reported details')+'</p>':'')+'</details>').join('')+'</div>':'');
 }
 function render(){
  nav();
@@ -82,9 +84,22 @@ window.managerReceive=function(payload){
  if(!payload||payload.schema!=='manager.desktop.view.v1'){$('#online').textContent='READER ERROR';$('#online').classList.add('off');view=null;$('#main').innerHTML='<div class="glass panel" role="status">Prime reader unavailable. Refresh to retry.</div>';return;}
  if(view?.source.host?.id!==payload.source.host?.id||view?.source.host?.generation!==payload.source.host?.generation)selected=null;
  // Preserve keyboard focus and ongoing search while refreshing.
- const id=document.activeElement?.id;const start=id==='search'?document.activeElement.selectionStart:null;
+ const active=document.activeElement;
+ const id=active?.id,navPage=active?.dataset?.page,sortKey=active?.dataset?.sort,column=active?.dataset?.column;
+ const rowFocused=active?.classList.contains('row-select');
+ const openDeep=[...document.querySelectorAll('.deep-list details[open] summary')].map(x=>x.textContent);
+ const columnsOpen=$('.column-picker')?.open??false;
+ const scroll=$('#inventory')?.scrollTop??0;
+ const start=id==='search'?active.selectionStart:null;
  view=payload;render();
  if(id==='search'){$('#search')?.focus();if(start!==null)try{$('#search').setSelectionRange(start,start);}catch{}}
+ else if(navPage)$('#nav button.active')?.focus();
+ else if(sortKey!==undefined)$('#inventory [data-sort="'+sortKey+'"]')?.focus();
+ else if(column!==undefined){$('.column-picker').open=true;$('.column-picker [data-column="'+column+'"]')?.focus();}
+ else if(rowFocused)$('#inventory tr.selected .row-select')?.focus();
+ if(columnsOpen&&$('.column-picker'))$('.column-picker').open=true;
+ for(const el of document.querySelectorAll('.deep-list details'))if(openDeep.includes(el.querySelector('summary').textContent))el.open=true;
+ if($('#inventory'))$('#inventory').scrollTop=scroll;
 };
 $('#theme').onclick=()=>{theme=theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;$('#theme').textContent=theme==='dark'?'Light':'Dark';};
 $('#pause').onclick=()=>{paused=!paused;$('#pause').setAttribute('aria-pressed',String(paused));$('#pause').textContent=paused?'Resume display':'Pause display';$('#refresh').disabled=paused||pending;render();if(!paused)request();};

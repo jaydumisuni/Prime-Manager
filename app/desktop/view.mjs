@@ -1,3 +1,4 @@
+import {applyManagedInventory} from './managed-view.mjs';
 // Actual desktop presentation over existing P1 read projections.
 // Every absent capability is visibly unavailable, never a demo value.
 const cell=(value)=>value===null||value===undefined?{value:null,state:'UNAVAILABLE'}:{value,state:'SOURCE_REPORTED'};
@@ -16,7 +17,7 @@ export const DEEP=Object.freeze({
  Network:['Sockets / listeners','Connections / attribution','Network policy'],
  Hardware:['USB / PCIe link','Firmware','Battery cycles / fan state','Assignment / passthrough','Throttle / constraints']
 });
-export function desktopProjection(matrix,p1,transport,details={}){
+export function desktopProjection(matrix,p1,transport,details={},managed=null){
  const connected=p1?.state==='PROJECTED';
  const h=connected?from(p1.hardware):null,s=connected?from(p1.storage):null,sys=connected?from(p1.system):null,health=connected?from(p1.health):null;
  const pages={};
@@ -85,6 +86,7 @@ export function desktopProjection(matrix,p1,transport,details={}){
  if(s&&Object.keys(details.storageSummary??{}).length){
   pages.Storage.deep.unshift({title:'Mount accounting / generation usage',state:'PARTIAL',reason:'Source-reported mount accounting; SMART/wear are separate',facts:details.storageSummary});
  }
+ if(connected)applyManagedInventory(pages,managed,p1.host);
  const overview=[
   {label:'CPU',...cell(null),note:'Utilization unavailable'},
   {label:'Memory',...cell(capacity(h?.memoryBytes)),note:'Physical capacity, not usage'},
