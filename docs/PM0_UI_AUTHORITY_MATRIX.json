@@ -1,0 +1,2773 @@
+{
+  "schema": "prime.manager.ui-authority-matrix.v1",
+  "status": "CANDIDATE_NOT_ADMITTED",
+  "ui_sha256": "ed4dc403a9fbe9ee2a2ca391e5bb797fa9177ad6a0ea858df325c09741283df1",
+  "roadmap_base": "2b49936a82f8ad5ddbe30cb0e24f45b51957c312",
+  "notice": "Functional Manager feature and source-owner inventory only. Operation names are UI intents, not wire contracts. The immutable approved HTML remains a historical reference; excluded fields/pages are not active work.",
+  "families": {
+    "host": {
+      "owner": "Prime Host/Core identity authority",
+      "capability": "prime.host.identity",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "hardware": {
+      "owner": "Prime hardware graph / device authority",
+      "capability": "prime.hardware.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "workload": {
+      "owner": "Prime Exec / live workload authority",
+      "capability": "prime.workload.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "process": {
+      "owner": "Prime process authority / admitted Provider",
+      "capability": "prime.process.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "service": {
+      "owner": "Prime service-definition/activation authority",
+      "capability": "prime.service.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "telemetry": {
+      "owner": "Prime resource accounting / mechanical source authority",
+      "capability": "prime.resource.telemetry",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "resource": {
+      "owner": "Prime Policy / enforcement authority",
+      "capability": "prime.resource.constraints",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "storage": {
+      "owner": "Prime Storage Intelligence",
+      "capability": "prime.storage.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "network": {
+      "owner": "Prime network/connection authority",
+      "capability": "prime.network.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "activation": {
+      "owner": "Prime activation authority or explicitly admitted source Provider",
+      "capability": "prime.activation.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "power": {
+      "owner": "Prime power/thermal authority",
+      "capability": "prime.power.status",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "diagnostic": {
+      "owner": "Prime Diagnostics authority; Grid-Knight/Hunter interpretation separate",
+      "capability": "prime.diagnostics.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "evidence": {
+      "owner": "Prime action/evidence/audit authority",
+      "capability": "prime.action.evidence",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "log": {
+      "owner": "Prime diagnostic log/history authority",
+      "capability": "prime.logs.query",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "exec": {
+      "owner": "Prime Exec application admission authority",
+      "capability": "prime.exec.native",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "workload_effect": {
+      "owner": "Prime workload control authority",
+      "capability": "prime.workload.control",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "process_effect": {
+      "owner": "Prime process control authority",
+      "capability": "prime.process.control",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "service_effect": {
+      "owner": "Prime service activation/definition authority",
+      "capability": "prime.service.control",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "resource_effect": {
+      "owner": "Prime resource enforcement authority",
+      "capability": "prime.resource.control",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "device_effect": {
+      "owner": "Prime hardware/device authority or admitted Provider",
+      "capability": "prime.device.control",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "activation_effect": {
+      "owner": "Prime activation authority or admitted source Provider",
+      "capability": "prime.activation.control",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "transition": {
+      "owner": "Prime Host transition/Recovery authority",
+      "capability": "prime.host.transition",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "export": {
+      "owner": "Prime disclosure/export artifact authority",
+      "capability": "prime.disclosure.export",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "locator": {
+      "owner": "Prime resource locator/disclosure authority",
+      "capability": "prime.resource.locator",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "qualification": "Available source interface required",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
+    },
+    "local": {
+      "owner": "Manager presentation only, using authorized Prime facts",
+      "capability": "manager.presentation",
+      "version": "UI baseline",
+      "schema": "Presentation only",
+      "qualification": "Manager-local presentation fixture",
+      "fallback": "UNAVAILABLE / UNKNOWN; no fabricated live data or operation result",
+      "binding_status": "LOCAL_PRESENTATION_ONLY"
+    }
+  },
+  "features": [
+    {
+      "surface": "Overview",
+      "kind": "column",
+      "label": "Workload / process",
+      "family": "workload",
+      "operation": "READ_WORKLOAD",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "column",
+      "label": "PID",
+      "family": "process",
+      "operation": "READ_PROCESS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "column",
+      "label": "Owner",
+      "family": "workload",
+      "operation": "READ_WORKLOAD",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "column",
+      "label": "CPU",
+      "family": "telemetry",
+      "operation": "READ_TELEMETRY",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "column",
+      "label": "RAM",
+      "family": "telemetry",
+      "operation": "READ_TELEMETRY",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "column",
+      "label": "I/O",
+      "family": "telemetry",
+      "operation": "READ_TELEMETRY",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "column",
+      "label": "Type",
+      "family": "workload",
+      "operation": "READ_WORKLOAD",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "column",
+      "label": "State",
+      "family": "workload",
+      "operation": "READ_WORKLOAD",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "inspector",
+      "label": "Classification",
+      "family": "workload",
+      "operation": "READ_WORKLOAD",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "inspector",
+      "label": "Service / parent",
+      "family": "service",
+      "operation": "READ_SERVICE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "inspector",
+      "label": "Engine",
+      "family": "workload",
+      "operation": "READ_WORKLOAD",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "inspector",
+      "label": "Launch type",
+      "family": "workload",
+      "operation": "READ_WORKLOAD",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "inspector",
+      "label": "Workload group",
+      "family": "workload",
+      "operation": "READ_WORKLOAD",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "inspector",
+      "label": "Working directory",
+      "family": "locator",
+      "operation": "READ_LOCATOR",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "action",
+      "label": "Suspend",
+      "family": "workload_effect",
+      "operation": "SUSPEND_WORKLOAD",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "action",
+      "label": "Restart",
+      "family": "workload_effect",
+      "operation": "RESTART_WORKLOAD_TRANSACTION",
+      "mode": "effect",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "action",
+      "label": "Priority",
+      "family": "resource_effect",
+      "operation": "SET_SCHEDULER_PRIORITY",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "action",
+      "label": "Limits",
+      "family": "resource_effect",
+      "operation": "SET_WORKLOAD_LIMITS",
+      "mode": "effect",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "action",
+      "label": "Logs",
+      "family": "log",
+      "operation": "QUERY_LOGS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Overview",
+      "kind": "action",
+      "label": "Stop",
+      "family": "workload_effect",
+      "operation": "STOP_WORKLOAD",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "column",
+      "label": "Workload hierarchy",
+      "family": "workload",
+      "operation": "READ_WORKLOAD",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "column",
+      "label": "Runtime",
+      "family": "workload",
+      "operation": "READ_WORKLOAD",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "column",
+      "label": "PID",
+      "family": "process",
+      "operation": "READ_PROCESS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "column",
+      "label": "State",
+      "family": "workload",
+      "operation": "READ_WORKLOAD",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "inspector",
+      "label": "Ownership",
+      "family": "workload",
+      "operation": "READ_WORKLOAD",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "inspector",
+      "label": "Execution path",
+      "family": "workload",
+      "operation": "READ_WORKLOAD",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "inspector",
+      "label": "Policy",
+      "family": "resource",
+      "operation": "READ_RESOURCE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "metric",
+      "label": "Workload",
+      "family": "workload",
+      "operation": "READ_WORKLOAD",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "metric",
+      "label": "Engine",
+      "family": "workload",
+      "operation": "READ_WORKLOAD",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "metric",
+      "label": "Resident RAM",
+      "family": "telemetry",
+      "operation": "READ_TELEMETRY",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "action",
+      "label": "Start",
+      "family": "exec",
+      "operation": "ADMIT_APPROVED_APPLICATION",
+      "mode": "effect",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "action",
+      "label": "Stop workload",
+      "family": "workload_effect",
+      "operation": "STOP_WORKLOAD",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "action",
+      "label": "Suspend",
+      "family": "workload_effect",
+      "operation": "SUSPEND_WORKLOAD",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "action",
+      "label": "Resume",
+      "family": "workload_effect",
+      "operation": "RESUME_WORKLOAD_INTENT",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "action",
+      "label": "Restart",
+      "family": "workload_effect",
+      "operation": "RESTART_WORKLOAD_TRANSACTION",
+      "mode": "effect",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "action",
+      "label": "Limits",
+      "family": "resource_effect",
+      "operation": "SET_WORKLOAD_LIMITS",
+      "mode": "effect",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Workloads",
+      "kind": "action",
+      "label": "Dependencies",
+      "family": "workload",
+      "operation": "READ_DEPENDENCIES",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "column",
+      "label": "Process",
+      "family": "process",
+      "operation": "READ_PROCESS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "column",
+      "label": "PID",
+      "family": "process",
+      "operation": "READ_PROCESS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "column",
+      "label": "Parent PID",
+      "family": "process",
+      "operation": "READ_PROCESS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "column",
+      "label": "RSS",
+      "family": "telemetry",
+      "operation": "READ_TELEMETRY",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "column",
+      "label": "State",
+      "family": "process",
+      "operation": "READ_PROCESS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "inspector",
+      "label": "Executable",
+      "family": "process",
+      "operation": "READ_PROCESS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "inspector",
+      "label": "Command line",
+      "family": "process",
+      "operation": "READ_PROCESS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "inspector",
+      "label": "Owner",
+      "family": "process",
+      "operation": "READ_PROCESS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "inspector",
+      "label": "CPU affinity",
+      "family": "resource",
+      "operation": "READ_RESOURCE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "inspector",
+      "label": "Priority",
+      "family": "resource",
+      "operation": "READ_RESOURCE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "metric",
+      "label": "Processes",
+      "family": "process",
+      "operation": "READ_PROCESS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "metric",
+      "label": "Zombie processes",
+      "family": "process",
+      "operation": "READ_PROCESS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "metric",
+      "label": "Logical CPUs",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "action",
+      "label": "End task",
+      "family": "process_effect",
+      "operation": "GRACEFUL_TERMINATE",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "action",
+      "label": "Kill tree",
+      "family": "process_effect",
+      "operation": "TERMINATE_PROCESS_TREE",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "action",
+      "label": "Suspend",
+      "family": "process_effect",
+      "operation": "SUSPEND_PROCESS",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "action",
+      "label": "Resume",
+      "family": "process_effect",
+      "operation": "RESUME_PROCESS_INTENT",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "action",
+      "label": "Affinity",
+      "family": "resource_effect",
+      "operation": "SET_PROCESS_AFFINITY",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "action",
+      "label": "Priority",
+      "family": "resource_effect",
+      "operation": "SET_SCHEDULER_PRIORITY",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Processes",
+      "kind": "action",
+      "label": "Open path",
+      "family": "locator",
+      "operation": "OPEN_AUTHORIZED_LOCATOR",
+      "mode": "request",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "column",
+      "label": "Service",
+      "family": "service",
+      "operation": "READ_SERVICE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "column",
+      "label": "Scope",
+      "family": "service",
+      "operation": "READ_SERVICE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "column",
+      "label": "Activation",
+      "family": "service",
+      "operation": "READ_SERVICE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "column",
+      "label": "State",
+      "family": "service",
+      "operation": "READ_SERVICE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "inspector",
+      "label": "Definition",
+      "family": "service",
+      "operation": "READ_SERVICE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "inspector",
+      "label": "Restart policy",
+      "family": "service",
+      "operation": "READ_SERVICE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "inspector",
+      "label": "Dependencies",
+      "family": "service",
+      "operation": "READ_SERVICE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "inspector",
+      "label": "Last exit",
+      "family": "service",
+      "operation": "READ_SERVICE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "metric",
+      "label": "User running",
+      "family": "service",
+      "operation": "READ_SERVICE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "metric",
+      "label": "System running",
+      "family": "service",
+      "operation": "READ_SERVICE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "metric",
+      "label": "Failed workers",
+      "family": "activation",
+      "operation": "READ_ACTIVATION",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "action",
+      "label": "Start",
+      "family": "service_effect",
+      "operation": "START_ACTIVATION",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "action",
+      "label": "Stop",
+      "family": "service_effect",
+      "operation": "STOP_ACTIVATION",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "action",
+      "label": "Restart",
+      "family": "service_effect",
+      "operation": "RESTART_ACTIVATION",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "action",
+      "label": "Enable startup",
+      "family": "service_effect",
+      "operation": "ENABLE_DEFINITION_ACTIVATION_CAS",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "action",
+      "label": "Disable startup",
+      "family": "service_effect",
+      "operation": "DISABLE_DEFINITION_ACTIVATION_CAS",
+      "mode": "effect",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Services",
+      "kind": "action",
+      "label": "Logs",
+      "family": "log",
+      "operation": "QUERY_SERVICE_LOGS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Compute",
+      "kind": "column",
+      "label": "Resource",
+      "family": "telemetry",
+      "operation": "READ_TELEMETRY",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Compute",
+      "kind": "column",
+      "label": "Capacity",
+      "family": "telemetry",
+      "operation": "READ_TELEMETRY",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Compute",
+      "kind": "column",
+      "label": "Utilization",
+      "family": "telemetry",
+      "operation": "READ_TELEMETRY",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Compute",
+      "kind": "inspector",
+      "label": "Accounting domain",
+      "family": "telemetry",
+      "operation": "READ_TELEMETRY",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Compute",
+      "kind": "inspector",
+      "label": "Sampling",
+      "family": "telemetry",
+      "operation": "READ_TELEMETRY",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Compute",
+      "kind": "inspector",
+      "label": "GPU engines",
+      "family": "telemetry",
+      "operation": "READ_TELEMETRY",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Compute",
+      "kind": "inspector",
+      "label": "Limits",
+      "family": "resource",
+      "operation": "READ_RESOURCE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Compute",
+      "kind": "metric",
+      "label": "Processor",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Compute",
+      "kind": "metric",
+      "label": "Logical CPUs",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Compute",
+      "kind": "metric",
+      "label": "RAM available",
+      "family": "telemetry",
+      "operation": "READ_TELEMETRY",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Compute",
+      "kind": "action",
+      "label": "Inspect core",
+      "family": "telemetry",
+      "operation": "READ_CORE_METRICS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Compute",
+      "kind": "action",
+      "label": "Inspect GPU",
+      "family": "telemetry",
+      "operation": "READ_GPU_METRICS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Compute",
+      "kind": "action",
+      "label": "Limits",
+      "family": "resource_effect",
+      "operation": "SET_RESOURCE_LIMITS",
+      "mode": "effect",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Compute",
+      "kind": "action",
+      "label": "Compare usage",
+      "family": "local",
+      "operation": "COMPARE_AUTHORIZED_SAMPLES",
+      "mode": "local",
+      "phase": "PM1",
+      "evidence": "PRESENTATION_ONLY",
+      "live": false
+    },
+    {
+      "surface": "Hardware",
+      "kind": "column",
+      "label": "Component",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Hardware",
+      "kind": "column",
+      "label": "Identity",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Hardware",
+      "kind": "column",
+      "label": "Driver / capability",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Hardware",
+      "kind": "inspector",
+      "label": "Device identity",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Hardware",
+      "kind": "inspector",
+      "label": "Bus",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Hardware",
+      "kind": "inspector",
+      "label": "Firmware",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Hardware",
+      "kind": "inspector",
+      "label": "Driver binding",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Hardware",
+      "kind": "metric",
+      "label": "Platform",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Hardware",
+      "kind": "metric",
+      "label": "Architecture",
+      "family": "host",
+      "operation": "READ_HOST",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Hardware",
+      "kind": "metric",
+      "label": "Graphics",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Hardware",
+      "kind": "action",
+      "label": "Inspect device",
+      "family": "hardware",
+      "operation": "READ_DEVICE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Hardware",
+      "kind": "action",
+      "label": "Driver details",
+      "family": "hardware",
+      "operation": "READ_DRIVER_BINDING",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Hardware",
+      "kind": "action",
+      "label": "Rescan",
+      "family": "diagnostic",
+      "operation": "REQUEST_BOUNDED_DEVICE_RESCAN",
+      "mode": "request",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "column",
+      "label": "Device / class",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "column",
+      "label": "Interface",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "column",
+      "label": "Driver",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "column",
+      "label": "State",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "inspector",
+      "label": "Classification",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "inspector",
+      "label": "Hardware ID",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "inspector",
+      "label": "Connection path",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "inspector",
+      "label": "Driver",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "inspector",
+      "label": "Power state",
+      "family": "power",
+      "operation": "READ_POWER",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "metric",
+      "label": "Devices",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "metric",
+      "label": "USB",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "metric",
+      "label": "Driver issues",
+      "family": "hardware",
+      "operation": "READ_HARDWARE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "action",
+      "label": "Enable",
+      "family": "device_effect",
+      "operation": "ENABLE_DEVICE",
+      "mode": "effect",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "action",
+      "label": "Disable",
+      "family": "device_effect",
+      "operation": "DISABLE_DEVICE",
+      "mode": "effect",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "action",
+      "label": "Restart device",
+      "family": "device_effect",
+      "operation": "RESTART_DEVICE",
+      "mode": "effect",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "action",
+      "label": "Rescan",
+      "family": "diagnostic",
+      "operation": "REQUEST_BOUNDED_DEVICE_RESCAN",
+      "mode": "request",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Accessories",
+      "kind": "action",
+      "label": "Troubleshoot",
+      "family": "diagnostic",
+      "operation": "REQUEST_DEVICE_DIAGNOSIS",
+      "mode": "request",
+      "phase": "PM4",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Storage",
+      "kind": "column",
+      "label": "Storage object",
+      "family": "storage",
+      "operation": "READ_STORAGE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Storage",
+      "kind": "column",
+      "label": "Type",
+      "family": "storage",
+      "operation": "READ_STORAGE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Storage",
+      "kind": "column",
+      "label": "Usage / state",
+      "family": "storage",
+      "operation": "READ_STORAGE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Storage",
+      "kind": "inspector",
+      "label": "Mount",
+      "family": "storage",
+      "operation": "READ_STORAGE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Storage",
+      "kind": "inspector",
+      "label": "File system",
+      "family": "storage",
+      "operation": "READ_STORAGE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Storage",
+      "kind": "inspector",
+      "label": "Pressure",
+      "family": "storage",
+      "operation": "READ_STORAGE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Storage",
+      "kind": "inspector",
+      "label": "Ownership",
+      "family": "storage",
+      "operation": "READ_STORAGE",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Storage",
+      "kind": "metric",
+      "label": "Capacity",
+      "family": "storage",
+      "operation": "READ_STORAGE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Storage",
+      "kind": "metric",
+      "label": "Used",
+      "family": "storage",
+      "operation": "READ_STORAGE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Storage",
+      "kind": "metric",
+      "label": "Available",
+      "family": "storage",
+      "operation": "READ_STORAGE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Storage",
+      "kind": "action",
+      "label": "Inspect directory",
+      "family": "storage",
+      "operation": "READ_DIRECTORY_ATTRIBUTION",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Storage",
+      "kind": "action",
+      "label": "Find large files",
+      "family": "storage",
+      "operation": "QUERY_LARGE_OBJECTS",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Storage",
+      "kind": "action",
+      "label": "Review cleanup",
+      "family": "storage",
+      "operation": "REVIEW_CLEANUP_CANDIDATES_ONLY",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Storage",
+      "kind": "action",
+      "label": "Disk health",
+      "family": "storage",
+      "operation": "READ_DEVICE_HEALTH",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Network",
+      "kind": "column",
+      "label": "Process",
+      "family": "process",
+      "operation": "READ_PROCESS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Network",
+      "kind": "column",
+      "label": "Local endpoint",
+      "family": "network",
+      "operation": "READ_NETWORK",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Network",
+      "kind": "column",
+      "label": "Protocol",
+      "family": "network",
+      "operation": "READ_NETWORK",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Network",
+      "kind": "column",
+      "label": "State",
+      "family": "network",
+      "operation": "READ_NETWORK",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Network",
+      "kind": "inspector",
+      "label": "Address scope",
+      "family": "network",
+      "operation": "READ_NETWORK",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Network",
+      "kind": "inspector",
+      "label": "Owner",
+      "family": "process",
+      "operation": "READ_PROCESS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Network",
+      "kind": "inspector",
+      "label": "Remote endpoint",
+      "family": "network",
+      "operation": "READ_NETWORK",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Network",
+      "kind": "inspector",
+      "label": "Throughput",
+      "family": "telemetry",
+      "operation": "READ_TELEMETRY",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Network",
+      "kind": "metric",
+      "label": "ADB port",
+      "family": "network",
+      "operation": "READ_NETWORK",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Network",
+      "kind": "metric",
+      "label": "QEMU VNC",
+      "family": "network",
+      "operation": "READ_NETWORK",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Network",
+      "kind": "metric",
+      "label": "Internet",
+      "family": "network",
+      "operation": "READ_NETWORK",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Network",
+      "kind": "action",
+      "label": "Inspect connection",
+      "family": "network",
+      "operation": "READ_CONNECTION",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Network",
+      "kind": "action",
+      "label": "View traffic",
+      "family": "telemetry",
+      "operation": "READ_AGGREGATE_TRAFFIC_NOT_PACKETS",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Network",
+      "kind": "action",
+      "label": "Identify owner",
+      "family": "network",
+      "operation": "READ_CONNECTION_OWNER",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Automation",
+      "kind": "column",
+      "label": "Automation",
+      "family": "activation",
+      "operation": "READ_ACTIVATION",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Automation",
+      "kind": "column",
+      "label": "Schedule",
+      "family": "activation",
+      "operation": "READ_ACTIVATION",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Automation",
+      "kind": "column",
+      "label": "Last state",
+      "family": "activation",
+      "operation": "READ_ACTIVATION",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Automation",
+      "kind": "inspector",
+      "label": "Trigger",
+      "family": "activation",
+      "operation": "READ_ACTIVATION",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Automation",
+      "kind": "inspector",
+      "label": "Next run",
+      "family": "activation",
+      "operation": "READ_ACTIVATION",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Automation",
+      "kind": "inspector",
+      "label": "Worker",
+      "family": "activation",
+      "operation": "READ_ACTIVATION",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Automation",
+      "kind": "inspector",
+      "label": "Previous outcome",
+      "family": "activation",
+      "operation": "READ_ACTIVATION",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Automation",
+      "kind": "metric",
+      "label": "Timers",
+      "family": "activation",
+      "operation": "READ_ACTIVATION",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Automation",
+      "kind": "metric",
+      "label": "Runner listeners",
+      "family": "activation",
+      "operation": "READ_ACTIVATION",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Automation",
+      "kind": "metric",
+      "label": "Failed workers",
+      "family": "activation",
+      "operation": "READ_ACTIVATION",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Automation",
+      "kind": "action",
+      "label": "Run now",
+      "family": "activation_effect",
+      "operation": "REQUEST_ACTIVATION",
+      "mode": "effect",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Automation",
+      "kind": "action",
+      "label": "Stop current run",
+      "family": "activation_effect",
+      "operation": "STOP_CURRENT_ACTIVATION",
+      "mode": "effect",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Automation",
+      "kind": "action",
+      "label": "Pause schedule",
+      "family": "activation_effect",
+      "operation": "PAUSE_SCHEDULE_CAS",
+      "mode": "effect",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Automation",
+      "kind": "action",
+      "label": "Resume schedule",
+      "family": "activation_effect",
+      "operation": "RESUME_SCHEDULE_CAS",
+      "mode": "effect",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Automation",
+      "kind": "action",
+      "label": "Logs",
+      "family": "log",
+      "operation": "QUERY_SOURCE_LOGS",
+      "mode": "read",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Power",
+      "kind": "column",
+      "label": "Control",
+      "family": "power",
+      "operation": "READ_POWER",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Power",
+      "kind": "column",
+      "label": "Current value",
+      "family": "power",
+      "operation": "READ_POWER",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Power",
+      "kind": "column",
+      "label": "Availability",
+      "family": "power",
+      "operation": "READ_POWER",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Power",
+      "kind": "inspector",
+      "label": "Control authority",
+      "family": "power",
+      "operation": "READ_POWER",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Power",
+      "kind": "inspector",
+      "label": "Thermal limit",
+      "family": "power",
+      "operation": "READ_POWER",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Power",
+      "kind": "inspector",
+      "label": "Battery",
+      "family": "power",
+      "operation": "READ_POWER",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Power",
+      "kind": "inspector",
+      "label": "Energy source",
+      "family": "power",
+      "operation": "READ_POWER",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Power",
+      "kind": "metric",
+      "label": "CPU idle",
+      "family": "telemetry",
+      "operation": "READ_TELEMETRY",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Power",
+      "kind": "metric",
+      "label": "I/O wait",
+      "family": "telemetry",
+      "operation": "READ_TELEMETRY",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Power",
+      "kind": "metric",
+      "label": "Power",
+      "family": "power",
+      "operation": "READ_POWER",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Power",
+      "kind": "action",
+      "label": "Change profile",
+      "family": "resource_effect",
+      "operation": "SET_POWER_PROFILE",
+      "mode": "effect",
+      "phase": "PM2",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Power",
+      "kind": "action",
+      "label": "Inspect thermal state",
+      "family": "power",
+      "operation": "READ_THERMAL_STATUS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Power",
+      "kind": "action",
+      "label": "Suspend host",
+      "family": "transition",
+      "operation": "SUSPEND_HOST",
+      "mode": "effect",
+      "phase": "PM3",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Power",
+      "kind": "action",
+      "label": "Restart host",
+      "family": "transition",
+      "operation": "REBOOT_HOST",
+      "mode": "effect",
+      "phase": "PM3",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Power",
+      "kind": "action",
+      "label": "Shut down",
+      "family": "transition",
+      "operation": "POWER_OFF_HOST",
+      "mode": "effect",
+      "phase": "PM3",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Diagnostics",
+      "kind": "column",
+      "label": "Finding",
+      "family": "diagnostic",
+      "operation": "READ_DIAGNOSTIC",
+      "mode": "read",
+      "phase": "PM4",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Diagnostics",
+      "kind": "column",
+      "label": "Severity",
+      "family": "diagnostic",
+      "operation": "READ_DIAGNOSTIC",
+      "mode": "read",
+      "phase": "PM4",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Diagnostics",
+      "kind": "column",
+      "label": "Evidence",
+      "family": "evidence",
+      "operation": "READ_EVIDENCE",
+      "mode": "read",
+      "phase": "PM4",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Diagnostics",
+      "kind": "inspector",
+      "label": "Source",
+      "family": "diagnostic",
+      "operation": "READ_DIAGNOSTIC",
+      "mode": "read",
+      "phase": "PM4",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Diagnostics",
+      "kind": "inspector",
+      "label": "Root cause",
+      "family": "diagnostic",
+      "operation": "READ_DIAGNOSTIC",
+      "mode": "read",
+      "phase": "PM4",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Diagnostics",
+      "kind": "inspector",
+      "label": "Evidence time",
+      "family": "diagnostic",
+      "operation": "READ_DIAGNOSTIC",
+      "mode": "read",
+      "phase": "PM4",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Diagnostics",
+      "kind": "inspector",
+      "label": "Resolution",
+      "family": "diagnostic",
+      "operation": "READ_DIAGNOSTIC",
+      "mode": "read",
+      "phase": "PM4",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Diagnostics",
+      "kind": "metric",
+      "label": "Failed workers",
+      "family": "activation",
+      "operation": "READ_ACTIVATION",
+      "mode": "read",
+      "phase": "PM4",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Diagnostics",
+      "kind": "metric",
+      "label": "Disk usage",
+      "family": "storage",
+      "operation": "READ_STORAGE",
+      "mode": "read",
+      "phase": "PM4",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Diagnostics",
+      "kind": "metric",
+      "label": "Zombies",
+      "family": "process",
+      "operation": "READ_PROCESS",
+      "mode": "read",
+      "phase": "PM4",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Diagnostics",
+      "kind": "action",
+      "label": "Investigate",
+      "family": "diagnostic",
+      "operation": "REQUEST_BOUNDED_DIAGNOSIS",
+      "mode": "request",
+      "phase": "PM4",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Diagnostics",
+      "kind": "action",
+      "label": "Compare snapshots",
+      "family": "local",
+      "operation": "COMPARE_AUTHORIZED_SNAPSHOTS",
+      "mode": "local",
+      "phase": "PM4",
+      "evidence": "PRESENTATION_ONLY",
+      "live": false
+    },
+    {
+      "surface": "Diagnostics",
+      "kind": "action",
+      "label": "View logs",
+      "family": "log",
+      "operation": "QUERY_DIAGNOSTIC_LOGS",
+      "mode": "read",
+      "phase": "PM4",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Diagnostics",
+      "kind": "action",
+      "label": "Export report",
+      "family": "export",
+      "operation": "REQUEST_REPORT_EXPORT",
+      "mode": "request",
+      "phase": "PM4",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Logs & Audit",
+      "kind": "column",
+      "label": "Source",
+      "family": "log",
+      "operation": "READ_LOG",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Logs & Audit",
+      "kind": "column",
+      "label": "Event",
+      "family": "evidence",
+      "operation": "READ_EVIDENCE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Logs & Audit",
+      "kind": "column",
+      "label": "Result",
+      "family": "evidence",
+      "operation": "READ_EVIDENCE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Logs & Audit",
+      "kind": "inspector",
+      "label": "Event source",
+      "family": "log",
+      "operation": "READ_LOG",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Logs & Audit",
+      "kind": "inspector",
+      "label": "Outcome",
+      "family": "evidence",
+      "operation": "READ_EVIDENCE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Logs & Audit",
+      "kind": "inspector",
+      "label": "Proof",
+      "family": "evidence",
+      "operation": "READ_EVIDENCE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Logs & Audit",
+      "kind": "metric",
+      "label": "Source",
+      "family": "log",
+      "operation": "READ_LOG",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Logs & Audit",
+      "kind": "metric",
+      "label": "Mode",
+      "family": "evidence",
+      "operation": "READ_EVIDENCE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Logs & Audit",
+      "kind": "metric",
+      "label": "Actions",
+      "family": "evidence",
+      "operation": "READ_EVIDENCE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Logs & Audit",
+      "kind": "action",
+      "label": "Follow live",
+      "family": "log",
+      "operation": "SUBSCRIBE_AUTHORIZED_LOGS",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Logs & Audit",
+      "kind": "action",
+      "label": "Inspect evidence",
+      "family": "evidence",
+      "operation": "READ_EVIDENCE",
+      "mode": "read",
+      "phase": "PM1",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    },
+    {
+      "surface": "Logs & Audit",
+      "kind": "action",
+      "label": "Export",
+      "family": "export",
+      "operation": "REQUEST_EVIDENCE_EXPORT",
+      "mode": "request",
+      "phase": "PM4",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "live": false
+    }
+  ],
+  "additional_surfaces": [
+    {
+      "region": "Overview header / charts",
+      "features": [
+        "CPU threads/usage/idle",
+        "memory used/available/limit",
+        "swap used/capacity",
+        "GPU utilization",
+        "temperature",
+        "disk/network I/O",
+        "top RAM consumers",
+        "bounded histories and denominator discontinuities"
+      ],
+      "owner": "Prime resource accounting / mechanical source authority",
+      "capability": "prime.resource.telemetry",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM1"
+    },
+    {
+      "region": "Overview storage",
+      "features": [
+        "NVMe capacity and free/available",
+        "root pressure"
+      ],
+      "owner": "Prime Storage Intelligence",
+      "capability": "prime.storage.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM1"
+    },
+    {
+      "region": "Overview services and automation",
+      "features": [
+        "running services",
+        "failed workers",
+        "timers",
+        "runner listeners",
+        "failed system services"
+      ],
+      "owner": "Prime activation authority or explicitly admitted source Provider",
+      "capability": "prime.activation.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM1"
+    },
+    {
+      "region": "Overview process health",
+      "features": [
+        "zombie process count"
+      ],
+      "owner": "Prime process authority / admitted Provider",
+      "capability": "prime.process.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM1"
+    },
+    {
+      "region": "Footer",
+      "features": [
+        "CPU model and threads",
+        "GPU model",
+        "physical RAM",
+        "platform"
+      ],
+      "owner": "Prime hardware graph / device authority",
+      "capability": "prime.hardware.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM1"
+    },
+    {
+      "region": "Footer storage",
+      "features": [
+        "NVMe capacity"
+      ],
+      "owner": "Prime Storage Intelligence",
+      "capability": "prime.storage.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM1"
+    },
+    {
+      "region": "Footer / connection state",
+      "features": [
+        "Host platform/identity"
+      ],
+      "owner": "Prime Host/Core identity authority",
+      "capability": "prime.host.identity",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM1"
+    },
+    {
+      "region": "Header connectivity",
+      "features": [
+        "internet reachability (distinct from link/carrier); unknown is not online"
+      ],
+      "owner": "Prime network/connection authority",
+      "capability": "prime.network.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM1"
+    },
+    {
+      "region": "Accessories tree",
+      "features": [
+        "device class/group, per-device identity, classification, enumeration/source, driver, status; missing evidence is unknown"
+      ],
+      "owner": "Prime hardware graph / device authority",
+      "capability": "prime.hardware.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM1"
+    },
+    {
+      "region": "Dynamic inspector and counts",
+      "features": [
+        "scope-limited counts, authority source, selected row identity, source state; authorized data only"
+      ],
+      "owner": "Manager presentation only, using authorized Prime facts",
+      "capability": "manager.presentation",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM1"
+    },
+    {
+      "region": "Recovered log excerpts",
+      "features": [
+        "bounded, redacted diagnostic log projections; historical fixture is never live"
+      ],
+      "owner": "Prime diagnostic log/history authority",
+      "capability": "prime.logs.query",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM1"
+    },
+    {
+      "region": "Roadmap §57–69 additional Prime surface",
+      "features": [
+        "generation/recovery and component ownership, current/retained image, health state, capability inventory and operation results"
+      ],
+      "owner": "Prime Host/Core identity authority",
+      "capability": "prime.host.identity",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM1"
+    },
+    {
+      "region": "Roadmap §82–85 deep inspection",
+      "features": [
+        "threads, open files, memory maps, cwd, credentials, sockets, page faults, context switches, OOM/crash and limits"
+      ],
+      "owner": "Prime process authority / admitted Provider",
+      "capability": "prime.process.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM2"
+    },
+    {
+      "region": "Roadmap §82–85 deep accounting",
+      "features": [
+        "GPU/VRAM, I/O, network attribution, shared domains, power and storage pressure"
+      ],
+      "owner": "Prime resource accounting / mechanical source authority",
+      "capability": "prime.resource.telemetry",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM2"
+    },
+    {
+      "region": "Roadmap §86–88 Prime intelligence",
+      "features": [
+        "workload/runtime/backend/Provider, component ownership, generation and transition blockers"
+      ],
+      "owner": "Prime Exec / live workload authority",
+      "capability": "prime.workload.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM3"
+    },
+    {
+      "region": "Roadmap §89–91 diagnostics",
+      "features": [
+        "timeline, qualified causal relationships, bounded diagnostic capture and artifact export"
+      ],
+      "owner": "Prime Diagnostics authority; Grid-Knight/Hunter interpretation separate",
+      "capability": "prime.diagnostics.inventory",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM4"
+    },
+    {
+      "region": "Roadmap §92–94 remote/fleet",
+      "features": [
+        "per-Host capability compatibility, reachability, explicit batch target set and per-Host results"
+      ],
+      "owner": "Prime remote capability source",
+      "capability": "UPSTREAM_PENDING",
+      "version": "UPSTREAM_PENDING",
+      "schema": "UPSTREAM_PENDING",
+      "evidence": "UPSTREAM_CONTRACT_PENDING",
+      "fallback": "UNAVAILABLE / UNKNOWN pending approved upstream contract",
+      "phase": "PM5"
+    }
+  ],
+  "historical_reference_exclusions": [
+    {
+      "surface": "Workloads",
+      "kind": "inspector",
+      "label": "Protection"
+    },
+    {
+      "surface": "Security",
+      "kind": "column",
+      "label": "Security surface"
+    },
+    {
+      "surface": "Security",
+      "kind": "column",
+      "label": "Responsibility"
+    },
+    {
+      "surface": "Security",
+      "kind": "column",
+      "label": "State"
+    },
+    {
+      "surface": "Security",
+      "kind": "inspector",
+      "label": "Principal"
+    },
+    {
+      "surface": "Security",
+      "kind": "inspector",
+      "label": "Permission"
+    },
+    {
+      "surface": "Security",
+      "kind": "inspector",
+      "label": "Protection"
+    },
+    {
+      "surface": "Security",
+      "kind": "inspector",
+      "label": "Evidence"
+    },
+    {
+      "surface": "Security",
+      "kind": "metric",
+      "label": "Authority"
+    },
+    {
+      "surface": "Security",
+      "kind": "metric",
+      "label": "Protection"
+    },
+    {
+      "surface": "Security",
+      "kind": "metric",
+      "label": "Mode"
+    },
+    {
+      "surface": "Security",
+      "kind": "action",
+      "label": "Inspect permissions"
+    },
+    {
+      "surface": "Security",
+      "kind": "action",
+      "label": "Inspect policy"
+    },
+    {
+      "surface": "Security",
+      "kind": "action",
+      "label": "Protected workloads"
+    },
+    {
+      "surface": "Logs & Audit",
+      "kind": "inspector",
+      "label": "Disclosure"
+    }
+  ]
+}

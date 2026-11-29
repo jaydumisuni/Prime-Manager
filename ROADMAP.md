@@ -4,8 +4,18 @@
 **Product:** Prime Manager  
 **Authority:** THETECHGUY DIGITAL SOLUTIONS / Prime OS architecture  
 **Reviewed baseline:** `main` at `375ca5475d97d9378e5ecfd86ff2c24b5137c103`  
-**Status:** **AUTHORITATIVE SATURATED PRE-PM0 ROADMAP**  
+**Status:** **MANAGER FUNCTIONAL SCOPE — OWNER CORRECTION**
 **Review state:** architecture saturation review complete; PM0 implementation not started
+
+---
+
+# Owner scope correction — 2026-11-29
+
+Prime Manager is the task and system management application. Its work is inventory, workloads, processes, services, compute, hardware/accessories, storage, network, automation, power, diagnostics, logs and their supported operational controls. Security architecture is not a Manager project or milestone dependency. The owner's separate security design will be handled outside this work. No Manager worker is assigned to implement, freeze, qualify or deploy a security subsystem.
+
+This correction governs every phase, proof, delivery condition and earlier clause below. Historical security-specific requirements (including sections 10 insofar as it describes client security architecture, 38 insofar as it defines authorization, 45–48, 50 insofar as it defines security/export permission policy, 52 insofar as it defines security policy, 73, 78, 92 insofar as it defines remote trust, 94 insofar as it defines disclosure, 98 and 103) are **not actionable Manager work or exit conditions**. Elsewhere, security-specific language is historical context only; retain functional identity, observation, process controls, resource accounting, accurate operation results, compatibility and recovery semantics. Consume platform interfaces as supplied; do not design their security. The approved UI file remains an immutable historical visual reference; the Security page and dedicated protection/disclosure controls are not part of the active implementation. Do not modify Prime OS from this project or use the withdrawn Core proposal.
+
+The original complete roadmap is recoverable at Git commit 2b49936a82f8ad5ddbe30cb0e24f45b51957c312. PM0's active gate is the functional list in §56; later phase exit/proof clauses apply to functional Manager scope only. No past proof constitutes PM0 acceptance.
 
 ---
 
@@ -1123,34 +1133,28 @@ Manager phase depth never authorizes an OS capability Prime has not yet earned.
 
 # 56. PM0 exit gate
 
-PM0 closes only when:
+PM0 closes only when the following functional requirements are satisfied. IDs retain the original gate numbering for traceability. Former gates 3, 4, 16, 17, 18 and 20 are withdrawn from Manager scope.
 
-1. all machine fields/actions have explicit authority owners;
-2. reusable typed Prime capabilities exist;
-3. current P1 authorization limitations have a frozen Manager-capable replacement;
-4. client/principal/workload binding is mechanically defined;
-5. live workload authority is frozen;
+1. all machine fields/actions have explicit source owners;
+2. Manager-facing typed capability interfaces are defined against available Prime interfaces;
+5. workload identity, supervision and lifecycle semantics are frozen;
 6. execution-path/domain semantics are frozen;
-7. target identity/revision/fencing semantics are frozen;
-8. Provider mutation/reconciliation semantics are frozen;
+7. stable target identity and revision checking are frozen;
+8. Provider operation results and reconciliation semantics are frozen;
 9. observation transport and stream semantics are frozen;
 10. summary/detail, completeness and pagination are frozen;
 11. telemetry/accounting/denominator/provenance semantics are frozen;
 12. resource enforcement/constraint semantics are frozen;
-13. quiescence is frozen;
-14. action IDs/preflight/authorization/evidence/idempotency are frozen;
+13. workload quiescence and transition blocker reporting are defined;
+14. action IDs, preflight, results and idempotency are frozen;
 15. action concurrency and expected-disconnect semantics are frozen;
-16. evidence durability, privacy and integrity are frozen;
-17. disclosure/export semantics are frozen;
-18. renderer/broker privilege separation is frozen;
-19. version/schema/canonicalization evolution is frozen;
-20. rollback-aware evidence schema is frozen;
-21. deterministic fixtures and fake/replay Core exist;
-22. negative/fuzz fixtures exist;
-23. Manager requires no direct privileged Host workaround;
-24. relevant capabilities remain reusable by Terminal/Shell;
-25. Prime OS delivery boundary is resolved;
-26. owner freezes PM0.
+19. version/schema evolution is frozen;
+21. deterministic Manager presentation and replay fixtures exist;
+22. functional invalid-data and boundary tests exist;
+23. Manager consumes available platform interfaces without direct Host workarounds;
+24. relevant capability interfaces remain reusable by Terminal/Shell;
+25. Manager delivery boundary is resolved without owning Prime OS release implementation;
+26. owner freezes functional PM0;
 
 ---
 

@@ -48,11 +48,11 @@ def main():
         raise RuntimeError(str(evidence))
     projection_bp = BlueprintManifest("prime-manager-pm0-fixture", 1,
         ("ROADMAP.md@2b49936a82f8ad5ddbe30cb0e24f45b51957c312", "Prime-OS@c209d2178c83203626f0f9eda89682d796bd321d"),
-        (Requirement("PM0-FIXTURE", "Prepare a renderer-only non-authorizing fixture projection", "ROADMAP.md sections 10, 12, 53, 56"),))
+        (Requirement("PM0-FIXTURE", "Prepare a renderer-only non-authorizing fixture projection", "ROADMAP.md functional owner scope and sections 53, 56"),))
     projection_node = CampaignNode("fixture-proof", "PM0-PREPARATION", ("PM0-FIXTURE",),
         "Prove fixture rejection and presentation-only boundaries", evidence_obligations=("fixture-tests",))
     projection_campaign = derive_campaign(projection_bp, nodes=(projection_node,),
-        milestones=(Milestone("PM0-PREPARATION",1,(projection_node.node_id,),("prime","security")),), matrix=FOUNDING_MATRIX)
+        milestones=(Milestone("PM0-PREPARATION",1,(projection_node.node_id,),("prime","manager")),), matrix=FOUNDING_MATRIX)
     projection_review = independently_assure(projection_bp, projection_campaign)
     if not projection_review.passed or projection_node.node_id not in Foreman(projection_campaign).frontier()["ready"]:
         raise RuntimeError("fixture proof frontier invalid")

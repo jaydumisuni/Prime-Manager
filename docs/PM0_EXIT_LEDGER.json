@@ -1,0 +1,165 @@
+{
+  "schema": "prime.manager.pm0-exit-ledger.v1",
+  "roadmap_base": "2b49936a82f8ad5ddbe30cb0e24f45b51957c312",
+  "roadmap_sha256": "a39adef2a88ddcaf5fb72afb535434a24718c39743ae8e14f0ef198e1339e440",
+  "status": "OPEN",
+  "authority": "Functional Manager requirement inventory; no accepted gate inferred",
+  "gates": [
+    {
+      "gate": 1,
+      "requirement": "all machine fields/actions have explicit source owners",
+      "state": "CANDIDATE",
+      "candidate_evidence": "Functional UI fields/actions mapped to source owners; historical Security page excluded",
+      "remaining": "Finish functional field/operation mapping"
+    },
+    {
+      "gate": 2,
+      "requirement": "Manager-facing typed capability interfaces are defined against available Prime interfaces",
+      "state": "OPEN",
+      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
+      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+    },
+    {
+      "gate": 5,
+      "requirement": "workload identity, supervision and lifecycle semantics are frozen",
+      "state": "OPEN",
+      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
+      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+    },
+    {
+      "gate": 6,
+      "requirement": "execution-path/domain semantics are frozen",
+      "state": "OPEN",
+      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
+      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+    },
+    {
+      "gate": 7,
+      "requirement": "stable target identity and revision checking are frozen",
+      "state": "OPEN",
+      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
+      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+    },
+    {
+      "gate": 8,
+      "requirement": "Provider operation results and reconciliation semantics are frozen",
+      "state": "OPEN",
+      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
+      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+    },
+    {
+      "gate": 9,
+      "requirement": "observation transport and stream semantics are frozen",
+      "state": "OPEN",
+      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
+      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+    },
+    {
+      "gate": 10,
+      "requirement": "summary/detail, completeness and pagination are frozen",
+      "state": "OPEN",
+      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
+      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+    },
+    {
+      "gate": 11,
+      "requirement": "telemetry/accounting/denominator/provenance semantics are frozen",
+      "state": "OPEN",
+      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
+      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+    },
+    {
+      "gate": 12,
+      "requirement": "resource enforcement/constraint semantics are frozen",
+      "state": "OPEN",
+      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
+      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+    },
+    {
+      "gate": 13,
+      "requirement": "workload quiescence and transition blocker reporting are defined",
+      "state": "OPEN",
+      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
+      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+    },
+    {
+      "gate": 14,
+      "requirement": "action IDs, preflight, results and idempotency are frozen",
+      "state": "OPEN",
+      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
+      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+    },
+    {
+      "gate": 15,
+      "requirement": "action concurrency and expected-disconnect semantics are frozen",
+      "state": "OPEN",
+      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
+      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+    },
+    {
+      "gate": 19,
+      "requirement": "version/schema evolution is frozen",
+      "state": "OPEN",
+      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
+      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+    },
+    {
+      "gate": 21,
+      "requirement": "deterministic Manager presentation and replay fixtures exist",
+      "state": "CANDIDATE",
+      "candidate_evidence": "Existing non-live P1 and accessory presentation fixtures",
+      "remaining": "Extend Manager-local deterministic fixtures; upstream Core qualification belongs to its owner"
+    },
+    {
+      "gate": 22,
+      "requirement": "functional invalid-data and boundary tests exist",
+      "state": "CANDIDATE",
+      "candidate_evidence": "Existing invalid-data presentation tests",
+      "remaining": "Complete functional Manager-local boundary tests"
+    },
+    {
+      "gate": 23,
+      "requirement": "Manager consumes available platform interfaces without direct Host workarounds",
+      "state": "CANDIDATE",
+      "candidate_evidence": "Existing presentation-only adapters open no privileged machine route",
+      "remaining": "Manager must use approved upstream interfaces when supplied; no bypass"
+    },
+    {
+      "gate": 24,
+      "requirement": "relevant capability interfaces remain reusable by Terminal/Shell",
+      "state": "OPEN",
+      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
+      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+    },
+    {
+      "gate": 25,
+      "requirement": "Manager delivery boundary is resolved without owning Prime OS release implementation",
+      "state": "OPEN",
+      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
+      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+    },
+    {
+      "gate": 26,
+      "requirement": "owner freezes functional PM0",
+      "state": "OPEN",
+      "candidate_evidence": "No owner freeze asserted",
+      "remaining": "Owner acceptance of Manager scope and applicable roadmap gates"
+    }
+  ],
+  "session_scope": {
+    "owner": "Prime Manager",
+    "manager_work": "Task and system management functional interfaces, implementation and proof.",
+    "excluded": "Security architecture and implementation; unrelated Prime OS subsystems.",
+    "acceptance": "Functional PM0 gates remain open until proven and owner-frozen.",
+    "workforce": "Existing Cookpit/Tenfold only; no reassignment."
+  },
+  "upstream_baseline_reviewed": "c209d2178c83203626f0f9eda89682d796bd321d",
+  "withdrawn_original_gate_ids": [
+    3,
+    4,
+    16,
+    17,
+    18,
+    20
+  ]
+}
