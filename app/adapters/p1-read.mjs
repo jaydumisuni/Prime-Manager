@@ -1,0 +1,74 @@
+// Adapter of the existing P1 read interface, recovered from Prime OS main.
+// Pure projection of supplied responses. Does not open a socket or submit effects.
+import {projectP1Fixture} from '../renderer/p1-preview.mjs';
+import {projectP1Accessories} from '../renderer/p1-accessories.mjs';
+export const P1_INTERFACE='prime.capability.v1';
+export const P1_VERSION='1.0';
+export const P1_ROUTES=Object.freeze({
+ versions:'/v1/versions',host:'/v1/host',capabilities:'/v1/capabilities',
+ hardware:'/v1/hardware',storage:'/v1/storage',health:'/v1/health',applications:'/v1/applications'
+});
+const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const text=v=>typeof v==='string'&&v.length>0&&v.length<=512;
+const safeText=v=>text(v)?v:null;
+const exactNumber=v=>Number.isSafeInteger(v)&&v>=0?String(v):null;
+const bound=(v,n)=>Array.isArray(v)&&v.length<=n;
+const unavailable=reason=>({state:'UNAVAILABLE',reason,data:null});
+export function selectP1Version(versions){
+ if(!obj(versions)||versions.interface!==P1_INTERFACE||!bound(versions.supported_versions,64)||
+    !versions.supported_versions.every(text)||new Set(versions.supported_versions).size!==versions.supported_versions.length)return null;
+ return versions.supported_versions.includes(P1_VERSION)?P1_VERSION:null;
+}
+function scoped(r,h){
+ return obj(r)&&r.interface===P1_INTERFACE&&r.interface_version===P1_VERSION&&
+  r.host_id===h.host_id&&r.generation_id===h.generation_id;
+}
+function hardware(r,h){
+ if(!scoped(r,h)||r.graph?.schema!=='prime.hardware-graph.v1'||!obj(r.graph.inventory)||
+    !text(r.graph.observed_at))return unavailable('INVALID_HARDWARE');
+ const g=r.graph,i=g.inventory;
+ if(exactNumber(g.revision)===null||exactNumber(h.hardware_graph_revision)===null||g.revision!==h.hardware_graph_revision)
+  return unavailable('HARDWARE_REVISION_MISMATCH_OR_UNREPRESENTABLE');
+ return {state:'OBSERVED',data:{revision:exactNumber(g.revision),observedAt:g.observed_at,
+  architecture:safeText(i.host_arch),processor:safeText(i.cpu?.model),logicalCpus:exactNumber(i.cpu?.logical_cpus),
+  memoryBytes:exactNumber(i.memory?.total_bytes),system:safeText(i.system?.product_name),
+  board:safeText(i.system?.board_name),firmware:safeText(i.firmware?.bios_version)}};
+}
+const capacityKeys=['total_bytes','free_bytes','available_bytes','used_bytes','reserved_bytes'];
+function capacity(c){
+ if(!obj(c))return null;
+ const values=Object.fromEntries(capacityKeys.map(k=>[k,exactNumber(c[k])]));
+ if(capacityKeys.some(k=>values[k]===null))return null;
+ if(BigInt(values.available_bytes)>BigInt(values.free_bytes)||BigInt(values.free_bytes)>BigInt(values.total_bytes)||
+    BigInt(values.used_bytes)+BigInt(values.free_bytes)!==BigInt(values.total_bytes)||
+    BigInt(values.reserved_bytes)+BigInt(values.available_bytes)!==BigInt(values.free_bytes))return null;
+ return values;
+}
+function storage(r,h){
+ if(!scoped(r,h)||r.inventory?.schema!=='prime.storage-inventory.v1'||!text(r.inventory.observed_at)||
+    !bound(r.inventory.mounts,4096))return unavailable('INVALID_STORAGE');
+ const i=r.inventory,seen=new Set(),mounts=[];
+ for(const m of i.mounts){
+  if(!obj(m)||!text(m.mount_point)||!text(m.filesystem_type)||!text(m.filesystem_key)||exactNumber(m.mount_id)===null||
+     !['LOCAL_PHYSICAL','REMOTE','MEMORY','OVERLAY','VIRTUAL','UNKNOWN'].includes(m.scope)||seen.has(m.mount_id))return unavailable('INVALID_MOUNT');
+  seen.add(m.mount_id);
+  mounts.push({id:exactNumber(m.mount_id),path:m.mount_point,filesystem:m.filesystem_type,
+   filesystemKey:m.filesystem_key,scope:m.scope,capacity:capacity(m.capacity)});
+ }
+ return {state:'OBSERVED',data:{observedAt:i.observed_at,mounts,localPhysicalTotals:capacity(i.local_physical_totals),
+  pressure:['NORMAL','LOW','CRITICAL','UNKNOWN'].includes(i.pressure?.state)?i.pressure.state:'UNKNOWN'}};
+}
+function health(r,h){
+ if(!scoped(r,h)||!text(r.observed_at)||!['HEALTHY','DEGRADED','FAILED','UNKNOWN'].includes(r.status))return unavailable('INVALID_HEALTH');
+ return {state:'OBSERVED',data:{reported:r.status,observedAt:r.observed_at}};
+}
+export function projectP1Reads(responses){
+ if(!obj(responses)||!selectP1Version(responses.versions))return unavailable('INCOMPATIBLE_INTERFACE');
+ const summary=projectP1Fixture(responses.host,responses.capabilities);
+ if(summary.state!=='PREVIEW')return unavailable(summary.reason);
+ const h=responses.host.host;
+ const accessories=projectP1Accessories(responses.host,responses.hardware);
+ return {state:'PROJECTED',mode:'SUPPLIED_RESPONSES',live:false,version:P1_VERSION,host:summary.host,
+  capabilities:summary.capabilities,hardware:hardware(responses.hardware,h),storage:storage(responses.storage,h),health:health(responses.health,h),
+  accessories,actions:[]};
+}
