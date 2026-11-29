@@ -50,3 +50,12 @@ test('system status only reports supplied link, battery and temperature facts',(
  s.capabilities.capabilities[0].placement.host_id='other';
  assert.equal(projectP1Reads(s).system.state,'UNAVAILABLE');
 });
+
+test('capability-list failure does not blank independent source projections',()=>{
+ for(const capabilities of [null,{...scoped,capabilities:[null]},{...scoped,host_id:'other',capabilities:[]}]){
+  const v=projectP1Reads({...source,capabilities});
+  assert.equal(v.state,'PROJECTED');assert.equal(v.capabilityState,'UNAVAILABLE');
+  assert.equal(v.system.state,'UNAVAILABLE');assert.equal(v.hardware.state,'OBSERVED');
+  assert.equal(v.storage.state,'OBSERVED');assert.equal(v.health.state,'OBSERVED');
+ }
+});

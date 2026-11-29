@@ -87,12 +87,15 @@ function system(caps,h){
 }
 export function projectP1Reads(responses){
  if(!obj(responses)||!selectP1Version(responses.versions))return unavailable('INCOMPATIBLE_INTERFACE');
- const summary=projectP1Fixture(responses.host,responses.capabilities);
- if(summary.state!=='PREVIEW')return unavailable(summary.reason);
- const h=responses.host.host;
+ const host=responses.host,h=host?.host;
+ if(!obj(host)||host.interface!==P1_INTERFACE||host.interface_version!==P1_VERSION||
+    !obj(h)||typeof h.host_id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(h.host_id)||
+    !text(h.host_arch)||!text(h.generation_id))return unavailable('INVALID_HOST');
+ const summary=projectP1Fixture(host,responses.capabilities);
+ const capsOk=summary.state==='PREVIEW';
  const hardwareView=hardware(responses.hardware,h);
  const accessories=hardwareView.state==='OBSERVED'?projectP1Accessories(responses.host,responses.hardware):unavailable(hardwareView.reason);
- return {state:'PROJECTED',mode:'SUPPLIED_RESPONSES',live:false,version:P1_VERSION,host:summary.host,
-  capabilities:summary.capabilities,hardware:hardwareView,storage:storage(responses.storage,h),health:health(responses.health,h),
-  accessories,system:system(responses.capabilities,h),actions:[]};
+ return {state:'PROJECTED',mode:'SUPPLIED_RESPONSES',live:false,version:P1_VERSION,host:{id:h.host_id,architecture:h.host_arch,generation:h.generation_id},
+  capabilityState:capsOk?'OBSERVED':'UNAVAILABLE',capabilityReason:capsOk?null:summary.reason,capabilities:capsOk?summary.capabilities:[],hardware:hardwareView,storage:storage(responses.storage,h),health:health(responses.health,h),
+  accessories,system:capsOk?system(responses.capabilities,h):unavailable(summary.reason),actions:[]};
 }
