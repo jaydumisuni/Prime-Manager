@@ -14,7 +14,7 @@ const copySource = s => {
   if (!obj(s)||!sourceFields.every(k=>text(s[k]))) throw Error('INVALID_SOURCE');
   return Object.fromEntries(sourceFields.map(k=>[k,s[k]]));
 };
-const key = (kind,id) => JSON.stringify([kind,id]);
+const key = (kind,id,domain) => JSON.stringify([kind,id,domain]);
 function optional(v){if(v===null||v===undefined)return null;if(!text(v))throw Error('INVALID_TEXT');return v;}
 function reference(r){
   if(!obj(r)||!KINDS.has(r.kind)||!text(r.id)||!text(r.domain))throw Error('INVALID_REFERENCE');
@@ -41,7 +41,7 @@ function row(r){
     account:optional(r.account),launchId:optional(r.launchId),placementRevision:optional(r.placementRevision),
     path:r.path.map(x=>({kind:x.kind,id:x.id})),relationships,pid};
 }
-const rowKey=r=>key(r.kind,r.id);
+const rowKey=r=>key(r.kind,r.id,r.domain);
 // One inventory stream/consistency domain per instance. No global atomicity claim.
 export class InventoryModel{
   #source; #revision; #seq; #rows=new Map(); #tombstones=new Map(); #seen=new Map();
@@ -90,6 +90,7 @@ export class InventoryModel{
     this.#state='EMPTY';this.#coverage='PARTIAL';this.#reason='SOURCE_CHANGED';
   }
   event(e){
+    if(this.#state==='LOADING')return this.#resync('EVENT_DURING_SNAPSHOT');
     if(this.#state!=='CURRENT')return false;
     try{
       if(!obj(e)||!sameSource(e.source,this.#source)||!counter(e.sequence)||!text(e.eventId)
@@ -109,8 +110,9 @@ export class InventoryModel{
         throw Error('STREAM_GAP');
       if(e.type==='HEARTBEAT'){
         if(e.revision!==this.#revision)throw Error('HEARTBEAT_REVISION');
+      }else if(e.revision===this.#revision){throw Error('UNCHANGED_REVISION');
       }else if(e.type==='REMOVE'){
-        const k=key(normalized.kind,normalized.id),old=this.#rows.get(k);
+        const k=key(normalized.kind,normalized.id,normalized.domain),old=this.#rows.get(k);
         if(!old||old.domain!==normalized.domain)throw Error('UNKNOWN_TARGET');
         if(this.#tombstones.size>=MAX_ROWS)throw Error('TOMBSTONE_LIMIT');
         this.#rows.delete(k);this.#tombstones.set(k,old);
@@ -132,7 +134,7 @@ export class InventoryModel{
       tombstones:[...this.#tombstones.values()]});
   }
   resolve(ref){
-    const r=reference(ref),k=key(r.kind,r.id);
+    const r=reference(ref),k=key(r.kind,r.id,r.domain);
     const v=this.#rows.get(k),t=this.#tombstones.get(k);
     if(v?.domain===r.domain)return {state:this.#state==='CURRENT'?'CURRENT':'STALE',row:structuredClone(v)};
     if(t?.domain===r.domain)return {state:'TOMBSTONE',row:structuredClone(t)};

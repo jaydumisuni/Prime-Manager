@@ -47,3 +47,17 @@ test('invalid input never establishes current state',()=>{
  const m=new InventoryModel(source);assert.ok(m.begin(page([],{nextCursor:'2'})));
  assert.equal(m.append(page([],{cursor:'2',nextCursor:'2'})),false);
 });
+
+test('same source-local instance alias can exist in distinct execution domains',()=>{
+ const m=new InventoryModel(source);
+ assert.ok(m.begin(page([row('same'),row('same','process',{domain:'guest'})])));
+ assert.equal(m.view().rows.length,2);
+ assert.equal(m.resolve({kind:'process',id:'same',domain:'guest'}).row.domain,'guest');
+});
+test('an event during paging requires resync instead of silently dropping a change',()=>{
+ const m=new InventoryModel(source);
+ assert.ok(m.begin(page([row('a')],{nextCursor:'2'})));
+ assert.equal(m.event(event('ADD',{row:row('b')})),false);
+ assert.equal(m.view().reason,'EVENT_DURING_SNAPSHOT');
+ assert.equal(m.append(page([row('b')],{cursor:'2'})),false);
+});
