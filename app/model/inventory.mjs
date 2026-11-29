@@ -25,6 +25,16 @@ function observation(v){
    !Array.isArray(v.limitations)||v.limitations.length>64||!v.limitations.every(text))throw Error('INVALID_OBSERVATION');
  return {observedAt:v.observedAt,receivedAt:v.receivedAt,clock:v.clock,tick:v.tick,limitations:[...v.limitations]};
 }
+// Receipt time is client-local and can legitimately differ on replay/pages.
+function observationIdentity(v){
+ if(v===null)return null;
+ const {receivedAt,...source}=v;return source;
+}
+function restartCount(r){
+ if(r.restartCount===null||r.restartCount===undefined)return null;
+ if(!counter(r.restartCount)||!text(r.restartEpoch))throw Error('INVALID_RESTART_COUNT');
+ return r.restartCount;
+}
 function reference(r){
   if(!obj(r)||!KINDS.has(r.kind)||!text(r.id)||!text(r.domain))throw Error('INVALID_REFERENCE');
   return {kind:r.kind,id:r.id,domain:r.domain};
@@ -55,7 +65,7 @@ function row(r){
     persistence:enumOptional(r.persistence,['PERSISTENT','TRANSIENT','SESSION','PROVIDER','UNKNOWN']),
     activationPolicy:enumOptional(r.activationPolicy,['BOOT','LOGIN','ON_DEMAND','EVENT','SCHEDULED','MANUAL','DISABLED','UNKNOWN']),
     activationLabel:optional(r.activationLabel),restartPolicy:optional(r.restartPolicy),lastExit:optional(r.lastExit),
-    restartCount:r.restartCount===undefined||r.restartCount===null?null:(counter(r.restartCount)?r.restartCount:(()=>{throw Error('INVALID_RESTART_COUNT');})()),
+    restartCount:restartCount(r),
     restartEpoch:optional(r.restartEpoch),
     path:r.path.map(x=>({kind:x.kind,id:x.id})),relationships,pid};
 }
@@ -86,11 +96,12 @@ export class InventoryModel{
     try{
       const p=this.#pending;
       if(!p||!obj(page)||!sameSource(page.source,this.#source)||page.snapshot!==p.snapshot||
-        page.revision!==p.revision||page.sequence!==p.sequence||page.coverage!==p.coverage||page.cursor!==p.cursor||JSON.stringify(observation(page.observation))!==JSON.stringify(p.observation))
+        page.revision!==p.revision||page.sequence!==p.sequence||page.coverage!==p.coverage||page.cursor!==p.cursor||JSON.stringify(observationIdentity(observation(page.observation)))!==JSON.stringify(observationIdentity(p.observation)))
         throw Error('SNAPSHOT_MISMATCH');
       if(!Array.isArray(page.rows)||page.rows.length+p.rows.size>MAX_ROWS||
         !(page.nextCursor===null||text(page.nextCursor)))throw Error('INVALID_PAGE');
       for(const r of page.rows){const v=row(r);const k=rowKey(v);if(p.rows.has(k))throw Error('DUPLICATE_ROW');p.units+=JSON.stringify(v).length;if(p.units>MAX_RETAINED_UNITS)throw Error('INVENTORY_SIZE_LIMIT');p.rows.set(k,v);}
+      p.observation=observation(page.observation);
       if(page.nextCursor!==null){
         if(p.cursors.has(page.nextCursor)||p.cursors.size>=128)throw Error('CURSOR_LOOP');
         p.cursors.add(page.nextCursor);p.cursor=page.nextCursor;return true;
@@ -122,7 +133,7 @@ export class InventoryModel{
       else throw Error('UNKNOWN_EVENT');
       // Exact normalized replay comparison; no unbounded event journal.
       const obs=observation(e.observation);
-      const stamp=JSON.stringify([e.sequence,e.eventId,e.baseRevision,e.revision,e.type,normalized,obs]);
+      const stamp=JSON.stringify([e.sequence,e.eventId,e.baseRevision,e.revision,e.type,normalized,observationIdentity(obs)]);
       if(this.#seen.has(e.sequence)){
         if(this.#seen.get(e.sequence).stamp!==stamp)throw Error('CONFLICTING_REPLAY');
         return true;

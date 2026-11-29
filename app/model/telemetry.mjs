@@ -52,3 +52,31 @@ export class MetricHistory{
  }
  view(){const v=structuredClone(this.#samples);if(v.length)v[0].break=true;return v;}
 }
+
+
+// Named Manager-facing metric meanings. These are presentation semantics,
+// not upstream capability names. An adapter maps only supplied measurements.
+// Ratios require a source-specified denominator identity and exact values.
+const families=Object.freeze({
+ 'cpu.time':['MICROSECONDS','COUNTER'],'cpu.utilization':['RATIO','GAUGE'],
+ 'cpu.iowait':['RATIO','GAUGE'],'memory.resident':['BYTES','GAUGE'],
+ 'memory.total':['BYTES','GAUGE'],'memory.available':['BYTES','GAUGE'],
+ 'swap.used':['BYTES','GAUGE'],'pressure.cpu':['RATIO','GAUGE'],
+ 'pressure.memory':['RATIO','GAUGE'],'pressure.io':['RATIO','GAUGE'],
+ 'storage.capacity':['BYTES','GAUGE'],'storage.used':['BYTES','GAUGE'],
+ 'storage.available':['BYTES','GAUGE'],'io.read':['BYTES','COUNTER'],
+ 'io.write':['BYTES','COUNTER'],'io.read.rate':['BYTES_PER_SECOND','GAUGE'],
+ 'io.write.rate':['BYTES_PER_SECOND','GAUGE'],'network.receive':['BYTES','COUNTER'],
+ 'network.transmit':['BYTES','COUNTER'],'network.receive.rate':['BYTES_PER_SECOND','GAUGE'],
+ 'network.transmit.rate':['BYTES_PER_SECOND','GAUGE'],'gpu.utilization':['RATIO','GAUGE'],
+ 'gpu.vram.used':['BYTES','GAUGE'],'gpu.shared.used':['BYTES','GAUGE'],
+ 'thermal.temperature':['MILLI_CELSIUS','GAUGE'],'power.draw':['MILLIWATTS','GAUGE'],
+ 'energy.used':['MICROJOULES','COUNTER'],'tasks.count':['COUNT','GAUGE']
+});
+export function namedMetric(input){
+ const m=metric(input),definition=Object.hasOwn(families,m.metric)?families[m.metric]:null;
+ if(!definition||m.unit!==definition[0]||m.kind!==definition[1])throw Error('INCOMPATIBLE_METRIC_MEANING');
+ if(m.unit==='RATIO'&&m.denominatorId==='none'&&m.value!==null)throw Error('MISSING_DENOMINATOR_ID');
+ return m;
+}
+export function metricMeanings(){return structuredClone(families);}

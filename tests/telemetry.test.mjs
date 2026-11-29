@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {metric,percent,counterDelta,MetricHistory} from '../app/model/telemetry.mjs';
+import {metric,percent,counterDelta,MetricHistory,namedMetric,metricMeanings} from '../app/model/telemetry.mjs';
 const base={host:'h',boot:'b',core:'c',provider:'p',incarnation:'i',domain:'host',subject:'cpu',metric:'usage',unit:'MICROSECONDS',
  denominatorId:'none',accountingRevision:'r',tick:'100',clock:'monotonic-us',kind:'COUNTER',provenance:'CORE_OBSERVED',value:'9007199254740993',denominator:null};
 test('lossless counters and discontinuity',()=>{
@@ -39,4 +39,15 @@ test('accounting partition is explicit; shared usage cannot become additive',()=
  assert.equal(metric(m).partitionId,'host-cpu');
  assert.throws(()=>metric({...m,provenance:'SHARED'}));
  assert.equal(counterDelta(m,{...m,tick:'120',value:'9007199254740999',partitionId:'guest-cpu'}),null);
+});
+
+test('known metric families require matching units and denominator meanings',()=>{
+ const defs=metricMeanings();assert.equal(Object.keys(defs).length,28);
+ const cpu={...base,metric:'cpu.time'};
+ assert.equal(namedMetric(cpu).unit,'MICROSECONDS');
+ assert.throws(()=>namedMetric({...cpu,unit:'BYTES'}));
+ assert.throws(()=>namedMetric({...cpu,metric:'not-supported'}));
+ const ratio={...cpu,metric:'cpu.utilization',unit:'RATIO',kind:'GAUGE',value:'1',denominator:'2'};
+ assert.throws(()=>namedMetric(ratio));
+ assert.equal(percent(namedMetric({...ratio,denominatorId:'host-capacity'})),'50.00');
 });

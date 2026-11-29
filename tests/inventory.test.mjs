@@ -83,3 +83,18 @@ test('service definition, activation, source timestamp and missing fields remain
  assert.equal(m.resolve({kind:'service',id:'def',domain:'host'}).row.restartCount,'9007199254740993');
  assert.equal(m.resolve({kind:'activation',id:'run',domain:'host'}).row.activationPolicy,null);
 });
+
+test('same source observation can arrive at different local receipt times',()=>{
+ const m=new InventoryModel(source);
+ const observation={observedAt:'2026-11-30T00:00:00Z',receivedAt:'2026-11-30T00:00:01Z',clock:'source-us',tick:'100',limitations:[]};
+ assert.ok(m.begin(page([row('a')],{observation,nextCursor:'2'})));
+ assert.ok(m.append(page([row('b')],{observation:{...observation,receivedAt:'2026-11-30T00:00:02Z'},cursor:'2'})));
+ const e=event('CHANGE',{row:row('a','process',{revision:'r2'}),observation:{...observation,tick:'101'}});
+ assert.ok(m.event(e));assert.ok(m.event({...e,observation:{...e.observation,receivedAt:'2026-11-30T00:00:03Z'}}));
+ assert.equal(m.metadata().state,'CURRENT');
+});
+test('service restart count without reset epoch is not a complete counter',()=>{
+ const m=new InventoryModel(source);
+ assert.equal(m.begin(page([row('def','service',{restartCount:'1'})])),false);
+ assert.equal(m.view().reason,'INVALID_RESTART_COUNT');
+});
