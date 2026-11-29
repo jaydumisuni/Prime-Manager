@@ -105,4 +105,4 @@ $('#theme').onclick=()=>{theme=theme==='dark'?'light':'dark';document.documentEl
 $('#pause').onclick=()=>{paused=!paused;$('#pause').setAttribute('aria-pressed',String(paused));$('#pause').textContent=paused?'Resume display':'Pause display';$('#refresh').disabled=paused||pending;render();if(!paused)request();};
 $('#refresh').onclick=request;
 nav();request();
-setInterval(request,5000);
+setInterval(()=>{if(!view||view.source.state==='CONNECTED'||Date.now()-Date.parse(view.receivedAt)>=30000)request();},5000);

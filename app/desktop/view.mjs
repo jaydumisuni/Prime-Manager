@@ -46,7 +46,7 @@ export function desktopProjection(matrix,p1,transport,details={},managed=null){
    ['board','Board',h.board,{'Firmware':h.firmware}]
   ])if(v!==null&&v!==undefined)hw.push(row(id,[title,v,null],{...detail,'Source revision':h.revision,'Observed at':h.observedAt}));
   for(const v of details.hardware??[])hw.push(row(v.id,[v.title,v.identity,v.driver],v.detail));
-  if(Object.keys(details.firmware??{}).length)hw.push(row('firmware',['Firmware',details.firmware['Firmware version']??null,null],details.firmware));
+  if(Object.keys(details.firmware??{}).some(k=>!['Observed at','Source revision'].includes(k)))hw.push(row('firmware',['Firmware',details.firmware['Firmware version']??null,null],details.firmware));
   populate('Hardware',hw,'P1 hardware graph; partial projection');
   populate('Compute',[
    row('cpu',['CPU',h.logicalCpus===null?null:h.logicalCpus+' logical CPUs',null],{'Processor':h.processor,'Accounting domain':'Host','Observed at':h.observedAt}),
@@ -95,7 +95,9 @@ export function desktopProjection(matrix,p1,transport,details={},managed=null){
   {label:'GPU',...cell(null),note:'Utilization unavailable'},
   {label:'Temperature',...cell(null),note:'See Power for individual sensors'}
  ];
- const source={state:connected?'CONNECTED':'UNAVAILABLE',reason:connected?null:p1?.reason??'NO_RESPONSE',
+ const failedRead=transport?.reads?.find(r=>r.path==='/v1/versions');
+ const reason=failedRead?.error==='ENOENT'?'Core socket not present':failedRead?.error==='ECONNREFUSED'?'Core socket not accepting connections':failedRead?.status===404?'Endpoint is not a P1 Core':failedRead?.error??p1?.reason??'NO_RESPONSE';
+ const source={state:connected?'CONNECTED':'UNAVAILABLE',reason:connected?null:reason,
   host:connected?p1.host:null,version:connected?p1.version:null,health:health?.reported??null,healthObservedAt:health?.observedAt??null,limitations:details.sourceLimits??[],
   transport,capabilities:connected?p1.capabilities:[]};
  return {schema:'manager.desktop.view.v1',source,pages,overview,receivedAt:new Date().toISOString(),

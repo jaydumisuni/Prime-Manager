@@ -4,7 +4,10 @@ import {deepInspection,serviceDependencies} from '../model/deep-inspection.mjs';
 const cell=value=>({value:value??null,state:value===null||value===undefined?'UNAVAILABLE':'SOURCE_REPORTED'});
 const key=r=>JSON.stringify([r.kind,r.id,r.domain]);
 const sameSource=(a,b)=>['host','lineage','generation','boot','core','provider','incarnation','domain'].every(k=>a?.[k]===b?.[k]);
-const displayMetric=m=>m.unit==='RATIO'?percent(m)+'%':m.value+' '+({BYTES:'B',BYTES_PER_SECOND:'B/s',MICROSECONDS:'µs',COUNT:''}[m.unit]??m.unit);
+const displayMetric=m=>{
+ if(m.unit==='RATIO'){const v=percent(m);return v===null?null:v+'%';}
+ return m.value+' '+({BYTES:'B',BYTES_PER_SECOND:'B/s',MICROSECONDS:'µs',COUNT:''}[m.unit]??m.unit);
+};
 const fields=(r)=>({Identity:r.id,Domain:r.domain,Revision:r.revision,'Native state':r.nativeState,Owner:r.owner,Initiator:r.initiator,
  Account:r.account,'Execution path':r.path.map(x=>x.kind+': '+x.id).join(' › '),Application:r.applicationId,Runtime:r.runtime,
  'Launch identity':r.launchId,'Profile revision':r.profileRevision,'Policy revision':r.policyRevision,Architecture:r.architecture,
@@ -18,6 +21,13 @@ export function applyManagedInventory(pages,managed,host){
  const model=managed.inventory,meta=model.metadata();
  if(meta.source.host!==host.id||meta.source.generation!==host.generation||meta.state!=='CURRENT')return false;
  const snapshot=model.view();
+ // The original metric/constraint subjects are source-scoped strings, not
+ // kind-qualified IDs. Do not attribute an ambiguous subject to two rows.
+ const subjectCounts=new Map();
+ for(const r of snapshot.rows){
+  const k=JSON.stringify([r.domain,r.id]);subjectCounts.set(k,(subjectCounts.get(k)??0)+1);
+ }
+ const unambiguous=r=>subjectCounts.get(JSON.stringify([r.domain,r.id]))===1;
  const metrics=new Map();
  for(const input of (managed.metrics??[]).slice(0,8192)){
   try{
@@ -28,7 +38,7 @@ export function applyManagedInventory(pages,managed,host){
    if(metrics.has(k))metrics.set(k,null);else metrics.set(k,m);
   }catch{}
  }
- const metric=(r,name)=>{const m=metrics.get(JSON.stringify([r.domain,r.id,name]));return m?displayMetric(m):null;};
+ const metric=(r,name)=>{if(!unambiguous(r))return null;const m=metrics.get(JSON.stringify([r.domain,r.id,name]));return m?displayMetric(m):null;};
  const inspect=new Map();
  for(const p of (managed.deep??[]).slice(0,256)){
   const d=deepInspection(model,p);
@@ -53,10 +63,10 @@ export function applyManagedInventory(pages,managed,host){
  }
  const make=(r,cells)=>{
   const props=cleanup(fields(r)),deep=[...(inspect.get(key(r))??[])],scope=JSON.stringify([r.domain,r.id]);
-  const cs=constraints.get(scope)??[];
+  const cs=unambiguous(r)?constraints.get(scope)??[]:[];
   if(cs.length)deep.push({title:'Resource constraints',state:'PARTIAL',reason:'Declared and effective values remain distinct',columns:['family','layer','strength','declared','effective','contributors'],
    rows:cs.map((c,i)=>({id:String(i),values:{family:c.family,layer:c.layer,strength:c.strength,declared:c.declared,effective:c.effective,contributors:c.contributors}}))});
-  const suspension=suspended.get(scope);
+  const suspension=unambiguous(r)?suspended.get(scope):null;
   if(suspension)props['Effective suspension']=suspension.effective;
   if(r.kind==='service'){
    const d=serviceDependencies(model,r);
