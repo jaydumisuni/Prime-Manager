@@ -23,15 +23,15 @@
       "gate": 5,
       "requirement": "workload identity, supervision and lifecycle semantics are frozen",
       "state": "CANDIDATE",
-      "candidate_evidence": "Normalized workload/process/service/activation model and lifecycle fixtures",
-      "remaining": "Complete workload/service detail and actual adapter mappings"
+      "candidate_evidence": "Normalized workload launch/instance, process, service definition and activation lifecycle; definition revision, restart reset epoch and completion fields; distinct relationships",
+      "remaining": "Review and freeze Manager semantics; missing live source mappings belong to PM1"
     },
     {
       "gate": 6,
       "requirement": "execution-path/domain semantics are frozen",
       "state": "CANDIDATE",
-      "candidate_evidence": "Revisioned nested execution path and domain-local identities",
-      "remaining": "Complete source-specific placement and relationship mappings"
+      "candidate_evidence": "Nested execution path, placement revision and domain-local identity; unresolved cross-domain references remain unresolved",
+      "remaining": "Review and freeze Manager semantics; live placement updates belong to PM1"
     },
     {
       "gate": 7,
@@ -44,8 +44,8 @@
       "gate": 8,
       "requirement": "Provider operation results and reconciliation semantics are frozen",
       "state": "CANDIDATE",
-      "candidate_evidence": "Local operation-result correlation and uncertain outcome reconciliation",
-      "remaining": "Complete source-specific operation result adapters and reconciliation querying"
+      "candidate_evidence": "Exact operation/source/target/request correlation; conflicting results require explicitly reconciled source reply; bounded completed-result retention",
+      "remaining": "Review and freeze Manager reconciliation semantics; source result query integration belongs to PM1"
     },
     {
       "gate": 9,
@@ -65,22 +65,22 @@
       "gate": 11,
       "requirement": "telemetry/accounting/denominator/provenance semantics are frozen",
       "state": "CANDIDATE",
-      "candidate_evidence": "Lossless resource counters, denominator, units, provenance and history breaks",
-      "remaining": "Complete metric-family adapters and accounting partition metadata"
+      "candidate_evidence": "28 named metric meanings, exact counters and units, source timestamps/clock, denominator, accounting partition and graph breaks",
+      "remaining": "Review and freeze Manager metric semantics; missing live collectors belong to their source owners"
     },
     {
       "gate": 12,
       "requirement": "resource enforcement/constraint semantics are frozen",
       "state": "CANDIDATE",
       "candidate_evidence": "Constraint and suspension projections distinguish declared/effective/source/strength and scalable affinity",
-      "remaining": "Review source family mappings, complete missing source adapters when supplied"
+      "remaining": "Review and freeze Manager presentation semantics; no actual enforcement is claimed"
     },
     {
       "gate": 13,
       "requirement": "workload quiescence and transition blocker reporting are defined",
       "state": "CANDIDATE",
-      "candidate_evidence": "Transition assessment and blocker projection with incomplete coverage not SAFE",
-      "remaining": "Review source adapter boundary; no actual transition execution"
+      "candidate_evidence": "Transition assessment and blocker projection; incomplete coverage cannot show SAFE",
+      "remaining": "Review and freeze Manager reporting; actual transition remains source-owned"
     },
     {
       "gate": 14,
@@ -121,8 +121,8 @@
       "gate": 23,
       "requirement": "Manager consumes available platform interfaces without direct Host workarounds",
       "state": "CANDIDATE",
-      "candidate_evidence": "Existing presentation-only adapters open no privileged machine route",
-      "remaining": "Manager must use approved upstream interfaces when supplied; no bypass"
+      "candidate_evidence": "Pure presentation and injected read client; no direct Host mutation or arbitrary command path",
+      "remaining": "Review and freeze Manager consumption boundary"
     },
     {
       "gate": 24,
@@ -162,5 +162,5 @@
     18,
     20
   ],
-  "qualification": "PM0 functional candidate only. Upstream capabilities that do not exist are recorded as unavailable, not assigned to Manager. No live Manager or owner freeze asserted."
+  "qualification": "19 technical PM0 candidate gates covered by functional Manager models, recovered source interfaces, dependency definitions and fixture proofs. Exact-head review and owner freeze are required. PM1 live availability is not inferred."
 }

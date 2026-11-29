@@ -29,3 +29,11 @@ The inventory model also bounds retained row/tombstone size and event replay siz
 The functional presentation module drives thirteen pages from the 202-field/control inventory. It exposes normalized workload, process and service fixture rows, selected details and the supported P1 fields; all missing data are unavailable and all source actions remain disconnected. This is PM0 replay/presentation proof, not a live application or production UI. The approved HTML remains unchanged.
 
 Codex finding 4733371631 (completed history retention) and 4733531882 (independent P1 panel failure) have specific regression cases in the candidate. A fresh exact-head review is required before acceptance.
+
+## Final functional qualification scope
+
+Inventory observations retain the supplied source observation timestamp, source monotonic clock/tick when present, local receipt time and limitations. Independent page/replay receipt times are not source-revision conflicts. Workload detail preserves launch, application/profile/policy revisions, runtime, architecture and completion class. Service definition and activation remain distinct, with definition revision, activation policy, persistence, restart count/reset epoch, dependency relations and last exit. Unknown optional fields remain unknown. Selection and operation preparation use bounded metadata instead of copying the full inventory.
+
+The client metric vocabulary defines 28 normalized meanings across CPU, memory, swap, pressure, storage/I/O, network, GPU, thermals, power/energy and task count. Units and sample kinds must match; ratios require the supplied denominator identity. Metrics are non-summable by default, shared/unattributed values cannot enter a disjoint partition, and changes in partition break a graph series. These are local presentation meanings, not new platform collectors. Uncertain/conflicting operation results require an explicit source reconciliation response before a terminal result is shown.
+
+PM0 freezes these Manager-local meanings and dependency boundaries. PM1 connects the available source interfaces and renders the actual application; unavailable source features remain unavailable. Physical proof, actual artifact delivery and missing upstream implementations are not claimed. Do not advance or declare a final freeze from a passing fixture campaign alone.
