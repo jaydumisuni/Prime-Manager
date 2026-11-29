@@ -21,7 +21,13 @@ export class OperationHistory{
    if(!equal(target,prior.target)||expectedDisconnect!==prior.expectedDisconnect)throw Error('OPERATION_ID_CONFLICT');
    return false; // repeated local request never creates a new dispatch
   }
-  if(this.#records.size>=this.#limit)throw Error('HISTORY_FULL');
+  if(this.#records.size>=this.#limit){
+   // Display retention only: source-owned operation IDs/results remain
+   // queryable outside this bounded local cache. Never evict uncertain work.
+   const completed=[...this.#records.values()].find(r=>r.phase==='COMPLETED');
+   if(!completed)throw Error('HISTORY_FULL');
+   this.#records.delete(completed.id);
+  }
   this.#records.set(id,{id,target,expectedDisconnect,phase:'REQUESTED',result:null,resultRevision:null,detail:null});
   return true;
  }

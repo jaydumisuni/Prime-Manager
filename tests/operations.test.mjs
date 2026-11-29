@@ -27,3 +27,12 @@ test('bounded history does not forget pending operations',()=>{
  const h=new OperationHistory(1);h.request('a',target);assert.throws(()=>h.request('b',target),/HISTORY_FULL/);
  const v=h.view('a');v.target.targetId='wrong';assert.equal(h.view('a').target.targetId,'instance-a');
 });
+
+test('completed display records age out without discarding pending work',()=>{
+ const h=new OperationHistory(2);h.request('a',target);h.request('b',target);
+ h.observe('b',target,'COMPLETED',{result:'SUCCESS'});
+ assert.ok(h.request('c',target));assert.equal(h.view('b'),null);
+ assert.equal(h.view('a').phase,'REQUESTED');
+ h.disconnect();assert.throws(()=>h.request('d',target),/HISTORY_FULL/);
+ assert.equal(h.observe('b',target,'COMPLETED',{result:'SUCCESS'}),false);
+});
