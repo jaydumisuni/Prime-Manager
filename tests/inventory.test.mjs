@@ -61,3 +61,10 @@ test('an event during paging requires resync instead of silently dropping a chan
  assert.equal(m.view().reason,'EVENT_DURING_SNAPSHOT');
  assert.equal(m.append(page([row('b')],{cursor:'2'})),false);
 });
+
+test('distinct updates cannot reuse an event identity inside the replay window',()=>{
+ const m=new InventoryModel(source);assert.ok(m.begin(page([row('a')])));
+ assert.ok(m.event(event('CHANGE',{row:row('a','process',{revision:'r2'})})));
+ assert.equal(m.event(event('CHANGE',{sequence:'9007199254740995',baseRevision:'v2',revision:'v3',row:row('a','process',{revision:'r3'})})),false);
+ assert.equal(m.view().reason,'REUSED_EVENT_ID');
+});

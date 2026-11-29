@@ -22,51 +22,51 @@
     {
       "gate": 5,
       "requirement": "workload identity, supervision and lifecycle semantics are frozen",
-      "state": "OPEN",
-      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
-      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+      "state": "CANDIDATE",
+      "candidate_evidence": "Normalized workload/process/service/activation model and lifecycle fixtures",
+      "remaining": "Complete workload/service detail and actual adapter mappings"
     },
     {
       "gate": 6,
       "requirement": "execution-path/domain semantics are frozen",
-      "state": "OPEN",
-      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
-      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+      "state": "CANDIDATE",
+      "candidate_evidence": "Revisioned nested execution path and domain-local identities",
+      "remaining": "Complete source-specific placement and relationship mappings"
     },
     {
       "gate": 7,
       "requirement": "stable target identity and revision checking are frozen",
-      "state": "OPEN",
-      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
-      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+      "state": "CANDIDATE",
+      "candidate_evidence": "Distinct object identity and revision, stale/tombstone selection",
+      "remaining": "Complete current-target resolution in actual source adapter"
     },
     {
       "gate": 8,
       "requirement": "Provider operation results and reconciliation semantics are frozen",
-      "state": "OPEN",
-      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
-      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+      "state": "CANDIDATE",
+      "candidate_evidence": "Local operation-result correlation and uncertain outcome reconciliation",
+      "remaining": "Complete source-specific operation result adapters and reconciliation querying"
     },
     {
       "gate": 9,
       "requirement": "observation transport and stream semantics are frozen",
-      "state": "OPEN",
-      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
-      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+      "state": "CANDIDATE",
+      "candidate_evidence": "Bounded sequenced inventory replay, heartbeat, gap and paging resync",
+      "remaining": "Complete source transport mapping and integration"
     },
     {
       "gate": 10,
       "requirement": "summary/detail, completeness and pagination are frozen",
-      "state": "OPEN",
-      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
-      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+      "state": "CANDIDATE",
+      "candidate_evidence": "Atomic bounded pagination and explicit coverage",
+      "remaining": "Complete detail loading and source cursor adapters"
     },
     {
       "gate": 11,
       "requirement": "telemetry/accounting/denominator/provenance semantics are frozen",
-      "state": "OPEN",
-      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
-      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+      "state": "CANDIDATE",
+      "candidate_evidence": "Lossless resource counters, denominator, units, provenance and history breaks",
+      "remaining": "Complete metric-family adapters and accounting partition metadata"
     },
     {
       "gate": 12,
@@ -85,16 +85,16 @@
     {
       "gate": 14,
       "requirement": "action IDs, preflight, results and idempotency are frozen",
-      "state": "OPEN",
-      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
-      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+      "state": "CANDIDATE",
+      "candidate_evidence": "Local operation history correlates exact request and target revision, rejects duplicate ID conflicts",
+      "remaining": "Complete source descriptor/preflight/request mapping"
     },
     {
       "gate": 15,
       "requirement": "action concurrency and expected-disconnect semantics are frozen",
-      "state": "OPEN",
-      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
-      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+      "state": "CANDIDATE",
+      "candidate_evidence": "Unknown outcomes and expected disconnect handled distinctly",
+      "remaining": "Complete source concurrency and cancellation semantics"
     },
     {
       "gate": 19,
@@ -107,15 +107,15 @@
       "gate": 21,
       "requirement": "deterministic Manager presentation and replay fixtures exist",
       "state": "CANDIDATE",
-      "candidate_evidence": "Existing non-live P1 and accessory presentation fixtures",
-      "remaining": "Extend Manager-local deterministic fixtures; upstream Core qualification belongs to its owner"
+      "candidate_evidence": "Manager inventory, telemetry and operation replay fixtures added",
+      "remaining": "Complete remaining functional fixture families and UI integration"
     },
     {
       "gate": 22,
       "requirement": "functional invalid-data and boundary tests exist",
       "state": "CANDIDATE",
-      "candidate_evidence": "Existing invalid-data presentation tests",
-      "remaining": "Complete functional Manager-local boundary tests"
+      "candidate_evidence": "Boundary tests for invalid pages, stream replay, large counters and conflicting outcomes",
+      "remaining": "Complete remaining functional negative cases"
     },
     {
       "gate": 23,

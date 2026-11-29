@@ -4,7 +4,7 @@ const text=x=>typeof x==='string'&&x.length>0&&x.length<=512;
 const RESULTS=new Set(['SUCCESS','FAILED','DENIED','ALREADY_SATISFIED','NO_CHANGE','PARTIAL','COMMITTED_EXPECTED_DISCONNECT','UNKNOWN_FINAL_STATE']);
 const SCOPES=new Set(['NONE','MANAGER_CLIENT','CORE_CONTROL_CHANNEL','GRAPHICAL_SESSION','PROVIDER_LINK','REMOTE_HOST_LINK','HOST_REBOOT','HOST_POWER']);
 const PHASES=new Set(['REQUESTED','ACCEPTED','DISPATCHED','COMPLETED','RECONCILE']);
-const bindingFields=['host','domain','kind','targetId','targetRevision','placementRevision','operation'];
+const bindingFields=['host','boot','core','provider','incarnation','domain','kind','targetId','targetRevision','placementRevision','operation','requestKey'];
 function normalize(binding){
  if(!binding||!bindingFields.every(k=>text(binding[k])))throw Error('INVALID_OPERATION_TARGET');
  return Object.fromEntries(bindingFields.map(k=>[k,binding[k]]));
@@ -33,7 +33,12 @@ export class OperationHistory{
    if(!RESULTS.has(result))return false;
    if(result==='COMMITTED_EXPECTED_DISCONNECT'&&record.expectedDisconnect==='NONE')return false;
   }else if(result!==null||resultRevision!==null)return false;
-  if(record.phase==='COMPLETED')return phase==='COMPLETED'&&record.result===result&&record.resultRevision===resultRevision&&record.detail===detail;
+  if(record.phase==='COMPLETED'){
+   if(phase!=='COMPLETED')return false;
+   if(record.result===result&&record.resultRevision===resultRevision&&record.detail===detail)return true;
+   Object.assign(record,{phase:'RECONCILE',result:'UNKNOWN_FINAL_STATE',resultRevision:null,detail:'CONFLICTING_SOURCE_RESULTS'});
+   return false;
+  }
   // A source may report a final result directly after reconnect. Unknown
   // stays reconcilable; it is not a terminal success or a retry invitation.
   if(phase==='ACCEPTED'&&!['REQUESTED','ACCEPTED'].includes(record.phase))return false;

@@ -44,7 +44,7 @@ function row(r){
 const rowKey=r=>key(r.kind,r.id,r.domain);
 // One inventory stream/consistency domain per instance. No global atomicity claim.
 export class InventoryModel{
-  #source; #revision; #seq; #rows=new Map(); #tombstones=new Map(); #seen=new Map();
+  #source; #revision; #seq; #rows=new Map(); #tombstones=new Map(); #seen=new Map(); #eventIds=new Map();
   #state='EMPTY'; #coverage='PARTIAL'; #reason=null; #pending=null;
   constructor(source){this.#source=copySource(source);}
   #resync(reason){this.#state='RESYNC_REQUIRED';this.#reason=reason;this.#pending=null;return false;}
@@ -76,7 +76,7 @@ export class InventoryModel{
         p.cursors.add(page.nextCursor);p.cursor=page.nextCursor;return true;
       }
       this.#rows=p.rows;this.#revision=p.revision;this.#seq=p.sequence;this.#coverage=p.coverage;
-      this.#tombstones.clear();this.#seen.clear();this.#pending=null;this.#state='CURRENT';this.#reason=null;
+      this.#tombstones.clear();this.#seen.clear();this.#eventIds.clear();this.#pending=null;this.#state='CURRENT';this.#reason=null;
       return true;
     }catch(e){return this.#resync(e.message);}
   }
@@ -86,7 +86,7 @@ export class InventoryModel{
     const next=copySource(source);
     if(sameSource(next,this.#source))return;
     this.#source=next;this.#revision=undefined;this.#seq=undefined;
-    this.#rows.clear();this.#tombstones.clear();this.#seen.clear();this.#pending=null;
+    this.#rows.clear();this.#tombstones.clear();this.#seen.clear();this.#eventIds.clear();this.#pending=null;
     this.#state='EMPTY';this.#coverage='PARTIAL';this.#reason='SOURCE_CHANGED';
   }
   event(e){
@@ -103,9 +103,10 @@ export class InventoryModel{
       // Exact normalized replay comparison; no unbounded event journal.
       const stamp=JSON.stringify([e.sequence,e.eventId,e.baseRevision,e.revision,e.type,normalized]);
       if(this.#seen.has(e.sequence)){
-        if(this.#seen.get(e.sequence)!==stamp)throw Error('CONFLICTING_REPLAY');
+        if(this.#seen.get(e.sequence).stamp!==stamp)throw Error('CONFLICTING_REPLAY');
         return true;
       }
+      if(this.#eventIds.has(e.eventId))throw Error('REUSED_EVENT_ID');
       if(BigInt(e.sequence)!==BigInt(this.#seq)+1n||e.baseRevision!==this.#revision)
         throw Error('STREAM_GAP');
       if(e.type==='HEARTBEAT'){
@@ -122,8 +123,8 @@ export class InventoryModel{
         if(e.type==='CHANGE'&&(!old||old.domain!==normalized.domain||old.revision===normalized.revision))throw Error('INVALID_CHANGE');
         this.#rows.set(k,normalized);
       }
-      this.#seq=e.sequence;this.#revision=e.revision;this.#seen.set(e.sequence,stamp);
-      if(this.#seen.size>MAX_EVENTS)this.#seen.delete(this.#seen.keys().next().value);
+      this.#seq=e.sequence;this.#revision=e.revision;this.#seen.set(e.sequence,{stamp,id:e.eventId});this.#eventIds.set(e.eventId,e.sequence);
+      if(this.#seen.size>MAX_EVENTS){const oldest=this.#seen.keys().next().value;this.#eventIds.delete(this.#seen.get(oldest).id);this.#seen.delete(oldest);}
       return true;
     }catch(err){return this.#resync(err.message);}
   }

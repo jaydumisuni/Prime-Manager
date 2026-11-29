@@ -26,6 +26,9 @@ def main():
         ("p1-fixture", "Verify non-authorizing P1 projection", ("app/renderer/p1-preview.mjs","tests/p1-preview.test.mjs"), ("node","--test","tests/p1-preview.test.mjs")),
         ("accessories", "Verify device-class fixture projection", ("app/renderer/p1-accessories.mjs","tests/p1-accessories.test.mjs"), ("node","--test","tests/p1-accessories.test.mjs")),
         ("ui-authority", "Verify functional UI bindings and historical exclusions", ("Resources/ui-pack/Prime-Manager-UI-v2.html","docs/PM0_UI_AUTHORITY_MATRIX.json","scripts/check_pm0_ui_authority.mjs"), ("node","scripts/check_pm0_ui_authority.mjs")),
+        ("inventory-model", "Prove Manager snapshot and lifecycle replay", ("app/model/inventory.mjs","tests/inventory.test.mjs"), ("node","--test","tests/inventory.test.mjs")),
+        ("telemetry-model", "Prove exact resource measurements and graph continuity", ("app/model/telemetry.mjs","tests/telemetry.test.mjs"), ("node","--test","tests/telemetry.test.mjs")),
+        ("operation-model", "Prove Manager operation result reconciliation", ("app/model/operations.mjs","tests/operations.test.mjs"), ("node","--test","tests/operations.test.mjs")),
         ("exit-ledger", "Verify functional PM0 gate coverage without acceptance inference", ("ROADMAP.md","docs/PM0_EXIT_LEDGER.json","scripts/check_pm0_ledger.py"), ("python3","scripts/check_pm0_ledger.py")),
     ]
     ledger=json.loads((ROOT/"docs/PM0_EXIT_LEDGER.json").read_text())

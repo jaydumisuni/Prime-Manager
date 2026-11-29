@@ -1,0 +1,11 @@
+# PM0 Manager-local functional models
+
+Authority: functional ROADMAP.md §§11–26, 31, 36–44, 53–56. These modules define the client's normalized presentation model, not a Prime OS wire protocol, machine authority, or live source adapter. They are exercised by deterministic fixtures. The approved HTML remains unchanged.
+
+| Model | Implemented behavior | Remaining integration |
+|---|---|---|
+| InventoryModel | Host/lineage/generation/boot/Core/Provider/incarnation/stream-domain binding; distinct workload/process/service/activation identity, execution path, ownership and relationships; atomic page assembly, bounded cursor traversal, exact decimal event sequence, replay window, tombstones, gap detection, stale/unknown state, source rebind | Actual capability-specific adapters, complete service/workload detail and timestamps, cross-source relationship resolution, UI integration |
+| MetricHistory | Exact decimal counters, explicit units and denominator, source and accounting domain, observed/derived/estimated/shared/unavailable distinction, percentage calculation, counter resets, bounded series and explicit breaks | Actual source units/clock and metric-family adapters, accounting partition metadata, effective resource/constraint projection and graph rendering |
+| OperationHistory | Local operation identity and source/target/revision/request correlation, bounded result tracking, duplicate request detection, conflicting result reconciliation, expected disconnect distinct from success | Actual supplied capability descriptors, preflight and submission adapter, source-owned concurrency/cancellation/result querying; no dispatch path currently exists |
+
+The inventory model publishes only a completed snapshot. An event arriving during paging requires resync instead of dropping the event and publishing incomplete state. Model rows are detached from presentation callers. A PID is a display alias, not a target identity. The client does not sum distinct metric domains or invent an absent reading. Unknown operation results require source reconciliation, not a new request. Bounds are local fixture/presentation defaults, not negotiated platform limits. No live data or action support is inferred from these tests.
