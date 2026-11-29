@@ -5,7 +5,7 @@
 **Authority:** THETECHGUY DIGITAL SOLUTIONS / Prime OS architecture
 **Scope authority:** current canonical roadmap
 **Status:** **MANAGER FUNCTIONAL ROADMAP**
-**Review state:** functional scope corrected; PM0 remains open
+**Review state:** PM0 functional baseline frozen; PM1 is the current implementation phase
 
 ---
 
@@ -1603,6 +1603,6 @@ Review against the functional roadmap: source ownership, workload/process/servic
 # Current disposition
 
 **Roadmap scope:** FUNCTIONAL MANAGER ONLY.
-**PM0 implementation:** OPEN.
-**Next engineering frontier:** Manager-local functional contracts, implementation and conformance against available platform interfaces.
+**PM0 implementation:** CLOSED — functional baseline and receipt in docs/PM0_FREEZE.json.
+**Next engineering frontier:** PM1 Operator First Light — actual application, available live source integration and operator mechanics. Missing source interfaces remain explicitly unavailable; do not implement unrelated Prime OS subsystems.
 **Documentation rule:** update this roadmap when authority changes; do not create competing roadmap copies elsewhere.
