@@ -30,6 +30,13 @@ for(const row of matrix.features){
  assert.notEqual(row.family,'security');
  assert.equal(row.evidence,row.mode==='local'?'PRESENTATION_ONLY':'UPSTREAM_CONTRACT_PENDING');
  for(const k of ['disclosure_key','descriptor_binding','candidate_wire_field','authorization_boundaries'])assert.equal(row[k],undefined);
+ const binding=row.source_binding;
+ assert.ok(binding);
+ if(binding.status==='P1_PROJECTION_ONLY'){
+   assert.equal(row.mode,'read');assert.equal(binding.interface,'prime.capability.v1');
+   assert.equal(binding.version,'1.0');assert.ok(['/v1/host','/v1/hardware','/v1/storage','/v1/capabilities'].includes(binding.route));
+   assert.ok(binding.source_field&&binding.model_field);
+ }else assert.equal(binding.status,row.mode==='local'?'LOCAL_PRESENTATION':'UPSTREAM_PENDING');
  assert.equal(row.live,false);
 }
 const excluded=new Set(matrix.historical_reference_exclusions.map(r=>key(r.surface,r.kind,r.label)));

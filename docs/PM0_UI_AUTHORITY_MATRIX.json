@@ -204,8 +204,8 @@
       "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
     },
     "export": {
-      "owner": "Prime disclosure/export artifact authority",
-      "capability": "prime.disclosure.export",
+      "owner": "Prime report/artifact source and Manager report presentation",
+      "capability": "UPSTREAM_PENDING",
       "version": "UPSTREAM_PENDING",
       "schema": "UPSTREAM_PENDING",
       "qualification": "Available source interface required",
@@ -213,7 +213,7 @@
       "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
     },
     "locator": {
-      "owner": "Prime resource locator/disclosure authority",
+      "owner": "Prime resource locator source",
       "capability": "prime.resource.locator",
       "version": "UPSTREAM_PENDING",
       "schema": "UPSTREAM_PENDING",
@@ -222,7 +222,7 @@
       "binding_status": "UNAVAILABLE_PENDING_UPSTREAM"
     },
     "local": {
-      "owner": "Manager presentation only, using authorized Prime facts",
+      "owner": "Manager presentation of supplied Prime facts",
       "capability": "manager.presentation",
       "version": "UI baseline",
       "schema": "Presentation only",
@@ -241,7 +241,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -252,7 +255,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -263,7 +269,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -274,7 +283,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -285,7 +297,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -296,7 +311,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -307,7 +325,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -318,7 +339,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -329,7 +353,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -340,7 +367,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -351,7 +381,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -362,7 +395,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -373,7 +409,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -384,7 +423,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -395,7 +437,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -406,7 +451,10 @@
       "mode": "effect",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -417,7 +465,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -428,7 +479,10 @@
       "mode": "effect",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -439,7 +493,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Overview",
@@ -450,7 +507,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -461,7 +521,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -472,7 +535,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -483,7 +549,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -494,7 +563,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -505,7 +577,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -516,7 +591,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -527,7 +605,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -538,7 +619,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -549,7 +633,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -560,7 +647,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -571,7 +661,10 @@
       "mode": "effect",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -582,7 +675,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -593,7 +689,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -604,7 +703,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -615,7 +717,10 @@
       "mode": "effect",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -626,7 +731,10 @@
       "mode": "effect",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Workloads",
@@ -637,7 +745,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -648,7 +759,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -659,7 +773,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -670,7 +787,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -681,7 +801,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -692,7 +815,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -703,7 +829,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -714,7 +843,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -725,7 +857,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -736,7 +871,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -747,7 +885,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -758,7 +899,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -769,7 +913,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -780,7 +927,15 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "P1_PROJECTION_ONLY",
+        "route": "/v1/hardware",
+        "interface": "prime.capability.v1",
+        "version": "1.0",
+        "source_field": "graph.inventory.cpu.logical_cpus",
+        "model_field": "hardware.data.logicalCpus"
+      }
     },
     {
       "surface": "Processes",
@@ -791,7 +946,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -802,7 +960,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -813,7 +974,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -824,7 +988,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -835,7 +1002,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -846,7 +1016,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Processes",
@@ -857,7 +1030,10 @@
       "mode": "request",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -868,7 +1044,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -879,7 +1058,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -890,7 +1072,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -901,7 +1086,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -912,7 +1100,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -923,7 +1114,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -934,7 +1128,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -945,7 +1142,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -956,7 +1156,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -967,7 +1170,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -978,7 +1184,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -989,7 +1198,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -1000,7 +1212,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -1011,7 +1226,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -1022,7 +1240,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -1033,7 +1254,10 @@
       "mode": "effect",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Services",
@@ -1044,7 +1268,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Compute",
@@ -1055,7 +1282,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Compute",
@@ -1066,7 +1296,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Compute",
@@ -1077,7 +1310,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Compute",
@@ -1088,7 +1324,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Compute",
@@ -1099,7 +1338,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Compute",
@@ -1110,7 +1352,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Compute",
@@ -1121,7 +1366,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Compute",
@@ -1132,7 +1380,15 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "P1_PROJECTION_ONLY",
+        "route": "/v1/hardware",
+        "interface": "prime.capability.v1",
+        "version": "1.0",
+        "source_field": "graph.inventory.cpu.model",
+        "model_field": "hardware.data.processor"
+      }
     },
     {
       "surface": "Compute",
@@ -1143,7 +1399,15 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "P1_PROJECTION_ONLY",
+        "route": "/v1/hardware",
+        "interface": "prime.capability.v1",
+        "version": "1.0",
+        "source_field": "graph.inventory.cpu.logical_cpus",
+        "model_field": "hardware.data.logicalCpus"
+      }
     },
     {
       "surface": "Compute",
@@ -1154,7 +1418,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Compute",
@@ -1165,7 +1432,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Compute",
@@ -1176,7 +1446,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Compute",
@@ -1187,7 +1460,10 @@
       "mode": "effect",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Compute",
@@ -1198,7 +1474,10 @@
       "mode": "local",
       "phase": "PM1",
       "evidence": "PRESENTATION_ONLY",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "LOCAL_PRESENTATION"
+      }
     },
     {
       "surface": "Hardware",
@@ -1209,7 +1488,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Hardware",
@@ -1220,7 +1502,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Hardware",
@@ -1231,7 +1516,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Hardware",
@@ -1242,7 +1530,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Hardware",
@@ -1253,7 +1544,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Hardware",
@@ -1264,7 +1558,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Hardware",
@@ -1275,7 +1572,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Hardware",
@@ -1286,7 +1586,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Hardware",
@@ -1297,7 +1600,15 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "P1_PROJECTION_ONLY",
+        "route": "/v1/host",
+        "interface": "prime.capability.v1",
+        "version": "1.0",
+        "source_field": "host.host_arch",
+        "model_field": "host.architecture"
+      }
     },
     {
       "surface": "Hardware",
@@ -1308,7 +1619,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Hardware",
@@ -1319,7 +1633,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Hardware",
@@ -1330,7 +1647,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Hardware",
@@ -1341,7 +1661,10 @@
       "mode": "request",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1352,7 +1675,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1363,7 +1689,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1374,7 +1703,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1385,7 +1717,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1396,7 +1731,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1407,7 +1745,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1418,7 +1759,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1429,7 +1773,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1440,7 +1787,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1451,7 +1801,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1462,7 +1815,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1473,7 +1829,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1484,7 +1843,10 @@
       "mode": "effect",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1495,7 +1857,10 @@
       "mode": "effect",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1506,7 +1871,10 @@
       "mode": "effect",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1517,7 +1885,10 @@
       "mode": "request",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Accessories",
@@ -1528,7 +1899,10 @@
       "mode": "request",
       "phase": "PM4",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Storage",
@@ -1539,7 +1913,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Storage",
@@ -1550,7 +1927,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Storage",
@@ -1561,7 +1941,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Storage",
@@ -1572,7 +1955,15 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "P1_PROJECTION_ONLY",
+        "route": "/v1/storage",
+        "interface": "prime.capability.v1",
+        "version": "1.0",
+        "source_field": "inventory.mounts[].mount_point",
+        "model_field": "storage.data.mounts[].path"
+      }
     },
     {
       "surface": "Storage",
@@ -1583,7 +1974,15 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "P1_PROJECTION_ONLY",
+        "route": "/v1/storage",
+        "interface": "prime.capability.v1",
+        "version": "1.0",
+        "source_field": "inventory.mounts[].filesystem_type",
+        "model_field": "storage.data.mounts[].filesystem"
+      }
     },
     {
       "surface": "Storage",
@@ -1594,7 +1993,15 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "P1_PROJECTION_ONLY",
+        "route": "/v1/storage",
+        "interface": "prime.capability.v1",
+        "version": "1.0",
+        "source_field": "inventory.pressure.state",
+        "model_field": "storage.data.pressure"
+      }
     },
     {
       "surface": "Storage",
@@ -1605,7 +2012,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Storage",
@@ -1616,7 +2026,15 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "P1_PROJECTION_ONLY",
+        "route": "/v1/storage",
+        "interface": "prime.capability.v1",
+        "version": "1.0",
+        "source_field": "inventory.local_physical_totals.total_bytes",
+        "model_field": "storage.data.localPhysicalTotals.total_bytes"
+      }
     },
     {
       "surface": "Storage",
@@ -1627,7 +2045,15 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "P1_PROJECTION_ONLY",
+        "route": "/v1/storage",
+        "interface": "prime.capability.v1",
+        "version": "1.0",
+        "source_field": "inventory.local_physical_totals.used_bytes",
+        "model_field": "storage.data.localPhysicalTotals.used_bytes"
+      }
     },
     {
       "surface": "Storage",
@@ -1638,7 +2064,15 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "P1_PROJECTION_ONLY",
+        "route": "/v1/storage",
+        "interface": "prime.capability.v1",
+        "version": "1.0",
+        "source_field": "inventory.local_physical_totals.available_bytes",
+        "model_field": "storage.data.localPhysicalTotals.available_bytes"
+      }
     },
     {
       "surface": "Storage",
@@ -1649,7 +2083,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Storage",
@@ -1660,7 +2097,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Storage",
@@ -1671,7 +2111,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Storage",
@@ -1682,7 +2125,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Network",
@@ -1693,7 +2139,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Network",
@@ -1704,7 +2153,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Network",
@@ -1715,7 +2167,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Network",
@@ -1726,7 +2181,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Network",
@@ -1737,7 +2195,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Network",
@@ -1748,7 +2209,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Network",
@@ -1759,7 +2223,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Network",
@@ -1770,7 +2237,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Network",
@@ -1781,7 +2251,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Network",
@@ -1792,7 +2265,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Network",
@@ -1803,7 +2279,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Network",
@@ -1814,7 +2293,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Network",
@@ -1825,7 +2307,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Network",
@@ -1836,7 +2321,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Automation",
@@ -1847,7 +2335,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Automation",
@@ -1858,7 +2349,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Automation",
@@ -1869,7 +2363,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Automation",
@@ -1880,7 +2377,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Automation",
@@ -1891,7 +2391,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Automation",
@@ -1902,7 +2405,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Automation",
@@ -1913,7 +2419,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Automation",
@@ -1924,7 +2433,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Automation",
@@ -1935,7 +2447,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Automation",
@@ -1946,7 +2461,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Automation",
@@ -1957,7 +2475,10 @@
       "mode": "effect",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Automation",
@@ -1968,7 +2489,10 @@
       "mode": "effect",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Automation",
@@ -1979,7 +2503,10 @@
       "mode": "effect",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Automation",
@@ -1990,7 +2517,10 @@
       "mode": "effect",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Automation",
@@ -2001,7 +2531,10 @@
       "mode": "read",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Power",
@@ -2012,7 +2545,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Power",
@@ -2023,7 +2559,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Power",
@@ -2034,7 +2573,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Power",
@@ -2045,7 +2587,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Power",
@@ -2056,7 +2601,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Power",
@@ -2067,7 +2615,15 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "P1_PROJECTION_ONLY",
+        "route": "/v1/capabilities",
+        "interface": "prime.capability.v1",
+        "version": "1.0",
+        "source_field": "prime.system.status.resources.power_supplies[]",
+        "model_field": "system.data.supplies"
+      }
     },
     {
       "surface": "Power",
@@ -2078,7 +2634,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Power",
@@ -2089,7 +2648,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Power",
@@ -2100,7 +2662,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Power",
@@ -2111,7 +2676,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Power",
@@ -2122,7 +2690,10 @@
       "mode": "effect",
       "phase": "PM2",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Power",
@@ -2133,7 +2704,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Power",
@@ -2144,7 +2718,10 @@
       "mode": "effect",
       "phase": "PM3",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Power",
@@ -2155,7 +2732,10 @@
       "mode": "effect",
       "phase": "PM3",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Power",
@@ -2166,7 +2746,10 @@
       "mode": "effect",
       "phase": "PM3",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Diagnostics",
@@ -2177,7 +2760,10 @@
       "mode": "read",
       "phase": "PM4",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Diagnostics",
@@ -2188,7 +2774,10 @@
       "mode": "read",
       "phase": "PM4",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Diagnostics",
@@ -2199,7 +2788,10 @@
       "mode": "read",
       "phase": "PM4",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Diagnostics",
@@ -2210,7 +2802,10 @@
       "mode": "read",
       "phase": "PM4",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Diagnostics",
@@ -2221,7 +2816,10 @@
       "mode": "read",
       "phase": "PM4",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Diagnostics",
@@ -2232,7 +2830,10 @@
       "mode": "read",
       "phase": "PM4",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Diagnostics",
@@ -2243,7 +2844,10 @@
       "mode": "read",
       "phase": "PM4",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Diagnostics",
@@ -2254,7 +2858,10 @@
       "mode": "read",
       "phase": "PM4",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Diagnostics",
@@ -2265,7 +2872,10 @@
       "mode": "read",
       "phase": "PM4",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Diagnostics",
@@ -2276,7 +2886,10 @@
       "mode": "read",
       "phase": "PM4",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Diagnostics",
@@ -2287,7 +2900,10 @@
       "mode": "request",
       "phase": "PM4",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Diagnostics",
@@ -2298,7 +2914,10 @@
       "mode": "local",
       "phase": "PM4",
       "evidence": "PRESENTATION_ONLY",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "LOCAL_PRESENTATION"
+      }
     },
     {
       "surface": "Diagnostics",
@@ -2309,7 +2928,10 @@
       "mode": "read",
       "phase": "PM4",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Diagnostics",
@@ -2320,7 +2942,10 @@
       "mode": "request",
       "phase": "PM4",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Logs & Audit",
@@ -2331,7 +2956,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Logs & Audit",
@@ -2342,7 +2970,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Logs & Audit",
@@ -2353,7 +2984,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Logs & Audit",
@@ -2364,7 +2998,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Logs & Audit",
@@ -2375,7 +3012,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Logs & Audit",
@@ -2386,7 +3026,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Logs & Audit",
@@ -2397,7 +3040,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Logs & Audit",
@@ -2408,7 +3054,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Logs & Audit",
@@ -2419,7 +3068,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Logs & Audit",
@@ -2430,7 +3082,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Logs & Audit",
@@ -2441,7 +3096,10 @@
       "mode": "read",
       "phase": "PM1",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     },
     {
       "surface": "Logs & Audit",
@@ -2452,7 +3110,10 @@
       "mode": "request",
       "phase": "PM4",
       "evidence": "UPSTREAM_CONTRACT_PENDING",
-      "live": false
+      "live": false,
+      "source_binding": {
+        "status": "UPSTREAM_PENDING"
+      }
     }
   ],
   "additional_surfaces": [
@@ -2769,5 +3430,6 @@
       "kind": "inspector",
       "label": "Disclosure"
     }
-  ]
+  ],
+  "binding_note": "P1_PROJECTION_ONLY means an existing source shape has a tested pure Manager adapter; no live transport is asserted. Other fields remain explicitly pending source support."
 }

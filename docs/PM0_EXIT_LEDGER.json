@@ -9,15 +9,15 @@
       "gate": 1,
       "requirement": "all machine fields/actions have explicit source owners",
       "state": "CANDIDATE",
-      "candidate_evidence": "Functional UI fields/actions mapped to source owners; historical Security page excluded",
-      "remaining": "Finish functional field/operation mapping"
+      "candidate_evidence": "All 202 functional fields/controls have source ownership; exact P1 read bindings where source evidence exists, otherwise explicit pending status",
+      "remaining": "Review source bindings and complete presentation wiring; missing source functions are not fabricated"
     },
     {
       "gate": 2,
       "requirement": "Manager-facing typed capability interfaces are defined against available Prime interfaces",
-      "state": "OPEN",
-      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
-      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+      "state": "CANDIDATE",
+      "candidate_evidence": "Pure P1 read adapter with exact recovered v1.0 shapes and normalized Manager models",
+      "remaining": "Source availability and future live adapter mapping remain explicit; complete client contract review"
     },
     {
       "gate": 5,
@@ -71,16 +71,16 @@
     {
       "gate": 12,
       "requirement": "resource enforcement/constraint semantics are frozen",
-      "state": "OPEN",
-      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
-      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+      "state": "CANDIDATE",
+      "candidate_evidence": "Constraint and suspension projections distinguish declared/effective/source/strength and scalable affinity",
+      "remaining": "Review source family mappings, complete missing source adapters when supplied"
     },
     {
       "gate": 13,
       "requirement": "workload quiescence and transition blocker reporting are defined",
-      "state": "OPEN",
-      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
-      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+      "state": "CANDIDATE",
+      "candidate_evidence": "Transition assessment and blocker projection with incomplete coverage not SAFE",
+      "remaining": "Review source adapter boundary; no actual transition execution"
     },
     {
       "gate": 14,
@@ -99,9 +99,9 @@
     {
       "gate": 19,
       "requirement": "version/schema evolution is frozen",
-      "state": "OPEN",
-      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
-      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+      "state": "CANDIDATE",
+      "candidate_evidence": "Exact P1 interface version selection and fixed schema versions; malformed and unrepresentable values unavailable",
+      "remaining": "Complete functional compatibility review; no new upstream wire format"
     },
     {
       "gate": 21,
@@ -127,16 +127,16 @@
     {
       "gate": 24,
       "requirement": "relevant capability interfaces remain reusable by Terminal/Shell",
-      "state": "OPEN",
-      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
-      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+      "state": "CANDIDATE",
+      "candidate_evidence": "Reusable transport-independent P1 read projection exported independently of UI",
+      "remaining": "Review reusable module boundary; Terminal/Shell integration belongs to their projects"
     },
     {
       "gate": 25,
       "requirement": "Manager delivery boundary is resolved without owning Prime OS release implementation",
-      "state": "OPEN",
-      "candidate_evidence": "Functional Manager requirement retained; no withdrawn Core proposal evidence",
-      "remaining": "Complete Manager-facing functional definition and conformance; consume available upstream interfaces"
+      "state": "CANDIDATE",
+      "candidate_evidence": "Documented delivery boundary; actual Builder plan recovered, no application target or installer attempted",
+      "remaining": "Review and freeze delivery definition; actual Builder package belongs to later phase"
     },
     {
       "gate": 26,

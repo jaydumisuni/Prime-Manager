@@ -9,3 +9,13 @@ Authority: functional ROADMAP.md §§11–26, 31, 36–44, 53–56. These module
 | OperationHistory | Local operation identity and source/target/revision/request correlation, bounded result tracking, duplicate request detection, conflicting result reconciliation, expected disconnect distinct from success | Actual supplied capability descriptors, preflight and submission adapter, source-owned concurrency/cancellation/result querying; no dispatch path currently exists |
 
 The inventory model publishes only a completed snapshot. An event arriving during paging requires resync instead of dropping the event and publishing incomplete state. Model rows are detached from presentation callers. A PID is a display alias, not a target identity. The client does not sum distinct metric domains or invent an absent reading. Unknown operation results require source reconciliation, not a new request. Bounds are local fixture/presentation defaults, not negotiated platform limits. No live data or action support is inferred from these tests.
+
+## P1 read compatibility, constraints and delivery
+
+The pure P1 read adapter is based on Prime OS main c209d2178c83203626f0f9eda89682d796bd321d: existing versions/host/capabilities/hardware/storage/health endpoints and prime.system.status 1.0.0 within the capabilities response. Exact interface 1.0 only. The adapter rejects inconsistent Host/generation and hardware revisions. Unsafely representable P1 JSON numbers are unavailable rather than rounded. The storage summary uses source-reported local physical totals, not the sum of mount aliases. Link carrier is not internet reachability. The response timestamp is a source observation, not evidence of current freshness. This module is transport-independent and can be reused by Terminal/Shell without copying Manager UI logic.
+
+Resource projection keeps declared values, contributing constraints, effective readback and enforcement strength separate. CPU affinity is topology-scoped ranges; the model does not calculate or apply effective policy. Suspension requests and actual state remain separate. Transition blockers and coverage reflect source-reported assessments; incomplete information cannot show SAFE.
+
+Completed operation display records may age out at the local capacity limit. Pending and uncertain records are retained. Idempotency beyond the bounded presentation cache belongs to the supplied source operation interface; evicted result history is not an invitation to repeat an effect. A future submission adapter must allocate a fresh source-compatible ID for a new operation or query the source for a previous ID.
+
+The delivery boundary is documented in PM0_MANAGER_DELIVERY.md. No package is attempted while Builder sees only proof scripts.

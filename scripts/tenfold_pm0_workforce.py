@@ -29,6 +29,8 @@ def main():
         ("inventory-model", "Prove Manager snapshot and lifecycle replay", ("app/model/inventory.mjs","tests/inventory.test.mjs"), ("node","--test","tests/inventory.test.mjs")),
         ("telemetry-model", "Prove exact resource measurements and graph continuity", ("app/model/telemetry.mjs","tests/telemetry.test.mjs"), ("node","--test","tests/telemetry.test.mjs")),
         ("operation-model", "Prove Manager operation result reconciliation", ("app/model/operations.mjs","tests/operations.test.mjs"), ("node","--test","tests/operations.test.mjs")),
+        ("resource-model", "Prove source constraint, suspension and blocker projections", ("app/model/resources.mjs","tests/resources.test.mjs"), ("node","--test","tests/resources.test.mjs")),
+        ("p1-read-adapter", "Prove recovered P1 read compatibility and unavailable behavior", ("app/adapters/p1-read.mjs","app/renderer/p1-preview.mjs","app/renderer/p1-accessories.mjs","tests/p1-read.test.mjs"), ("node","--test","tests/p1-read.test.mjs")),
         ("exit-ledger", "Verify functional PM0 gate coverage without acceptance inference", ("ROADMAP.md","docs/PM0_EXIT_LEDGER.json","scripts/check_pm0_ledger.py"), ("python3","scripts/check_pm0_ledger.py")),
     ]
     ledger=json.loads((ROOT/"docs/PM0_EXIT_LEDGER.json").read_text())
