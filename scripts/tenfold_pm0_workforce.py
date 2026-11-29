@@ -34,6 +34,9 @@ def main():
         ("detail-operation", "Prove revision-bound selection and operation preparation", ("app/model/detail.mjs","app/model/inventory.mjs","app/model/operations.mjs","tests/detail-operation.test.mjs"), ("node","--test","tests/detail-operation.test.mjs")),
         ("p1-client", "Prove bounded reusable read client and independent panel failures", ("app/adapters/p1-client.mjs","app/adapters/p1-read.mjs","app/renderer/p1-preview.mjs","app/renderer/p1-accessories.mjs","tests/p1-client.test.mjs"), ("node","--test","tests/p1-client.test.mjs")),
         ("functional-view", "Prove thirteen functional pages use normalized fixture data", ("app/renderer/functional-view.mjs","app/model/inventory.mjs","docs/PM0_UI_AUTHORITY_MATRIX.json","tests/functional-view.test.mjs"), ("node","--test","tests/functional-view.test.mjs")),
+        ("desktop-read", "Prove Manager native Unix read transport and desktop projection", ("app/adapters/p1-unix.mjs","app/desktop/view.mjs","app/desktop/managed-view.mjs","tests/desktop-read.test.mjs"), ("node","--test","tests/desktop-read.test.mjs")),
+        ("p1-deep-detail", "Prove existing P1 hardware and storage detail", ("app/adapters/p1-details.mjs","app/desktop/view.mjs","tests/p1-details.test.mjs"), ("node","--test","tests/p1-details.test.mjs")),
+        ("managed-view", "Prove normalized inventory and structured inspection presentation", ("app/model/deep-inspection.mjs","app/desktop/managed-view.mjs","app/desktop/view.mjs","tests/managed-view.test.mjs"), ("node","--test","tests/managed-view.test.mjs")),
         ("exit-ledger", "Verify recorded functional PM0 freeze and gate coverage", ("ROADMAP.md","docs/PM0_EXIT_LEDGER.json","docs/PM0_FREEZE.json","scripts/check_pm0_ledger.py"), ("python3","scripts/check_pm0_ledger.py")),
     ]
     ledger=json.loads((ROOT/"docs/PM0_EXIT_LEDGER.json").read_text())
@@ -71,7 +74,7 @@ def main():
             raise RuntimeError(str(e))
     if source!=git("rev-parse","HEAD") or git("status","--porcelain","--untracked-files=all"):
         raise RuntimeError("source moved")
-    print(json.dumps({"scope":"PM0 functional regression and recorded historical freeze; no new milestone acceptance","source":source,
+    print(json.dumps({"scope":"PM0 functional regression and PM1/PM2 client conformance; no new milestone acceptance","source":source,
         "campaign":campaign.digest,"derivation":asdict(proof),"evidence":[asdict(e) for e in result.evidence]},sort_keys=True))
 
 if __name__=="__main__":
