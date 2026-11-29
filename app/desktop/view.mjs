@@ -7,7 +7,6 @@ const row=(id,values,detail={},group=null)=>({id,cells:values.map(cell),detail,g
 const from=(x)=>x?.state==='OBSERVED'?x.data:null;
 const capacity=(v)=>v===null||v===undefined?null:typeof v==='string'&&/^\d+$/.test(v)?v+' B':null;
 const label=(v)=>v===true?'Yes':v===false?'No':v??null;
-const unique=(rows)=>[...new Map(rows.map(r=>[r.id,r])).values()];
 export const DEEP=Object.freeze({
  Processes:['Threads','Open files / deleted-open files','Memory maps','Working directory','Sockets / listeners','Detailed I/O','Page faults / context switches','Swap / limits','OOM / crash history','GPU engines / VRAM','Network attribution'],
  Workloads:['CPU quota / weight / affinity','Memory / swap','Task count / runtime','I/O weight / bandwidth','Storage quota','GPU controls','Network controls'],
@@ -33,7 +32,10 @@ export function desktopProjection(matrix,p1,transport){
    deep:(DEEP[page]??[]).map(title=>({title,state:'UNAVAILABLE',reason:'Source does not expose this detail through the current P1 interface'})),
    state:'UNAVAILABLE',note:'No source inventory supplied'};
  }
- function populate(page,rows,note){pages[page].rows=unique(rows);pages[page].state='PARTIAL';pages[page].note=note;}
+ function populate(page,rows,note){
+  if(new Set(rows.map(r=>r.id)).size!==rows.length){pages[page].note='Conflicting source row identities';return;}
+  pages[page].rows=rows;pages[page].state='PARTIAL';pages[page].note=note;
+ }
  if(h){
   const hw=[];
   for(const [id,title,v,detail] of [
@@ -62,7 +64,7 @@ export function desktopProjection(matrix,p1,transport){
   pages.Accessories.groups=p1.accessories.classes.map(g=>g.name);
  }
  if(sys){
-  populate('Network',sys.links.map((l,i)=>row('link:'+l.interface,[null,l.interface,null,l.state],{'Interface':l.interface,'Carrier':label(l.carrier),'Wireless':label(l.wireless),'Observed at':sys.observedAt})),
+  populate('Network',sys.links.map(l=>row('link:'+l.interface,[null,l.interface,null,l.state],{'Interface':l.interface,'Carrier':label(l.carrier),'Wireless':label(l.wireless),'Observed at':sys.observedAt})),
    'Link facts only; process/socket attribution and internet reachability unavailable');
   populate('Power',[
    ...sys.supplies.map(p=>row('supply:'+p.name,[p.name,p.percent===null?p.status:p.percent+'%',p.online===null?null:label(p.online)],{'Energy source':p.type,'Battery':p.percent===null?null:p.percent+'%','Observed at':sys.observedAt})),
