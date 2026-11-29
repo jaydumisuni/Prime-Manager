@@ -5,19 +5,54 @@ const MAX_RESPONSE=4*1024*1024;
 const MAX_NODES=65536,MAX_DEPTH=32;
 export function decodeP1Response(bytes){
  if(!(bytes instanceof Uint8Array)||bytes.length>MAX_RESPONSE)throw Error('RESPONSE_LIMIT');
- const value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
- let count=0,stack=[[value,0]];
- while(stack.length){
-  const [v,depth]=stack.pop();
-  if(++count>MAX_NODES||depth>MAX_DEPTH)throw Error('RESPONSE_SHAPE_LIMIT');
-  if(typeof v==='string'&&v.length>65536)throw Error('RESPONSE_STRING_LIMIT');
-  if(v!==null&&typeof v==='object'){
-   const values=Object.values(v);
-   if(values.length>8192||count+stack.length+values.length>MAX_NODES)throw Error('RESPONSE_SHAPE_LIMIT');
-   for(const x of values)stack.push([x,depth+1]);
+ const raw=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+ let pos=0,nodes=0;
+ const ws=()=>{while(pos<raw.length&&' \t\r\n'.includes(raw[pos]))pos++;};
+ const invalid=()=>{throw Error('INVALID_JSON');};
+ function string(){
+  if(raw[pos]!=='"')invalid();
+  const start=pos++;
+  while(pos<raw.length){
+   const ch=raw[pos++];
+   if(ch==='\\'){if(pos>=raw.length)invalid();pos++;continue;}
+   if(ch==='"'){
+    const value=JSON.parse(raw.slice(start,pos));
+    if(value.length>65536)throw Error('RESPONSE_STRING_LIMIT');
+    return value;
+   }
   }
+  invalid();
  }
- return value;
+ const primitive=/(?:true|false|null|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)/y;
+ function scan(depth){
+  ws();if(++nodes>MAX_NODES||depth>MAX_DEPTH)throw Error('RESPONSE_SHAPE_LIMIT');
+  if(raw[pos]==='{'){
+   pos++;ws();const keys=new Set();
+   if(raw[pos]==='}'){pos++;return;}
+   while(true){
+    ws();const key=string();
+    if(keys.has(key))throw Error('DUPLICATE_MEMBER');
+    keys.add(key);if(keys.size>8192)throw Error('RESPONSE_SHAPE_LIMIT');
+    ws();if(raw[pos++]!==':')invalid();scan(depth+1);ws();
+    if(raw[pos]==='}'){pos++;return;}
+    if(raw[pos++]!==',')invalid();
+   }
+  }
+  if(raw[pos]==='['){
+   pos++;ws();let count=0;
+   if(raw[pos]===']'){pos++;return;}
+   while(true){
+    if(++count>8192)throw Error('RESPONSE_SHAPE_LIMIT');
+    scan(depth+1);ws();
+    if(raw[pos]===']'){pos++;return;}
+    if(raw[pos++]!==',')invalid();
+   }
+  }
+  if(raw[pos]==='"'){string();return;}
+  primitive.lastIndex=pos;const m=primitive.exec(raw);if(!m)invalid();pos=primitive.lastIndex;
+ }
+ scan(0);ws();if(pos!==raw.length)invalid();
+ return JSON.parse(raw);
 }
 export class P1ReadClient{
  #read;#active=null;#view=null;#closed=false;#pending=null;#timeout;
@@ -36,21 +71,21 @@ export class P1ReadClient{
   const read=async name=>{
    if(!current())return null;
    try{
+    const local=new AbortController();
     let timer;
-    let onAbort;
+    const onClose=()=>local.abort();
+    controller.signal.addEventListener('abort',onClose,{once:true});
     const stopped=new Promise(resolve=>{
-     onAbort=()=>resolve(null);
-     controller.signal.addEventListener('abort',onAbort,{once:true});
-     timer=setTimeout(()=>{if(this.#active===controller&&!this.#closed)this.#view={state:'UNAVAILABLE',reason:'READ_TIMEOUT',data:null};controller.abort();},this.#timeout);
+     local.signal.addEventListener('abort',()=>resolve(null),{once:true});
+     timer=setTimeout(()=>local.abort(),this.#timeout);
     });
     let r;
     try{
-     r=await Promise.race([this.#read({method:'GET',path:P1_ROUTES[name],headers:name==='versions'?{}:{'Prime-Interface-Accept':P1_VERSION},signal:controller.signal}),stopped]);
+     r=await Promise.race([this.#read({method:'GET',path:P1_ROUTES[name],headers:name==='versions'?{}:{'Prime-Interface-Accept':P1_VERSION},signal:local.signal}),stopped]);
     }finally{
      clearTimeout(timer);
-     controller.signal.removeEventListener('abort',onAbort);
+     controller.signal.removeEventListener('abort',onClose);
     }
-
     if(!current()||r?.status!==200)return null;
     return decodeP1Response(r.body);
    }catch{return null;}

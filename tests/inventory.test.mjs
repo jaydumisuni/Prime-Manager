@@ -68,3 +68,9 @@ test('distinct updates cannot reuse an event identity inside the replay window',
  assert.equal(m.event(event('CHANGE',{sequence:'9007199254740995',baseRevision:'v2',revision:'v3',row:row('a','process',{revision:'r3'})})),false);
  assert.equal(m.view().reason,'REUSED_EVENT_ID');
 });
+
+test('same sequence cannot describe conflicting snapshot revision',()=>{
+ const m=new InventoryModel(source);assert.ok(m.begin(page([row('a')])));
+ assert.equal(m.begin(page([row('a')],{revision:'other'})),false);
+ assert.equal(m.view().reason,'INCONSISTENT_SNAPSHOT_REVISION');
+});

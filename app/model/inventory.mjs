@@ -1,6 +1,7 @@
 // Manager-local normalized inventory. Not a Prime wire schema.
 // A source adapter must translate actual supplied observations into this form.
 const MAX_ROWS = 4096, MAX_EVENTS = 512;
+const MAX_RETAINED_UNITS=8*1024*1024,MAX_REPLAY_UNITS=1024*1024;
 const KINDS = new Set(['workload','process','service','activation']);
 const COVERAGE = new Set(['COMPLETE','PARTIAL','FILTERED','TRUNCATED','DEGRADED']);
 const STATES = new Set(['ADMITTED','STARTING','RUNNING','SUSPENDED','STOPPING','COMPLETED','FAILED','INTERRUPTED','LOST_OR_UNKNOWN','UNKNOWN']);
@@ -45,6 +46,7 @@ const rowKey=r=>key(r.kind,r.id,r.domain);
 // One inventory stream/consistency domain per instance. No global atomicity claim.
 export class InventoryModel{
   #source; #revision; #seq; #rows=new Map(); #tombstones=new Map(); #seen=new Map(); #eventIds=new Map();
+  #retainedUnits=0;#replayUnits=0;
   #state='EMPTY'; #coverage='PARTIAL'; #reason=null; #pending=null;
   constructor(source){this.#source=copySource(source);}
   #resync(reason){this.#state='RESYNC_REQUIRED';this.#reason=reason;this.#pending=null;return false;}
@@ -57,8 +59,9 @@ export class InventoryModel{
          ||!counter(page.sequence)||!COVERAGE.has(page.coverage)||page.cursor!==null)
         throw Error('INVALID_SNAPSHOT');
       if(this.#seq!==undefined&&BigInt(page.sequence)<BigInt(this.#seq))throw Error('STALE_SNAPSHOT');
+      if(this.#seq===page.sequence&&this.#revision!==page.revision)throw Error('INCONSISTENT_SNAPSHOT_REVISION');
       this.#pending={snapshot:page.snapshot,revision:page.revision,sequence:page.sequence,coverage:page.coverage,
-        cursor:null,cursors:new Set(),rows:new Map()};
+        cursor:null,cursors:new Set(),rows:new Map(),units:0};
       return this.append(page);
     }catch(e){return this.#resync(e.message);}
   }
@@ -70,13 +73,13 @@ export class InventoryModel{
         throw Error('SNAPSHOT_MISMATCH');
       if(!Array.isArray(page.rows)||page.rows.length+p.rows.size>MAX_ROWS||
         !(page.nextCursor===null||text(page.nextCursor)))throw Error('INVALID_PAGE');
-      for(const r of page.rows){const v=row(r);const k=rowKey(v);if(p.rows.has(k))throw Error('DUPLICATE_ROW');p.rows.set(k,v);}
+      for(const r of page.rows){const v=row(r);const k=rowKey(v);if(p.rows.has(k))throw Error('DUPLICATE_ROW');p.units+=JSON.stringify(v).length;if(p.units>MAX_RETAINED_UNITS)throw Error('INVENTORY_SIZE_LIMIT');p.rows.set(k,v);}
       if(page.nextCursor!==null){
         if(p.cursors.has(page.nextCursor)||p.cursors.size>=128)throw Error('CURSOR_LOOP');
         p.cursors.add(page.nextCursor);p.cursor=page.nextCursor;return true;
       }
-      this.#rows=p.rows;this.#revision=p.revision;this.#seq=p.sequence;this.#coverage=p.coverage;
-      this.#tombstones.clear();this.#seen.clear();this.#eventIds.clear();this.#pending=null;this.#state='CURRENT';this.#reason=null;
+      this.#rows=p.rows;this.#retainedUnits=p.units;this.#revision=p.revision;this.#seq=p.sequence;this.#coverage=p.coverage;
+      this.#tombstones.clear();this.#seen.clear();this.#eventIds.clear();this.#replayUnits=0;this.#pending=null;this.#state='CURRENT';this.#reason=null;
       return true;
     }catch(e){return this.#resync(e.message);}
   }
@@ -86,7 +89,7 @@ export class InventoryModel{
     const next=copySource(source);
     if(sameSource(next,this.#source))return;
     this.#source=next;this.#revision=undefined;this.#seq=undefined;
-    this.#rows.clear();this.#tombstones.clear();this.#seen.clear();this.#eventIds.clear();this.#pending=null;
+    this.#rows.clear();this.#retainedUnits=0;this.#tombstones.clear();this.#seen.clear();this.#eventIds.clear();this.#replayUnits=0;this.#pending=null;
     this.#state='EMPTY';this.#coverage='PARTIAL';this.#reason='SOURCE_CHANGED';
   }
   event(e){
@@ -121,10 +124,12 @@ export class InventoryModel{
         const k=rowKey(normalized),old=this.#rows.get(k);
         if(e.type==='ADD'&&(old||this.#tombstones.has(k)||this.#rows.size>=MAX_ROWS))throw Error('INVALID_ADD');
         if(e.type==='CHANGE'&&(!old||old.domain!==normalized.domain||old.revision===normalized.revision))throw Error('INVALID_CHANGE');
-        this.#rows.set(k,normalized);
+        const units=this.#retainedUnits+JSON.stringify(normalized).length-(old?JSON.stringify(old).length:0);
+        if(units>MAX_RETAINED_UNITS)throw Error('INVENTORY_SIZE_LIMIT');
+        this.#retainedUnits=units;this.#rows.set(k,normalized);
       }
-      this.#seq=e.sequence;this.#revision=e.revision;this.#seen.set(e.sequence,{stamp,id:e.eventId});this.#eventIds.set(e.eventId,e.sequence);
-      if(this.#seen.size>MAX_EVENTS){const oldest=this.#seen.keys().next().value;this.#eventIds.delete(this.#seen.get(oldest).id);this.#seen.delete(oldest);}
+      this.#seq=e.sequence;this.#revision=e.revision;this.#seen.set(e.sequence,{stamp,id:e.eventId});this.#eventIds.set(e.eventId,e.sequence);this.#replayUnits+=stamp.length;
+      while(this.#seen.size>MAX_EVENTS||this.#replayUnits>MAX_REPLAY_UNITS){const oldest=this.#seen.keys().next().value;const saved=this.#seen.get(oldest);this.#replayUnits-=saved.stamp.length;this.#eventIds.delete(saved.id);this.#seen.delete(oldest);}
       return true;
     }catch(err){return this.#resync(err.message);}
   }

@@ -36,6 +36,21 @@ test('refresh coalesces concurrent calls and times out a nonresponding reader',a
  let calls=0;
  const c=new P1ReadClient(()=>{calls++;return new Promise(()=>{});},10);
  const a=c.refresh(),b=c.refresh();
- assert.equal(a,b);assert.equal(await a,null);assert.equal(calls,1);
- assert.equal(c.view().reason,'READ_TIMEOUT');c.close();
+ assert.equal(a,b);assert.equal((await a).state,'UNAVAILABLE');assert.equal(calls,1);
+ assert.equal(c.view().reason,'INCOMPATIBLE_INTERFACE');c.close();
+});
+
+test('duplicate JSON members including escaped equivalents are not silently overwritten',()=>{
+ for(const input of ['{"a":1,"a":2}','{"a":1,"\\u0061":2}','{"outer":{"x":1,"x":2}}','[1,]','{"a":1,}']){
+  assert.throws(()=>decodeP1Response(new TextEncoder().encode(input)),input);
+ }
+ assert.deepEqual(decodeP1Response(json({a:[1,true,null,"ok"]})),{a:[1,true,null,"ok"]});
+});
+test('one timed-out optional read does not suppress independent health response',async()=>{
+ const c=new P1ReadClient(async req=>{
+  if(req.path==='/v1/capabilities')return new Promise(()=>{});
+  return source[req.path]?{status:200,body:json(source[req.path])}:{status:503};
+ },10);
+ const v=await c.refresh();
+ assert.equal(v.capabilityState,'UNAVAILABLE');assert.equal(v.health.state,'OBSERVED');
 });
