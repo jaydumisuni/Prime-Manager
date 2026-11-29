@@ -16,7 +16,7 @@ export const DEEP=Object.freeze({
  Network:['Sockets / listeners','Connections / attribution','Network policy'],
  Hardware:['USB / PCIe link','Firmware','Battery cycles / fan state','Assignment / passthrough','Throttle / constraints']
 });
-export function desktopProjection(matrix,p1,transport){
+export function desktopProjection(matrix,p1,transport,details={}){
  const connected=p1?.state==='PROJECTED';
  const h=connected?from(p1.hardware):null,s=connected?from(p1.storage):null,sys=connected?from(p1.system):null,health=connected?from(p1.health):null;
  const pages={};
@@ -44,6 +44,8 @@ export function desktopProjection(matrix,p1,transport){
    ['system','System',h.system,{'Board':h.board,'Firmware':h.firmware}],
    ['board','Board',h.board,{'Firmware':h.firmware}]
   ])if(v!==null&&v!==undefined)hw.push(row(id,[title,v,null],{...detail,'Source revision':h.revision,'Observed at':h.observedAt}));
+  for(const v of details.hardware??[])hw.push(row(v.id,[v.title,v.identity,v.driver],v.detail));
+  if(Object.keys(details.firmware??{}).length)hw.push(row('firmware',['Firmware',details.firmware['Firmware version']??null,null],details.firmware));
   populate('Hardware',hw,'P1 hardware graph; partial projection');
   populate('Compute',[
    row('cpu',['CPU',h.logicalCpus===null?null:h.logicalCpus+' logical CPUs',null],{'Processor':h.processor,'Accounting domain':'Host','Observed at':h.observedAt}),
@@ -54,12 +56,12 @@ export function desktopProjection(matrix,p1,transport){
   populate('Storage',s.mounts.map(m=>row('mount:'+m.id,[m.path,m.filesystem,capacity(m.capacity?.used_bytes)],{
    'Mount':m.path,'File system':m.filesystem,'Scope':m.scope,'Filesystem identity':m.filesystemKey,
    'Capacity':capacity(m.capacity?.total_bytes),'Used':capacity(m.capacity?.used_bytes),'Free':capacity(m.capacity?.free_bytes),
-   'Available':capacity(m.capacity?.available_bytes),'Reserved':capacity(m.capacity?.reserved_bytes),'Observed at':s.observedAt
+   'Available':capacity(m.capacity?.available_bytes),'Reserved':capacity(m.capacity?.reserved_bytes),'Observed at':s.observedAt,...(details.mounts?.['mount:'+m.id]??{})
   })),'Mount aliases are not summed; totals are source reported');
  }
  if(connected&&p1.accessories?.state==='PREVIEW'){
   populate('Accessories',p1.accessories.classes.flatMap(g=>g.devices.map(d=>row(d.fixtureKey,[d.label,null,d.driver,null],
-   {'Classification':g.name,'Enumeration':'PARTIAL','Source':d.classificationEvidence,'Driver':d.driver},g.name))),
+   {'Classification':g.name,'Enumeration':'PARTIAL','Source':d.classificationEvidence,'Driver':d.driver,...(details.accessories?.[d.fixtureKey]??{})},g.name))),
    'Partial hardware enumeration; input-device logical class not inferred');
   pages.Accessories.groups=p1.accessories.classes.map(g=>g.name);
  }
@@ -71,6 +73,18 @@ export function desktopProjection(matrix,p1,transport){
    ...sys.thermal.map(t=>row('thermal:'+t.name,[t.name,t.milliCelsius===null?null:t.milliCelsius+' m°C',null],{'Sensor type':t.type,'Observed at':sys.observedAt}))
   ],'Source-reported power supplies and thermal sensors; no power mutation');
  }
+ if(h&&Object.keys(details.firmware??{}).some(k=>k!=='Observed at'&&k!=='Source revision')){
+  const deep=pages.Hardware.deep.find(x=>x.title==='Firmware');
+  Object.assign(deep,{state:'PARTIAL',reason:'Source-reported firmware facts',facts:details.firmware});
+ }
+ if(h&&details.usb?.some(x=>x.detail['Reported speed (Mb/s)']!==undefined)){
+  const deep=pages.Hardware.deep.find(x=>x.title==='USB / PCIe link');
+  Object.assign(deep,{state:'PARTIAL',reason:'USB speeds supplied; negotiated PCIe lane data unavailable',
+   facts:Object.fromEntries(details.usb.filter(x=>x.detail['Reported speed (Mb/s)']!==undefined).map(x=>[x.title,x.detail['Reported speed (Mb/s)']+' Mb/s']))});
+ }
+ if(s&&Object.keys(details.storageSummary??{}).length){
+  pages.Storage.deep.unshift({title:'Mount accounting / generation usage',state:'PARTIAL',reason:'Source-reported mount accounting; SMART/wear are separate',facts:details.storageSummary});
+ }
  const overview=[
   {label:'CPU',...cell(null),note:'Utilization unavailable'},
   {label:'Memory',...cell(capacity(h?.memoryBytes)),note:'Physical capacity, not usage'},
@@ -80,7 +94,7 @@ export function desktopProjection(matrix,p1,transport){
   {label:'Temperature',...cell(null),note:'See Power for individual sensors'}
  ];
  const source={state:connected?'CONNECTED':'UNAVAILABLE',reason:connected?null:p1?.reason??'NO_RESPONSE',
-  host:connected?p1.host:null,version:connected?p1.version:null,health:health?.reported??null,healthObservedAt:health?.observedAt??null,
+  host:connected?p1.host:null,version:connected?p1.version:null,health:health?.reported??null,healthObservedAt:health?.observedAt??null,limitations:details.sourceLimits??[],
   transport,capabilities:connected?p1.capabilities:[]};
  return {schema:'manager.desktop.view.v1',source,pages,overview,receivedAt:new Date().toISOString(),
   history:['CPU usage','Memory usage','Disk I/O','Network'].map(label=>({label,state:'UNAVAILABLE'}))};
