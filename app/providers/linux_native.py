@@ -363,6 +363,7 @@ def service_action(target,operation):
     verbs={"start-service":"start","stop-service":"stop","restart-service":"restart",
            "enable-service":"enable","disable-service":"disable","freeze-service":"freeze","thaw-service":"thaw"}
     result={"id":str(uuid.uuid4()),"target":target,"operation":operation,"observed":utc(),"result":"UNAVAILABLE"}
+    submitted=False
     try:
         if operation not in verbs:
             raise ValueError("Unsupported unit action")
@@ -377,6 +378,7 @@ def service_action(target,operation):
                 return {**result,"reason":"Cgroup freezer unavailable"}
             expected="1" if verb=="freeze" else "0"
             group_identity=(group.stat().st_dev,group.stat().st_ino)
+            submitted=True
             reply=subprocess.run(unit_prefix(scope)+[verb,"--",name],stdin=subprocess.DEVNULL,
                                  stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=12,check=False)
             after=unit_records(scope,[name]).get(name,{})
@@ -394,6 +396,7 @@ def service_action(target,operation):
         if verb=="stop" and before.get("ActiveState")=="inactive":
             return {**result,"result":"ALREADY_SATISFIED","reason":"Unit already inactive"}
         try:
+            submitted=True
             reply=subprocess.run(unit_prefix(scope)+[verb,"--",name],stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=12,check=False)
         except subprocess.TimeoutExpired:
@@ -414,7 +417,7 @@ def service_action(target,operation):
     except subprocess.TimeoutExpired:
         return {**result,"result":"UNKNOWN_FINAL_STATE","reason":"Systemd operation timed out"}
     except (ValueError,OSError) as exc:
-        return {**result,"reason":str(exc)}
+        return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "UNAVAILABLE","reason":str(exc)}
 
 def systemd_inventory():
     services, activation, coverage = [], [], {}
@@ -609,6 +612,7 @@ def process_action(target, operation):
     if operation not in signals or not hasattr(os,"pidfd_open") or not hasattr(signal,"pidfd_send_signal"):
         return {**result,"reason":"Unsupported native operation"}
     fd=None
+    submitted=False
     try:
         pid,start=parse_target(target)
         if pid==1:
@@ -618,6 +622,7 @@ def process_action(target, operation):
         if not current or current["start"]!=start:
             return {**result,"reason":"Selected process instance changed"}
         signal.pidfd_send_signal(fd,signals[operation])
+        submitted=True
         poll=select.poll()
         poll.register(fd,select.POLLIN)
         deadline=time.monotonic()+1.5
@@ -634,9 +639,9 @@ def process_action(target, operation):
                 return {**result,"result":"SUCCESS","reason":"Non-stopped state observed"}
         return {**result,"result":"UNKNOWN_FINAL_STATE","reason":"Signal submitted; requested postcondition not observed"}
     except PermissionError:
-        return {**result,"result":"DENIED","reason":"Host OS denied operation"}
+        return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "DENIED","reason":"Host OS denied operation or observation"}
     except (ValueError,ProcessLookupError,OSError) as exc:
-        return {**result,"reason":str(exc)}
+        return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "UNAVAILABLE","reason":str(exc)}
     finally:
         if fd is not None:
             os.close(fd)
