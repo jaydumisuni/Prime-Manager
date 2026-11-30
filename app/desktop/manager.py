@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Native Manager window using installed GTK/WebKit and the P1 read adapter."""
+"""Native Manager window with standalone Linux and explicit Prime backends."""
 import argparse
 import json
 import os
@@ -58,6 +58,7 @@ class ManagerWindow:
             if self.process is not None:
                 self.native_reply({"result": "UNAVAILABLE", "reason": "Reader busy; retry after refresh"})
                 return
+            packet = {}
             try:
                 packet = json.loads(request[7:]) if len(request) <= 2048 else {}
                 target, mode = packet.get("target"), packet.get("mode")
@@ -89,7 +90,7 @@ class ManagerWindow:
                     args.append(operation)
                 self.start_job(args, mode)
             except (ValueError, TypeError, AttributeError) as exc:
-                self.native_reply({"result": "UNAVAILABLE", "reason": str(exc)})
+                self.native_reply({"target": packet.get("target") if isinstance(packet, dict) else None, "result": "UNAVAILABLE", "reason": str(exc)})
             return
         if self.process is not None or request != "refresh":
             return
