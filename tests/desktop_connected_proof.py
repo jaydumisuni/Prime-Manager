@@ -72,12 +72,15 @@ script = """(() => {
  if(!q('#inventory').innerText.includes('fixture-eth0'))throw Error('link missing');
  q('[data-page="Storage"]').click();
  if(document.querySelectorAll('#inventory tbody tr').length!==80)throw Error('bounded rows');
- q('#next').click();
+ q('#inventory .row-select').focus();
+ q('#inventory .row-select').dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}));
+ if(document.activeElement!==q('#inventory .row-select'))throw Error('keyboard focus not retained');
+ if(q('#inventory table').getAttribute('aria-rowcount')!=='82')throw Error('accessible virtual row count');
  if(document.querySelectorAll('#inventory tbody tr').length!==1)throw Error('last row unreachable');
  q('#inventory .row-select').click();
  if(!q('#inspect').innerText.includes('/fixture/81'))throw Error('selected row mismatch');
  q('#copy-detail').click();
- return JSON.stringify({ready:true,network_labels:true,generation_state:true,page_count:81,selected_row:true});
+ return JSON.stringify({ready:true,network_labels:true,generation_state:true,page_count:81,selected_row:true,keyboard_window:true});
 })()"""
 def finish():
     window.window.destroy()

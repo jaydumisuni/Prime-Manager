@@ -2,13 +2,19 @@
 const $=s=>document.querySelector(s);
 const pages=['Overview','Workloads','Processes','Services','Compute','Hardware','Accessories','Storage','Network','Automation','Power','Diagnostics','Logs & Audit'];
 const esc=v=>String(v??'Unavailable').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const show=v=>v===null||v===undefined?'Unavailable':typeof v==='object'?JSON.stringify(v):String(v);
+// Keep directional controls visible as code points rather than allowing a
+// source label to visually reorder adjacent values.
+const displayString=v=>String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu,c=>'\\u'+c.codePointAt(0).toString(16).padStart(4,'0'));
+const show=v=>v===null||v===undefined?'Unavailable':displayString(typeof v==='object'?JSON.stringify(v):v);
 let view=null,page='Overview',query='',selected=null,sort=null,ascending=true,offset=0,paused=false,pending=false,theme='dark';
 const PAGE_SIZE=80,columnsByPage=new Map(),collapsed=new Set(),deepOffsets=new Map();
-let selectionSnapshot=null;
+let selectionSnapshot=null,nativePending=false,nativeReply=null,nativeDetails=new Map(),operationLog=[];
+const nativeHistory=new Map();
+let nativeSourceIdentity=null;
+const nativeMode=()=>view?.source.transport?.kind==="LINUX_NATIVE";
 const hidden=()=>columnsByPage.get(page)??new Set();
 function request(){
- if(paused||pending)return;
+ if(paused||pending||nativePending)return;
  pending=true;$('#refresh').disabled=true;
  try{window.webkit.messageHandlers.manager.postMessage('refresh');}
  catch{pending=false;$('#refresh').disabled=false;$('#online').textContent='RUNTIME UNAVAILABLE';}
@@ -20,6 +26,7 @@ function nav(){
 function metric(m){return '<div class="glass metric"><label>'+esc(m.label)+'</label><div class="value '+(m.state==='UNAVAILABLE'?'muted':'accent')+'">'+esc(show(m.value))+'</div><small>'+esc(m.note??(m.state==='UNAVAILABLE'?'No source reading':'Source reported'))+'</small></div>';}
 function sourcePanel(){
  const s=view.source;
+ if(nativeMode())return '<div class="glass panel source-summary"><div class="panel-title">Native Linux source</div>'+Object.entries({Host:s.hostname,OS:s.os,Kernel:s.kernel,Architecture:s.host?.architecture,'Boot identity':s.host?.generation,'Uptime (s)':s.uptime,'Refresh receipt':view.receivedAt}).map(([k,v])=>'<div class="summary-row"><span>'+esc(k)+'</span><span>'+esc(show(v))+'</span></div>').join('')+'</div>';
  return '<div class="glass panel source-summary"><div class="panel-title">Prime source</div><div class="summary-row"><span>Interface</span><span>'+esc(s.version??'Unavailable')+'</span></div><div class="summary-row"><span>Host</span><span>'+esc(s.host?.id)+'</span></div><div class="summary-row"><span>Generation</span><span>'+esc(s.host?.generation)+'</span></div><div class="summary-row"><span>Generation state</span><span>'+esc(s.generation?.state)+'</span></div><div class="summary-row"><span>Core health</span><span>'+esc(s.health)+'</span></div><div class="summary-row"><span>Refresh receipt</span><span>'+esc(view.receivedAt)+'</span></div><div class="notice">'+esc(s.transport?.socket)+' · '+esc(s.reason??'Source observations are independent, not a single machine snapshot')+'</div></div>';
 }
 function currentRows(d){
@@ -38,9 +45,16 @@ function table(d){
  const entries=groups?groups.flatMap(g=>[{group:g},...(!collapsed.has(g)?rows.filter(r=>r.group===g):[])]):rows;
  offset=Math.min(offset,Math.max(0,Math.floor((entries.length-1)/PAGE_SIZE)*PAGE_SIZE));
  const slice=entries.slice(offset,offset+PAGE_SIZE);
+ const focusEntry=i=>{
+  if(i<0||i>=entries.length)return;
+  offset=Math.floor(i/PAGE_SIZE)*PAGE_SIZE;
+  table(d);
+  const button=$('#inventory [data-row="'+(i-offset)+'"], #inventory [data-group="'+(i-offset)+'"]');
+  button?.focus();button?.scrollIntoView({block:'nearest'});
+ };
  const header=cols.map(c=>'<th scope="col" aria-sort="'+(sort===c.index?(ascending?'ascending':'descending'):'none')+'"><button data-sort="'+c.index+'">'+esc(c.name)+'</button></th>').join('');
- const body=slice.map((r,i)=>r.cells?'<tr class="'+(selected===r.id?'selected':'')+'">'+cols.map((c,j)=>'<td>'+(!j?'<button class="row-select" data-row="'+i+'">'+esc(show(r.cells[c.index]?.value))+'</button>':esc(show(r.cells[c.index]?.value)))+'</td>').join('')+'</tr>':'<tr class="device-class"><td colspan="'+cols.length+'"><button class="tree-toggle" data-group="'+i+'" aria-expanded="'+!collapsed.has(r.group)+'">'+(collapsed.has(r.group)?'▸':'▾')+' '+esc(r.group)+'</button></td></tr>').join('');
- $('#inventory').innerHTML='<table><thead><tr>'+header+'</tr></thead><tbody>'+(body||'<tr><td colspan="'+cols.length+'">'+esc(d.state==='UNAVAILABLE'?'Source inventory unavailable':query?'No matching reported entries':'No entries reported; coverage may be partial')+'</td></tr>')+'</tbody></table>';
+ const body=slice.map((r,i)=>r.cells?'<tr data-identity="'+esc(r.id)+'" aria-rowindex="'+(offset+i+2)+'" class="'+(selected===r.id?'selected':'')+'">'+cols.map((c,j)=>'<td>'+(!j?'<button class="row-select" aria-pressed="'+(selected===r.id)+'" data-row="'+i+'">'+esc(show(r.cells[c.index]?.value))+'</button>':esc(show(r.cells[c.index]?.value)))+'</td>').join('')+'</tr>':'<tr aria-rowindex="'+(offset+i+2)+'" class="device-class"><td colspan="'+cols.length+'"><button class="tree-toggle" data-group="'+i+'" aria-expanded="'+!collapsed.has(r.group)+'">'+(collapsed.has(r.group)?'▸':'▾')+' '+esc(r.group)+'</button></td></tr>').join('');
+ $('#inventory').innerHTML='<table aria-label="'+esc(page+' inventory')+'" aria-rowcount="'+(entries.length+1)+'"><thead><tr>'+header+'</tr></thead><tbody>'+(body||'<tr><td colspan="'+cols.length+'">'+esc(d.state==='UNAVAILABLE'?'Source inventory unavailable':query?'No matching reported entries':'No entries reported; coverage may be partial')+'</td></tr>')+'</tbody></table>';
  $('#count').textContent=(entries.length?offset+1:0)+'–'+Math.min(offset+PAGE_SIZE,entries.length)+' of '+entries.length+' reported entries';
  $('#prev').disabled=offset===0;$('#next').disabled=offset+PAGE_SIZE>=entries.length;
  $('#prev').onclick=()=>{offset=Math.max(0,offset-PAGE_SIZE);table(d);};
@@ -48,6 +62,16 @@ function table(d){
  $('#inventory').querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.sort);ascending=sort===i?!ascending:true;sort=i;offset=0;table(d);$('#inventory [data-sort="'+i+'"]')?.focus();});
  $('#inventory').querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>{selected=slice[Number(b.dataset.row)].id;selectionSnapshot={...slice[Number(b.dataset.row)],receipt:view.receivedAt};deepOffsets.clear();table(d);inspector(d);$('#inventory [data-row="'+b.dataset.row+'"]')?.focus();});
  $('#inventory').querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{const group=slice[Number(b.dataset.group)].group;collapsed.has(group)?collapsed.delete(group):collapsed.add(group);table(d);$('#inventory [data-group="'+b.dataset.group+'"]')?.focus();});
+ // Page-window virtualization: at most PAGE_SIZE rows exist in the DOM.
+ // All entries are reachable with arrows, PageUp/Down and Home/End.
+ $('#inventory').onkeydown=e=>{
+  const index=e.target.dataset.row??e.target.dataset.group;
+  if(index===undefined||e.altKey||e.ctrlKey||e.metaKey)return;
+  const i=offset+Number(index),moves={ArrowUp:i-1,ArrowDown:i+1,PageUp:i-PAGE_SIZE,PageDown:i+PAGE_SIZE,Home:0,End:entries.length-1};
+  if(!Object.hasOwn(moves,e.key))return;
+  e.preventDefault();focusEntry(Math.max(0,Math.min(entries.length-1,moves[e.key])));
+ };
+
 }
 function deepTable(x,i){
  const offset=Math.min(deepOffsets.get(x.title)??0,Math.max(0,Math.floor((x.rows.length-1)/PAGE_SIZE)*PAGE_SIZE));
@@ -60,17 +84,36 @@ function inspector(d){
  const r=d.rows.find(r=>r.id===selected);
  const tombstone=!r&&selected&&selectionSnapshot;
  const props=r?Object.entries(r.detail):tombstone?Object.entries(selectionSnapshot.detail):d.inspector.map(name=>[name,null]);
- const rowDeep=r?.deep??[];
+ const rowDeep=[...new Map([...(r?.deep??[]),...(r?.nativeTarget?nativeDetails.get(r.nativeTarget)??[]:[])].map(x=>[x.title,x])).values()];
  const deep=[...d.deep.filter(x=>!rowDeep.some(y=>y.title===x.title)),...rowDeep];
  $('#inspect').innerHTML='<h3><span class="muted">INSPECT / </span>'+esc(r?show(r.cells[0]?.value??r.id):selected?'Target no longer reported':'Select an entry')+'</h3>'+
  (tombstone?'<p class="warn">Historical selection — no current source observation</p>':'')+
  '<dl class="properties">'+props.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl>'+
  '<div class="actions">'+d.actions.map(a=>'<button disabled title="'+esc(a.reason)+'">'+esc(a.label)+'</button>').join('')+'</div>'+
- '<p class="notice">Only source-supported operations may be enabled. No machine action route is connected.</p>'+
+ '<p class="notice">'+(nativeMode()?'Native typed operations; OS restrictions apply.':'Only source-supported operations may be enabled. No machine action route is connected.')+'</p>'+
+ (nativeMode()&&r?.nativeTarget?'<div class="actions">'+(r.nativeKind==='workload'?[['detail','Inspect workload'],['stop-service','Stop workload'],['restart-service','Restart workload'],...(r.freezer?[['freeze-service','Suspend workload'],['thaw-service','Resume workload']]:[])]:r.nativeKind==='service'?[['detail','Inspect service'],['start-service','Start'],['stop-service','Stop'],['restart-service','Restart'],['enable-service','Enable startup'],['disable-service','Disable startup'],...(r.freezer?[['freeze-service','Suspend workload'],['thaw-service','Resume workload']]:[])]:[['detail','Deep inspection'],['terminate','End task'],['force-stop','Force stop'],['terminate-tree','End captured tree'],['suspend','Suspend'],['resume','Resume']]).map(([op,label])=>'<button data-native="'+op+'" '+(paused||pending||nativePending?'disabled':'')+'>'+label+'</button>').join('')+'</div><p role="status">'+esc(nativeReply&&(nativeReply.target===r.nativeTarget||!nativeReply.target)?(nativeReply.result??nativeReply.state??'')+' · '+(nativeReply.reason??'')+(nativeReply.readback!=null?' · Readback: '+nativeReply.readback:''):'')+'</p>':'')+
+ (nativeMode()&&r?.nativeTarget?.startsWith('process:')?'<div class="deep-list"><h3>Process scheduling (leader thread)</h3><label for="process-nice">Nice (-20 to 19)</label><input id="process-nice" maxlength="3"><button data-native="set-priority" '+(paused||pending||nativePending?'disabled':'')+'>Apply priority</button><label for="process-cpus">CPU list or ranges</label><input id="process-cpus" maxlength="256"><button data-native="set-affinity" '+(paused||pending||nativePending?'disabled':'')+'>Apply affinity</button><p class="notice">Linux numeric thread setters cannot atomically fence PID reuse. Captured tree termination does not guarantee concurrent descendant coverage.</p></div>':'')+
+ (nativeMode()&&r?.nativeTarget&&r.resourceChoices?.length?'<div class="deep-list"><h3>Runtime resource controls</h3><label for="resource-property">Property</label><select id="resource-property">'+r.resourceChoices.map(x=>'<option value="'+esc(x.property)+'">'+esc(x.label)+'</option>').join('')+'</select><label for="resource-value">New value</label><input id="resource-value" maxlength="256" placeholder="Enter requested value"><button data-native="set-resource" '+(paused||pending||nativePending?'disabled':'')+'>Apply runtime limit</button><p class="notice">Affects the selected service cgroup, not an individual process. Local constraint readback is shown separately from ancestor limits.</p></div>':'')+
  (r||tombstone?'<button id="copy-detail">Copy details</button><span id="copy-status" class="muted" role="status"></span>':'')+
  (deep.length?'<div class="deep-list"><h3>Deep inspection &amp; control</h3>'+deep.map((x,i)=>'<details><summary>'+esc(x.title)+' — '+esc(x.state)+'</summary><span>'+esc(x.reason)+'</span>'+
  (x.facts?'<dl class="properties">'+Object.entries(x.facts).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl>':'')+
  (x.rows?deepTable(x,i):'')+'</details>').join('')+'</div>':'');
+ for(const button of $('#inspect').querySelectorAll('[data-native]'))button.onclick=()=>{
+  if(!r?.nativeTarget||paused||pending||nativePending)return;
+  const operation=button.dataset.native;
+  const packet={target:r.nativeTarget,mode:operation==='detail'?'detail':'action',operation};
+  if(operation==='set-priority'||operation==='set-affinity'){
+   packet.property=operation==='set-priority'?'Nice':'CPU affinity';packet.value=$(operation==='set-priority'?'#process-nice':'#process-cpus').value.trim();if(!packet.value)return;
+  }
+  if(operation==='set-resource'){
+   packet.property=$('#resource-property').value;packet.value=$('#resource-value').value.trim();
+   if(!packet.value)return;
+  }
+  nativePending=true;nativeReply=null;
+  try{window.webkit.messageHandlers.manager.postMessage('native:'+JSON.stringify(packet));}
+  catch{nativePending=false;nativeReply={target:r.nativeTarget,result:'UNAVAILABLE',reason:'Native runtime unavailable'};}
+  inspector(d);
+ };
  if($('#copy-detail'))$('#copy-detail').onclick=()=>{
   const text=['Prime Manager '+(tombstone?'historical selection':'source-reported selection'), 'Host: '+show(view.source.host?.id),
    'Generation: '+show(view.source.host?.generation),'Display receipt: '+(tombstone?selectionSnapshot.receipt:view.receivedAt),...props.map(([k,v])=>k+': '+show(v))].join('\n');
@@ -85,23 +128,93 @@ function inspector(d){
   const target=$('#inspect '+selector);if(target&&!target.disabled)target.focus();else target?.closest('details')?.querySelector('summary')?.focus();
  };
 }
+window.managerNativeReply=function(reply){
+ nativePending=false;nativeReply=reply;
+ if(reply?.sections&&reply.target){nativeDetails.clear();nativeDetails.set(reply.target,reply.sections.map(x=>({...x,reason:(x.reason??'Native detail')+' · Observation '+(reply.observed??'time unavailable')})));}
+ else if(reply?.operation){nativeDetails.delete(reply.target);operationLog.push(reply);if(operationLog.length>128)operationLog.shift();}
+ if(view){render();if(reply?.operation)request();}
+};
 window.managerCopyResult=function(ok){if($('#copy-status'))$('#copy-status').textContent=ok?' Copied':' Copy unavailable';};
 
+function updateNative(payload,previous){
+ const sample=payload.nativeSample,prior=previous?.nativeSample;
+ if(!sample)return;
+ const identity=JSON.stringify([payload.source.host?.id,sample.boot,payload.source.transport?.kind]);
+ const sameSource=nativeSourceIdentity===identity;
+ if(!sameSource){nativeHistory.clear();nativeDetails.clear();operationLog=[];}
+ nativeSourceIdentity=identity;
+ const compatiblePrior=sameSource&&prior?.boot===sample.boot?prior:null;
+ const delta=(a,b)=>{try{if(a==null||b==null)return null;const n=BigInt(a)-BigInt(b);return n>=0n?n:null;}catch{return null;}};
+ const cpu=id=>{
+  const a=sample.cpu?.[id],b=compatiblePrior?.cpu?.[id];
+  const total=delta(a?.[0],b?.[0]),idle=delta(a?.[1],b?.[1]);
+  return total!==null&&total>0n&&idle!==null&&idle<=total?Number((total-idle)*10000n/total)/100:null;
+ };
+ const cpuValue=cpu('cpu'),asPercent=x=>x==null?null:x.toFixed(2)+'%';
+ const cell=x=>({value:asPercent(x),state:x==null?'UNAVAILABLE':'SOURCE_REPORTED'});
+ Object.assign(payload.overview[0],cell(cpuValue),{note:'Host CPU utilization; idle + I/O wait excluded'});
+ const cv=payload.pages.Compute.rows;
+ if(cv[0])cv[0].cells[2]=cell(cpuValue);
+ const mem=sample.memory,memPct=mem?.MemTotal>0&&mem.MemAvailable!=null?Math.max(0,Math.min(100,(mem.MemTotal-mem.MemAvailable)*100/mem.MemTotal)):null;
+ if(cv[1])cv[1].cells[2]=cell(memPct);
+ for(const id of Object.keys(sample.cpu??{}).filter(x=>/^cpu[0-9]+$/.test(x))){
+  cv.push({id,detail:{Denominator:'One logical CPU'},cells:[{value:id,state:'SOURCE_REPORTED'},{value:'1 logical CPU',state:'SOURCE_REPORTED'},cell(cpu(id))]});
+ }
+ for(const r of payload.pages.Overview.rows){
+  const elapsed=compatiblePrior?delta(sample.processClocks?.[r.nativeTarget],compatiblePrior.processClocks?.[r.nativeTarget]):null;
+  const ticks=delta(sample.processes?.[r.nativeTarget],compatiblePrior?.processes?.[r.nativeTarget]);
+  if(ticks!==null&&elapsed!==null&&elapsed>0n&&Number.isSafeInteger(sample.clockTicks)&&sample.clockTicks>0){
+   const n=Number(ticks*10000000000000n/(elapsed*BigInt(sample.clockTicks)))/100;
+   r.cells[3]=cell(n);r.detail['CPU denominator']='One logical CPU';
+  }
+ }
+ for(const r of payload.pages.Network.rows){
+  const rate=nativeRatePair(sample.network?.[r.id],compatiblePrior?.network?.[r.id]);
+  const c=x=>({value:x==null?null:x+' B/s',state:x==null?'UNAVAILABLE':'SOURCE_REPORTED'});
+  r.cells[4]=c(rate?.[0]);r.cells[5]=c(rate?.[1]);
+  r.detail['Receive rate']=r.cells[4].value;r.detail['Transmit rate']=r.cells[5].value;
+ }
+ for(const r of payload.pages.Hardware.rows){
+  if(!r.id.startsWith('Block:'))continue;
+  const name=r.id.slice(6),rate=nativeRatePair(sample.disk?.[name],compatiblePrior?.disk?.[name],512n);
+  r.detail['Read rate']=rate?rate[0]+' B/s':null;
+  r.detail['Write rate']=rate?rate[1]+' B/s':null;
+ }
+ for(const [label,value] of [['CPU usage',cpuValue],['Memory usage',memPct]]){
+  const h=nativeHistory.get(label)??[];h.push(value);if(h.length>120)h.shift();nativeHistory.set(label,h);
+ }
+ payload.history=payload.history.map(g=>({...g,values:nativeHistory.get(g.label)??[],state:nativeHistory.has(g.label)?'PARTIAL':'UNAVAILABLE'}));
+ payload.pages['Logs & Audit'].columns=['Source','Event','Result'];
+ payload.pages['Logs & Audit'].rows=operationLog.map(x=>({id:x.id,cells:[{value:'Native Linux backend'},{value:x.operation},{value:x.result}],detail:x}));
+ payload.pages['Logs & Audit'].state='PARTIAL';payload.pages['Logs & Audit'].note='Session-local typed operation results; not persistent machine logs';
+}
+function historyGraph(g){
+ const values=g.values??[];
+ if(!values.some(x=>Number.isFinite(x)))return '<div class="unavailable">No history supplied</div>';
+ const paths=[];let path='';
+ for(let i=0;i<values.length;i++){
+  if(!Number.isFinite(values[i])){if(path)paths.push(path);path='';continue;}
+  const x=10+i*280/Math.max(1,values.length-1),y=65-60*Math.max(0,Math.min(100,values[i]))/100;
+  path+=(path?' L':'M')+x.toFixed(2)+' '+y.toFixed(2);
+ }
+ if(path)paths.push(path);
+ return '<svg viewBox="0 0 300 70" width="100%" height="66" role="img" aria-label="'+esc(g.label)+'">'+paths.map(d=>'<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="2"/>').join('')+'</svg>';
+}
 function render(){
  nav();
  if(!view)return;
  const d=view.pages[page];
  if(!d)return;
  const s=view.source;
- $('#online').textContent=paused?'PAUSED':s.state==='CONNECTED'?'CORE CONNECTED':'CORE UNAVAILABLE';$('#online').classList.toggle('off',paused||s.state!=='CONNECTED');
+ $('#online').textContent=paused?'PAUSED':nativeMode()?'NATIVE LINUX':s.state==='CONNECTED'?'CORE CONNECTED':'CORE UNAVAILABLE';$('#online').classList.toggle('off',paused||s.state!=='CONNECTED');
  const all=page==='Overview'?view.overview:d.metrics;
  $('#main').innerHTML=(page==='Overview'?'':'<div class="page-title"><h1>'+esc(page)+'</h1><span class="muted">'+esc(d.state)+'</span></div>')+
  '<div class="'+(page==='Overview'?'metrics':'subgrid')+'">'+all.map(metric).join('')+'</div>'+
- (page==='Overview'?'<div class="graphs">'+view.history.map(g=>'<div class="glass graph"><div class="panel-title">'+esc(g.label)+'</div><div class="unavailable">No history supplied</div></div>').join('')+'</div>':'')+
- '<div class="glass" id="notice" role="status">'+esc(paused?'Display paused · ': '')+esc(d.note)+'</div>'+
- '<div class="split"><section class="glass panel"><div class="toolbar"><span class="panel-title">'+esc(page==='Overview'?'Workload inventory':page+' inventory')+'</span><span class="spacer"></span><input id="search" type="search" placeholder="Search inventory…" aria-label="Search inventory"><details class="column-picker"><summary>Columns</summary>'+d.columns.map((n,i)=>'<label><input type="checkbox" data-column="'+i+'" '+(hidden().has(i)?'':'checked')+'>'+esc(n)+'</label>').join('')+'</details></div><div id="inventory" class="table-scroll"></div><div class="pagination"><button id="prev" aria-label="Previous rows">Previous</button><span id="count" class="muted"></span><button id="next" aria-label="Next rows">Next</button></div></section><section id="inspect" class="glass panel inspector"></section></div>'+
- (page==='Overview'?'<div class="bottom">'+sourcePanel()+'<div class="glass panel"><div class="panel-title">Services &amp; automation</div><p class="muted">Live supervision unavailable</p></div><div class="glass panel"><div class="panel-title">Resource consumers</div><p class="muted">No workload accounting source</p></div></div>':'')+
- '<footer class="glass footer"><span>'+esc(s.host?.architecture)+'</span><span>Prime Core '+esc(s.version)+'</span><span class="spacer"></span><span>'+esc(paused?'Paused · '+view.receivedAt:'Receipt '+view.receivedAt)+'</span></footer>';
+ (page==='Overview'?'<div class="graphs">'+view.history.map(g=>'<div class="glass graph"><div class="panel-title">'+esc(g.label)+'</div>'+historyGraph(g)+'</div>').join('')+'</div>':'')+
+ '<div class="glass" id="notice" role="status">'+esc(paused?'Display paused · ': '')+esc(d.note)+(nativeMode()&&nativeReply?.operation?'<p>Last operation: '+esc(nativeReply.operation)+' · '+esc(nativeReply.result)+' · '+esc(nativeReply.reason)+(nativeReply.readback!=null?' · '+esc(nativeReply.readback):'')+'</p>':'')+'</div>'+
+ '<div class="split"><section class="glass panel"><div class="toolbar"><span class="panel-title">'+esc(page==='Overview'?'Workload inventory':page+' inventory')+'</span><span class="spacer"></span><input id="search" type="search" placeholder="Search inventory…" aria-label="Search inventory"><details class="column-picker"><summary>Columns</summary>'+d.columns.map((n,i)=>'<label><input type="checkbox" data-column="'+i+'" '+(hidden().has(i)?'':'checked')+'>'+esc(n)+'</label>').join('')+'</details></div><div id="inventory" class="table-scroll"></div><div class="pagination"><button id="prev" aria-label="Previous rows">Previous</button><span id="count" class="muted" aria-live="polite"></span><button id="next" aria-label="Next rows">Next</button></div></section><section id="inspect" class="glass panel inspector"></section></div>'+
+ (page==='Overview'?'<div class="bottom">'+sourcePanel()+'<div class="glass panel"><div class="panel-title">Services &amp; automation</div><p class="muted">'+esc(nativeMode()?view.pages.Services.rows.length+' reported services':'Live supervision unavailable')+'</p></div><div class="glass panel"><div class="panel-title">Resource consumers</div><p class="muted">'+esc(nativeMode()?view.pages.Processes.rows.length+' reported process instances':'No workload accounting source')+'</p></div></div>':'')+
+ '<footer class="glass footer"><span>'+esc(s.host?.architecture)+'</span><span>'+esc(nativeMode()?'Native Linux '+s.version:'Prime Core '+s.version)+'</span><span class="spacer"></span><span>'+esc(paused?'Paused · '+view.receivedAt:'Receipt '+view.receivedAt)+'</span></footer>';
  $('#search').value=query;$('#search').oninput=e=>{query=e.target.value;offset=0;table(d);};
  $('.column-picker').querySelectorAll('input').forEach(b=>b.onchange=()=>{
   const n=Number(b.dataset.column),set=new Set(hidden());
@@ -113,28 +226,46 @@ function render(){
 window.managerReceive=function(payload){
  pending=false;$('#refresh').disabled=paused;
  if(paused)return;
- if(!payload||payload.schema!=='manager.desktop.view.v1'){$('#online').textContent='READER ERROR';$('#online').classList.add('off');view=null;$('#main').innerHTML='<div class="glass panel" role="status">Prime reader unavailable. Refresh to retry.</div>';return;}
+ if(!payload||payload.schema!=='manager.desktop.view.v1'){nativeDetails.clear();nativeHistory.clear();selected=null;selectionSnapshot=null;deepOffsets.clear();$('#online').textContent='READER ERROR';$('#online').classList.add('off');view=null;$('#main').innerHTML='<div class="glass panel" role="status">Platform reader unavailable. Refresh to retry. Session operation receipts are retained.</div>';return;}
+ updateNative(payload,view);
  if(view)for(const n of pages){
   if(JSON.stringify(view.pages[n]?.columns)!==JSON.stringify(payload.pages[n]?.columns)){
    columnsByPage.delete(n);if(page===n){sort=null;offset=0;selected=null;selectionSnapshot=null;deepOffsets.clear();}
   }
  }
- if(view?.source.host?.id!==payload.source.host?.id||view?.source.host?.generation!==payload.source.host?.generation){selected=null;selectionSnapshot=null;deepOffsets.clear();}
- if(selected){const current=payload.pages[page]?.rows.find(r=>r.id===selected);if(current)selectionSnapshot={...current,receipt:payload.receivedAt};}
+ if(view?.source.host?.id!==payload.source.host?.id||view?.source.host?.generation!==payload.source.host?.generation){selected=null;selectionSnapshot=null;deepOffsets.clear();nativeDetails.clear();}
+ if(selected){
+  const current=payload.pages[page]?.rows.find(r=>r.id===selected);
+  if(current&&selectionSnapshot?.deviceObservation&&(!current.sourceInstance||current.sourceInstance!==selectionSnapshot.sourceInstance)){
+   selected=null;selectionSnapshot=null;deepOffsets.clear();
+  }else if(current)selectionSnapshot={...current,receipt:payload.receivedAt};
+ }
  // Preserve keyboard focus and ongoing search while refreshing.
  const active=document.activeElement;
+ const oldTarget=view?.pages[page]?.rows.find(r=>r.id===selected)?.nativeTarget;
+ const nextTarget=payload.pages[page]?.rows.find(r=>r.id===selected)?.nativeTarget;
+ const resourceDraft=oldTarget&&oldTarget===nextTarget&&$('#resource-property')?{
+  property:$('#resource-property').value,value:$('#resource-value').value}:null;
+ const schedulingDraft=oldTarget&&oldTarget===nextTarget&&$('#process-nice')?{nice:$('#process-nice').value,cpus:$('#process-cpus').value}:null;
  const id=active?.id,navPage=active?.dataset?.page,sortKey=active?.dataset?.sort,column=active?.dataset?.column;
  const rowFocused=active?.classList.contains('row-select');
+ const focusId=rowFocused?active.closest('tr')?.dataset?.identity:null;
  const openDeep=[...document.querySelectorAll('.deep-list details[open] summary')].map(x=>x.textContent);
  const columnsOpen=$('.column-picker')?.open??false;
  const scroll=$('#inventory')?.scrollTop??0;
  const start=id==='search'?active.selectionStart:null;
  view=payload;render();
+ if(resourceDraft&&$('#resource-property')&&[...$('#resource-property').options].some(x=>x.value===resourceDraft.property)){
+  $('#resource-property').value=resourceDraft.property;$('#resource-value').value=resourceDraft.value;
+  if(id==='resource-value'||id==='resource-property')$('#'+id).focus();
+ }
+ if(schedulingDraft&&$('#process-nice')){$('#process-nice').value=schedulingDraft.nice;$('#process-cpus').value=schedulingDraft.cpus;if(id==='process-nice'||id==='process-cpus')$('#'+id).focus();}
  if(id==='search'){$('#search')?.focus();if(start!==null)try{$('#search').setSelectionRange(start,start);}catch{}}
  else if(navPage)$('#nav button.active')?.focus();
+ else if(id&&['prev','next','refresh','pause','theme','copy-detail'].includes(id))$('#'+id)?.focus();
  else if(sortKey!==undefined)$('#inventory [data-sort="'+sortKey+'"]')?.focus();
  else if(column!==undefined){$('.column-picker').open=true;$('.column-picker [data-column="'+column+'"]')?.focus();}
- else if(rowFocused)$('#inventory tr.selected .row-select')?.focus();
+ else if(rowFocused){const target=[...document.querySelectorAll('#inventory tr[data-identity]')].find(x=>x.dataset.identity===focusId);(target?.querySelector('.row-select')??$('#inventory tr.selected .row-select')??$('#search'))?.focus();}
  if(columnsOpen&&$('.column-picker'))$('.column-picker').open=true;
  for(const el of document.querySelectorAll('.deep-list details'))if(openDeep.includes(el.querySelector('summary').textContent))el.open=true;
  if($('#inventory'))$('#inventory').scrollTop=scroll;

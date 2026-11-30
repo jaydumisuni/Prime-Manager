@@ -1,0 +1,274 @@
+{
+  "schema": "prime.manager.native-qualification.v1",
+  "date": "2026-11-30",
+  "scope": "Standalone Linux on KRATOS; no Prime Core prerequisite",
+  "source": "7340147f33eed09a8a26914f422b98980697b37d",
+  "app_tree": "34e6909b0b592f064bc99855f68722948f854ff4",
+  "reviewed_app_source": "20966cfee30ef780f01d0505b52d34dd240254af",
+  "review": {
+    "state": {
+      "commit_sha": "20966cfee30ef780f01d0505b52d34dd240254af",
+      "has_any_findings": false,
+      "has_unresolved_findings": false,
+      "status": "completed"
+    },
+    "url": "https://github.com/jaydumisuni/Prime-Manager/pull/4#issuecomment-7281643224"
+  },
+  "proofs": {
+    "resource": {
+      "source": "7340147f33eed09a8a26914f422b98980697b37d",
+      "sha256": "7071f47fa7cc71e64d3f799837f62c593cfe7e62dd36310bc5173693696a5340",
+      "path": ".workspace/recovery/2026-11-30/native-qualification-resource.json",
+      "evidence": {
+        "boot": "8addae1b-5359-46e8-bbeb-eb0b0096f03f",
+        "cleanup": true,
+        "controllers": [
+          "cpu",
+          "memory",
+          "pids"
+        ],
+        "host": "kratos-HP-290-G4-Microtower-PC",
+        "lifecycle": [
+          {
+            "operation": "enable-service",
+            "reason": "Systemd reported job completion and requested state observed",
+            "result": "SUCCESS"
+          },
+          {
+            "operation": "disable-service",
+            "reason": "Systemd reported job completion and requested state observed",
+            "result": "SUCCESS"
+          },
+          {
+            "operation": "start-service",
+            "reason": "Systemd reported job completion and requested state observed",
+            "result": "SUCCESS"
+          },
+          {
+            "operation": "freeze-service",
+            "reason": "Workload freezer state observed",
+            "result": "SUCCESS"
+          },
+          {
+            "operation": "thaw-service",
+            "reason": "Workload freezer state observed",
+            "result": "SUCCESS"
+          },
+          {
+            "operation": "restart-service",
+            "reason": "Systemd reported job completion and requested state observed",
+            "result": "SUCCESS"
+          },
+          {
+            "operation": "stop-service",
+            "reason": "Systemd reported job completion and requested state observed",
+            "result": "SUCCESS"
+          }
+        ],
+        "resource": [
+          {
+            "before": null,
+            "effective_cpus": null,
+            "id": "3dbee4d0-4e70-4b59-82e4-e20165f84caa",
+            "independent_readback": "137",
+            "observed": "2026-11-30T18:55:38.578207+00:00",
+            "operation": "set-resource",
+            "property": "CPUWeight",
+            "readback": "137",
+            "reason": "Local kernel constraint observed; ancestor constraints may be stronger",
+            "requested": "137",
+            "result": "SUCCESS",
+            "target": "service:8addae1b-5359-46e8-bbeb-eb0b0096f03f:user:ttg-prime-manager-proof-b5cbd4dd773544738c161a373e2160a8.service:dccdfc279a1c9b533f30995b81ca088ef1b16df6e143dd6beecd3b49fe6df3e5"
+          },
+          {
+            "before": "max 100000",
+            "effective_cpus": null,
+            "id": "e2354f26-68e9-4ca6-90c8-78328b1c1da3",
+            "independent_readback": "25000 100000",
+            "observed": "2026-11-30T18:55:38.601316+00:00",
+            "operation": "set-resource",
+            "property": "CPUQuota",
+            "readback": "25000 100000",
+            "reason": "Local kernel constraint observed; ancestor constraints may be stronger",
+            "requested": "25",
+            "result": "SUCCESS",
+            "target": "service:8addae1b-5359-46e8-bbeb-eb0b0096f03f:user:ttg-prime-manager-proof-b5cbd4dd773544738c161a373e2160a8.service:daa5f08ba3bf6c6c8a3df3cf4dd9ad14c712247f0848735464c48b3d5efdaf18"
+          },
+          {
+            "before": "max",
+            "effective_cpus": null,
+            "id": "3150c301-d775-4b1b-ac01-beee0444cec9",
+            "independent_readback": "100663296",
+            "observed": "2026-11-30T18:55:38.624876+00:00",
+            "operation": "set-resource",
+            "property": "MemoryHigh",
+            "readback": "100663296",
+            "reason": "Local kernel constraint observed; ancestor constraints may be stronger",
+            "requested": "100663296",
+            "result": "SUCCESS",
+            "target": "service:8addae1b-5359-46e8-bbeb-eb0b0096f03f:user:ttg-prime-manager-proof-b5cbd4dd773544738c161a373e2160a8.service:44547abf1cab7990d6e5176a63669cde222425f4551ff2562ed31bd4634a48bb"
+          },
+          {
+            "before": "max",
+            "effective_cpus": null,
+            "id": "2ebdffad-5539-43a6-a790-77fedf228b6a",
+            "independent_readback": "134217728",
+            "observed": "2026-11-30T18:55:38.648846+00:00",
+            "operation": "set-resource",
+            "property": "MemoryMax",
+            "readback": "134217728",
+            "reason": "Local kernel constraint observed; ancestor constraints may be stronger",
+            "requested": "134217728",
+            "result": "SUCCESS",
+            "target": "service:8addae1b-5359-46e8-bbeb-eb0b0096f03f:user:ttg-prime-manager-proof-b5cbd4dd773544738c161a373e2160a8.service:443970c6faf8bcc8f49d259e47b1c47f3469debd7467ab52594a231a08145040"
+          },
+          {
+            "before": "max",
+            "effective_cpus": null,
+            "id": "06f464c5-5e6d-48d8-aa7d-9c8afe881333",
+            "independent_readback": "67108864",
+            "observed": "2026-11-30T18:55:38.672164+00:00",
+            "operation": "set-resource",
+            "property": "MemorySwapMax",
+            "readback": "67108864",
+            "reason": "Local kernel constraint observed; ancestor constraints may be stronger",
+            "requested": "67108864",
+            "result": "SUCCESS",
+            "target": "service:8addae1b-5359-46e8-bbeb-eb0b0096f03f:user:ttg-prime-manager-proof-b5cbd4dd773544738c161a373e2160a8.service:ac9dcb0dda3117fb3f48985b7ee361331608fe33d72bcb3d544f8893aad2f00f"
+          },
+          {
+            "before": "14996",
+            "effective_cpus": null,
+            "id": "a75d2e6f-d19c-4c15-ba02-cb61fb776f4e",
+            "independent_readback": "32",
+            "observed": "2026-11-30T18:55:38.694810+00:00",
+            "operation": "set-resource",
+            "property": "TasksMax",
+            "readback": "32",
+            "reason": "Local kernel constraint observed; ancestor constraints may be stronger",
+            "requested": "32",
+            "result": "SUCCESS",
+            "target": "service:8addae1b-5359-46e8-bbeb-eb0b0096f03f:user:ttg-prime-manager-proof-b5cbd4dd773544738c161a373e2160a8.service:59c032eaae3e80ad0a90c7bbf5c5dcb5e314b0c1339e8f3857a87d3790126409"
+          }
+        ],
+        "stale_target_rejected": true,
+        "status": "PASS",
+        "unavailable": [
+          {
+            "property": "AllowedCPUs",
+            "reason": "controller unavailable or no disposable physical block target selected"
+          },
+          {
+            "property": "IOWeight",
+            "reason": "controller unavailable or no disposable physical block target selected"
+          },
+          {
+            "property": "IOReadBandwidthMax",
+            "reason": "controller unavailable or no disposable physical block target selected"
+          },
+          {
+            "property": "IOWriteBandwidthMax",
+            "reason": "controller unavailable or no disposable physical block target selected"
+          }
+        ],
+        "unit": "ttg-prime-manager-proof-b5cbd4dd773544738c161a373e2160a8.service"
+      }
+    },
+    "desktop": {
+      "source": "7340147f33eed09a8a26914f422b98980697b37d",
+      "sha256": "e3ecf421d463d06239dd1b453574eaf12c2d9e59948c3f4cb2defb422925a685",
+      "path": ".workspace/recovery/2026-11-30/native-qualification-desktop.json",
+      "evidence": {
+        "cleanup": true,
+        "host": "kratos-HP-290-G4-Microtower-PC",
+        "independent_readback": "48",
+        "mode": "LIVE_NATIVE_LINUX_ISOLATED_DISPLAY",
+        "stage_0": {
+          "liveService": true,
+          "pages": 13,
+          "ready": true,
+          "resourceControl": true
+        },
+        "stage_1": {
+          "cpuHistory": true,
+          "kernelReadback": "48",
+          "liveProcess": true,
+          "ready": true
+        },
+        "stage_2": {
+          "deepInspection": true,
+          "operationReceipt": true,
+          "ready": true
+        },
+        "status": "PASS",
+        "unit": "ttg-prime-manager-ui-proof-06212a9d95c0472ba68ac4bd3c3b6e1b.service"
+      }
+    },
+    "enforcement": {
+      "source": "7340147f33eed09a8a26914f422b98980697b37d",
+      "sha256": "c355f3c6dde3cfee09ff3818febfd7afb0e7cec7c0b49215350c4c1499934f00",
+      "path": ".workspace/recovery/2026-11-30/native-qualification-enforcement.json",
+      "evidence": {
+        "CPUQuota": "25000 100000",
+        "TasksMax": "4",
+        "cleanup": true,
+        "cpu_throttled_periods": 20,
+        "host": "kratos-HP-290-G4-Microtower-PC",
+        "status": "PASS",
+        "task_limit_rejections": 1,
+        "unit": "ttg-prime-manager-enforce-6adcc87cce7c42b388b6014dac97542f.service",
+        "worker": {
+          "thread_limit_rejected": true,
+          "threads_started": 3,
+          "work": 4314282
+        }
+      }
+    }
+  },
+  "regressions": {
+    "micro": {
+      "source": "20966cfee30ef780f01d0505b52d34dd240254af",
+      "sha256": "d2fe1b27c1dc00901d993ac336862f73ce488f81a98c8858ec20bd92cdf26844",
+      "path": ".workspace/recovery/2026-11-30/native-final-micro.json",
+      "status": "PASS",
+      "node_tests": 67,
+      "native_python_tests": 7
+    },
+    "heavy": {
+      "source": "20966cfee30ef780f01d0505b52d34dd240254af",
+      "sha256": "971d2a8f20b3958fb243d29ef243ade8b8bd6ca8a22bd99876c71793a57409dd",
+      "path": ".workspace/recovery/2026-11-30/native-final-heavy.json",
+      "status": "PASS",
+      "node_tests": 67,
+      "native_python_tests": 7,
+      "tenfold_jobs": 19
+    }
+  },
+  "qualified": {
+    "native_window_live_observations": "PHYSICALLY_PROVEN (actual KRATOS kernel, isolated virtual display)",
+    "native_service_lifecycle": "PHYSICALLY_PROVEN (disposable unit; start/stop/restart, enable/disable, freeze/thaw)",
+    "native_process_lifecycle": "PHYSICALLY_PROVEN (disposable child; suspend/resume/terminate)",
+    "native_runtime_resource_mutation": "PHYSICALLY_PROVEN for six tested controls on delegated cpu/memory/pids controllers",
+    "cpu_and_task_enforcement": "PHYSICALLY_PROVEN (kernel throttled and rejected tasks)",
+    "native_ui_resource_mutation": "PHYSICALLY_PROVEN (task maximum via GTK/WebKit, actual readback and operation receipt)"
+  },
+  "limitations": [
+    "cpuset and io exist at the root hierarchy but are not delegated to the tested user manager/service. Their resource operations are implemented but not physically qualified. No elevation or global controller reconfiguration attempted.",
+    "Memory and swap values are independently read back, not a host OOM proof. Runtime duration, storage quota, GPU and network policy controls remain unimplemented or unqualified.",
+    "Native service operations are definition-level with current-descriptor checks and readback, not atomic activation compare-and-swap.",
+    "Full PM1.5 remains NOT_YET_PROVEN: process-tree actions, individual priority/affinity, additional fault-injection/concurrency, distress and hardware hotplug proof, and release packaging are outstanding. No full PM1 or PM2 acceptance.",
+    "Builder detected actual application entry point; Linux targets remain unconfigured. No package built. Windows/other hosts not qualified.",
+    "No Prime OS modification or deployment; all disposable test units removed."
+  ],
+  "builder": {
+    "plan_schema": 3,
+    "primary_root": "python-cli:root:b8016f376e",
+    "plan_path": ".workspace/recovery/2026-11-30/native-builder-plan.json",
+    "status": "ENTRYPOINT_DETECTED_TARGETS_UNCONFIGURED"
+  },
+  "phase_status": {
+    "PM1": "OPEN",
+    "PM1.5": "OPEN",
+    "PM2": "OPEN"
+  }
+}

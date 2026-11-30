@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Native Manager window using installed GTK/WebKit and the P1 read adapter."""
+"""Native Manager window with standalone Linux and explicit Prime backends."""
 import argparse
 import json
 import os
@@ -13,9 +13,45 @@ from gi.repository import Gtk, WebKit2, Gio, Gdk
 
 ROOT = Path(__file__).resolve().parent
 
+def decode_helper_output(stdout):
+    if not isinstance(stdout,str) or len(stdout)>16*1024*1024:
+        raise ValueError("Native helper response limit")
+    def unique(pairs):
+        result={}
+        for k,v in pairs:
+            if k in result:
+                raise ValueError("Duplicate native helper member")
+            result[k]=v
+        return result
+    def invalid_constant(value):
+        raise ValueError("Non-finite native helper value")
+    data=json.loads(stdout,object_pairs_hook=unique,parse_constant=invalid_constant)
+    stack=[(data,0)]
+    count=0
+    while stack:
+        value,depth=stack.pop()
+        count+=1
+        if depth>32 or count>600000:
+            raise ValueError("Native helper shape limit")
+        if isinstance(value,(list,dict)):
+            if len(value)>16384:
+                raise ValueError("Native helper cardinality limit")
+            children=value.values() if isinstance(value,dict) else value
+            if count+len(stack)+len(value)>600000:
+                raise ValueError("Native helper shape limit")
+            stack.extend((child,depth+1) for child in children)
+        elif isinstance(value,str) and len(value)>65536:
+            raise ValueError("Native helper string limit")
+    return data
+
 class ManagerWindow:
-    def __init__(self, socket_path):
-        self.socket_path = socket_path
+    def __init__(self, socket_path=None, backend=None):
+        self.backend = backend or ("prime" if socket_path else "linux")
+        self.socket_path = socket_path or "/run/prime/core.sock"
+        self.native_targets = set()
+        self.job = None
+        self.job_context = None
+        self.confirming = False
         self.instance = str(uuid.uuid4())
         self.process = None
         self.closed = False
@@ -37,7 +73,7 @@ class ManagerWindow:
             self.web.evaluate_javascript(script, -1, None, None, None, None, None)
 
     def on_message(self, _manager, message):
-        if self.closed:
+        if self.closed or self.confirming:
             return
         request = message.get_js_value().to_string()
         if request.startswith("copy:"):
@@ -50,25 +86,93 @@ class ManagerWindow:
             clipboard.set_text(copied, -1)
             self.web.evaluate_javascript("window.managerCopyResult(true);", -1, None, None, None, None, None)
             return
+        if request.startswith("native:") and self.backend == "linux":
+            if self.process is not None:
+                self.native_reply({"result": "UNAVAILABLE", "reason": "Reader busy; retry after refresh"})
+                return
+            packet = {}
+            try:
+                packet = json.loads(request[7:]) if len(request) <= 2048 else {}
+                target, mode = packet.get("target"), packet.get("mode")
+                if not isinstance(target, str) or target not in self.native_targets:
+                    raise ValueError("Selection is not current")
+                if mode not in {"detail", "action"}:
+                    raise ValueError("Unknown typed operation")
+                args = ["/usr/bin/python3", str(ROOT.parent / "providers/linux_native.py"), mode, target]
+                if mode == "action":
+                    operation = packet.get("operation")
+                    allowed = {"start-service", "stop-service", "restart-service", "enable-service", "disable-service", "set-resource", "freeze-service", "thaw-service"} if target.startswith("service:") else {"terminate", "force-stop", "suspend", "resume", "terminate-tree", "set-priority", "set-affinity"}
+                    if operation not in allowed:
+                        raise ValueError("Unsupported action")
+                    property_name, value = packet.get("property"), packet.get("value")
+                    if operation in {"set-resource", "set-priority", "set-affinity"} and (not isinstance(property_name, str) or not isinstance(value, str) or len(property_name)>64 or len(value)>256):
+                        raise ValueError("Invalid resource request")
+                    dialog = Gtk.MessageDialog(transient_for=self.window, modal=True,
+                        message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.OK_CANCEL,
+                        text=f"{operation} selected native target?")
+                    dialog.format_secondary_text(target + ("\n"+property_name+" = "+value if operation in {"set-resource","set-priority","set-affinity"} else "") + "\nThe native backend will recheck the selected target.")
+                    self.confirming = True
+                    try:
+                        accepted = dialog.run() == Gtk.ResponseType.OK
+                    finally:
+                        self.confirming = False
+                        dialog.destroy()
+                    if not accepted or self.closed:
+                        self.native_reply({"target": target, "result": "CANCELLED", "reason": "Operator cancelled"})
+                        return
+                    if self.process is not None or target not in self.native_targets:
+                        raise ValueError("Selection changed during confirmation")
+                    args.append(operation)
+                    if operation in {"set-resource", "set-priority", "set-affinity"}:
+                        args.extend([property_name,value])
+                context = {"id": str(uuid.uuid4()), "target": target, "operation": operation} if mode == "action" else None
+                if context and operation in {"set-resource", "set-priority", "set-affinity"}:
+                    context.update(property=property_name, requested=value)
+                self.start_job(args, mode, context)
+            except (ValueError, TypeError, AttributeError) as exc:
+                self.native_reply({"target": packet.get("target") if isinstance(packet, dict) else None, "result": "UNAVAILABLE", "reason": str(exc)})
+            return
         if self.process is not None or request != "refresh":
             return
         node = shutil.which("node")
         if not node:
             self.deliver(None)
             return
+        args = [node, str(ROOT.parent / "providers/linux-read.mjs")] if self.backend == "linux" else [
+            node, str(ROOT / "read-source.mjs"), self.socket_path]
+        self.start_job(args, "refresh")
+
+    def native_reply(self, value):
+        if not self.closed:
+            script = "window.managerNativeReply(" + json.dumps(value, ensure_ascii=True) + ");"
+            self.web.evaluate_javascript(script, -1, None, None, None, None, None)
+
+    def start_job(self, args, mode, context=None):
+        launched=False
         try:
-            self.process = Gio.Subprocess.new(
-                [node, str(ROOT / "read-source.mjs"), self.socket_path],
-                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE,
-            )
+            self.job = mode
+            self.job_context = context
+            self.process = Gio.Subprocess.new(args,
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE)
+            launched=True
             self.process.communicate_utf8_async(None, None, self.on_result, None)
         except Exception:
+            if self.process is not None:
+                self.process.force_exit()
             self.process = None
-            self.deliver(None)
+            self.job = None
+            self.job_context = None
+            if mode == "refresh":
+                self.native_targets.clear()
+                self.deliver(None)
+            else:
+                self.native_reply({**(context or {}), "result": "UNKNOWN_FINAL_STATE" if launched and mode=="action" else "UNAVAILABLE", "reason": "Native helper start or response registration failed"})
 
     def on_result(self, process, result, _data):
         if self.process != process:
             return
+        mode, self.job = self.job, None
+        context, self.job_context = self.job_context, None
         self.process = None
         if self.closed:
             return
@@ -76,11 +180,23 @@ class ManagerWindow:
             _, stdout, _stderr = process.communicate_utf8_finish(result)
             if not process.get_successful() or len(stdout) > 16 * 1024 * 1024:
                 raise ValueError("reader failed")
-            data = json.loads(stdout)
-            data["clientInstance"] = self.instance
-            self.deliver(data)
+            data = decode_helper_output(stdout)
+            if mode == "refresh":
+                data["clientInstance"] = self.instance
+                self.native_targets = {r["nativeTarget"] for page in data["pages"].values()
+                                       for r in page["rows"] if isinstance(r.get("nativeTarget"), str)}
+                self.deliver(data)
+            else:
+                if mode == "action" and (not isinstance(data, dict) or data.get("target") != context["target"] or data.get("operation") != context["operation"] or not isinstance(data.get("result"), str)):
+                    raise ValueError("Uncorrelated action result")
+                self.native_reply({**data, **({"id": context["id"]} if context else {})})
         except Exception:
-            self.deliver(None)
+            if mode == "refresh":
+                self.native_targets.clear()
+                self.deliver(None)
+            else:
+                self.native_reply({**(context or {}), "result": "UNKNOWN_FINAL_STATE" if mode == "action" else "UNAVAILABLE",
+                                   "reason": "Native helper did not return a usable result"})
 
     def close(self, *_args):
         self.closed = True
@@ -92,11 +208,16 @@ class ManagerWindow:
 
 def main():
     parser = argparse.ArgumentParser(description="Prime Manager native application")
-    parser.add_argument("--socket", default=os.environ.get("PRIME_CORE_SOCKET", "/run/prime/core.sock"))
+    parser.add_argument("--backend", choices=["linux", "prime"], default=None)
+    parser.add_argument("--socket", default=None, help="Select Prime adapter explicitly")
     args = parser.parse_args()
-    if not os.path.isabs(args.socket):
+    backend = args.backend or ("prime" if args.socket else "linux")
+    socket_path = args.socket or os.environ.get("PRIME_CORE_SOCKET", "/run/prime/core.sock")
+    if args.socket and backend != "prime":
+        parser.error("--socket requires the Prime backend")
+    if backend == "prime" and not os.path.isabs(socket_path):
         parser.error("Core socket must be an absolute path")
-    ManagerWindow(args.socket)
+    ManagerWindow(socket_path if backend == "prime" else None, backend)
     Gtk.main()
 
 if __name__ == "__main__":

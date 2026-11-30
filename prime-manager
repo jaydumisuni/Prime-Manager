@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if ! command -v node >/dev/null 2>&1 || ! /usr/bin/python3 -c 'import gi; gi.require_version("Gtk","3.0"); gi.require_version("WebKit2","4.1")' >/dev/null 2>&1; then
+    printf '%s\n' 'Prime Manager requires Node.js, Python 3, GTK 3 and WebKitGTK 4.1 introspection.' >&2
+    exit 1
+fi
+exec /usr/bin/python3 "$root/app/desktop/manager.py" "$@"

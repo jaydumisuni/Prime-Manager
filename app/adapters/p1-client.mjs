@@ -3,8 +3,10 @@ import {P1_ROUTES,P1_VERSION,selectP1Version,projectP1Reads} from './p1-read.mjs
 // Refresh requests coalesce. A closed client never publishes a late reply.
 const MAX_RESPONSE=4*1024*1024;
 const MAX_NODES=65536,MAX_DEPTH=32;
-export function decodeP1Response(bytes){
- if(!(bytes instanceof Uint8Array)||bytes.length>MAX_RESPONSE)throw Error('RESPONSE_LIMIT');
+export function decodeP1Response(bytes,{maxBytes=MAX_RESPONSE,maxNodes=MAX_NODES}={}){
+ if(!Number.isInteger(maxBytes)||maxBytes<1||maxBytes>12*1024*1024||
+    !Number.isInteger(maxNodes)||maxNodes<1||maxNodes>300000)throw Error('INVALID_DECODE_LIMIT');
+ if(!(bytes instanceof Uint8Array)||bytes.length>maxBytes)throw Error('RESPONSE_LIMIT');
  const raw=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
  let pos=0,nodes=0;
  const ws=()=>{while(pos<raw.length&&' \t\r\n'.includes(raw[pos]))pos++;};
@@ -25,7 +27,7 @@ export function decodeP1Response(bytes){
  }
  const primitive=/(?:true|false|null|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)/y;
  function scan(depth){
-  ws();if(++nodes>MAX_NODES||depth>MAX_DEPTH)throw Error('RESPONSE_SHAPE_LIMIT');
+  ws();if(++nodes>maxNodes||depth>MAX_DEPTH)throw Error('RESPONSE_SHAPE_LIMIT');
   if(raw[pos]==='{'){
    pos++;ws();const keys=new Set();
    if(raw[pos]==='}'){pos++;return;}

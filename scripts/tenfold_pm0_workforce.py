@@ -44,6 +44,12 @@ def main():
         ("desktop-read", "Prove Manager native Unix read transport and desktop projection", view_scope + read_scope + ("tests/desktop-read.test.mjs",), ("node","--test","tests/desktop-read.test.mjs")),
         ("p1-deep-detail", "Prove existing P1 hardware and storage detail", view_scope + ("app/adapters/p1-details.mjs","tests/p1-details.test.mjs"), ("node","--test","tests/p1-details.test.mjs")),
         ("managed-view", "Prove normalized inventory and structured inspection presentation", view_scope + ("app/model/inventory.mjs","tests/managed-view.test.mjs"), ("node","--test","tests/managed-view.test.mjs")),
+        ("native-linux-view", "Prove standalone native projection without Prime Core", view_scope + ("app/providers/linux-view.mjs","tests/linux-view.test.mjs"), ("node","--test","tests/linux-view.test.mjs")),
+        ("native-linux-proof", "Prove native reads and disposable process lifecycle", ("app/providers/linux_native.py","tests/linux_native_proof.py"), ("/usr/bin/python3","-B","tests/linux_native_proof.py")),
+        ("native-resource-contract", "Prove native resource input and independent kernel readback semantics", ("app/providers/linux_native.py","tests/linux_resource_proof.py"), ("/usr/bin/python3","-B","tests/linux_resource_proof.py")),
+        ("native-rates", "Prove exact per-device counter rate and continuity", ("app/desktop/native-rates.js","tests/native-rates.test.mjs"), ("node","--test","tests/native-rates.test.mjs")),
+        ("native-snapshot", "Prove native bounded snapshot parser and identity", read_scope + ("app/providers/linux-snapshot.mjs","tests/linux-snapshot.test.mjs"), ("node","--test","tests/linux-snapshot.test.mjs")),
+        ("native-bridge", "Prove native helper failure identity and real disposable action response loss", ("app/desktop/manager.py","app/providers/linux_native.py","tests/native_bridge_proof.py"), ("/usr/bin/python3","-B","tests/native_bridge_proof.py")),
         ("exit-ledger", "Verify recorded functional PM0 freeze and gate coverage", ("ROADMAP.md","docs/PM0_EXIT_LEDGER.json","docs/PM0_FREEZE.json","scripts/check_pm0_ledger.py"), ("python3","scripts/check_pm0_ledger.py")),
     ]
     ledger=json.loads((ROOT/"docs/PM0_EXIT_LEDGER.json").read_text())
