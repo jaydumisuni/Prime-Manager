@@ -9,7 +9,7 @@ const trace=[];
 const read=createP1UnixReader(socket,x=>trace.push(x)),raw={};
 const client=new P1ReadClient(async req=>{
  const reply=await read(req);
- if(reply.status===200&&['/v1/hardware','/v1/storage'].includes(req.path))raw[req.path.slice(4)]=reply.body;
+ if(reply.status===200&&['/v1/hardware','/v1/storage','/v1/capabilities'].includes(req.path))raw[req.path.slice(4)]=reply.body;
  return reply;
 },1500);
 try{

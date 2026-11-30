@@ -16,9 +16,16 @@ const rows=(data,key,mapper)=>{
  return out;
 };
 const device=(id,title,identity,driver,detail)=>({id,title,identity,driver,detail:clean(detail)});
-export function projectP1Details(p1,{hardware=null,storage=null}={}){
- const result={hardware:[],accessories:{},mounts:{},storageSummary:{},firmware:{},usb:[],sourceLimits:[]};
+export function projectP1Details(p1,{hardware=null,storage=null,capabilities=null}={}){
+ const result={hardware:[],accessories:{},mounts:{},storageSummary:{},firmware:{},usb:[],sourceLimits:[],generation:null};
  if(p1?.state!=='PROJECTED')return result;
+ if(p1.capabilityState==='OBSERVED'&&scoped(capabilities,p1)&&Array.isArray(capabilities.capabilities)){
+  const c=capabilities.capabilities.find(x=>x?.capability_id==='prime.generation.current');
+  if(c?.capability_version==='1.0.0'&&c.provider?.generation_id===p1.host.generation&&c.placement?.host_id===p1.host.id&&
+     ['AVAILABLE','DEGRADED'].includes(c.availability)&&['STAGED','BOOT_TRY','HEALTH_PROVING','KNOWN_GOOD','REJECTED','ROLLED_BACK','RECOVERY'].includes(c.resources?.state)){
+   result.generation={state:c.resources.state,bootAttempts:exact(c.resources.boot_attempts_remaining)};
+  }
+ }
  const h=p1.hardware?.data,g=hardware?.graph;
  if(p1.hardware?.state==='OBSERVED'&&scoped(hardware,p1)&&g?.schema==='prime.hardware-graph.v1'&&
     exact(g.revision)===h.revision&&g.observed_at===h.observedAt){

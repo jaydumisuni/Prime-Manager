@@ -58,3 +58,18 @@ test('read transport refuses unrecognized routes and POST without connecting',as
  await assert.rejects(reader({method:'POST',path:'/v1/system/power'}),/UNSUPPORTED_READ/);
  await assert.rejects(reader({method:'GET',path:'/v1/processes'}),/UNSUPPORTED_READ/);
 });
+test('network links have link-specific columns, never socket endpoint labels',()=>{
+ const p1={state:'PROJECTED',version:'1.0',host:{id:h,generation:'g',architecture:'x86_64'},capabilities:[],
+  system:{state:'OBSERVED',data:{observedAt:'fixture',links:[{interface:'eth0',wireless:false,carrier:true,state:'up'}],supplies:[],thermal:[]}}};
+ const v=desktopProjection(matrix,p1,{kind:'CONTRACT_FIXTURE'});
+ assert.deepEqual(v.pages.Network.columns,['Interface','Wireless','Carrier','Link state']);
+ assert.deepEqual(v.pages.Network.rows[0].cells.map(c=>c.value),['eth0','No','Yes','up']);
+ assert.equal(v.pages.Network.deep.find(x=>x.title==='Sockets / listeners').state,'UNAVAILABLE');
+});
+test('capability health is presented as source status, not diagnostic causality',()=>{
+ const v=desktopProjection(matrix,{state:'PROJECTED',version:'1.0',host:{id:h,generation:'g'},capabilityState:'OBSERVED',
+ capabilities:[{id:'prime.exec.native',version:'1.0.0',reportedHealth:'UNKNOWN',reportedAvailability:'UNAVAILABLE'}]},{kind:'CONTRACT_FIXTURE'});
+ assert.deepEqual(v.pages.Diagnostics.columns,['Capability','Reported health','Reported availability']);
+ assert.equal(v.pages.Diagnostics.rows[0].cells[2].value,'UNAVAILABLE');
+ assert.equal(v.pages.Diagnostics.rows[0].detail['Root cause'],undefined);
+});

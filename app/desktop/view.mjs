@@ -66,8 +66,11 @@ export function desktopProjection(matrix,p1,transport,details={},managed=null){
    'Partial hardware enumeration; input-device logical class not inferred');
   pages.Accessories.groups=p1.accessories.classes.map(g=>g.name);
  }
+ // Link inventory and connection inventory are different views. Never place
+ // interface identities under socket endpoint or process column labels.
+ pages.Network.columns=['Interface','Wireless','Carrier','Link state'];
  if(sys){
-  populate('Network',sys.links.map(l=>row('link:'+l.interface,[null,l.interface,null,l.state],{'Interface':l.interface,'Carrier':label(l.carrier),'Wireless':label(l.wireless),'Observed at':sys.observedAt})),
+  populate('Network',sys.links.map(l=>row('link:'+l.interface,[l.interface,label(l.wireless),label(l.carrier),l.state],{'Interface':l.interface,'Carrier':label(l.carrier),'Wireless':label(l.wireless),'Observed at':sys.observedAt})),
    'Link facts only; process/socket attribution and internet reachability unavailable');
   populate('Power',[
    ...sys.supplies.map(p=>row('supply:'+p.name,[p.name,p.percent===null?p.status:p.percent+'%',p.online===null?null:label(p.online)],{'Energy source':p.type,'Battery':p.percent===null?null:p.percent+'%','Observed at':sys.observedAt})),
@@ -87,6 +90,13 @@ export function desktopProjection(matrix,p1,transport,details={},managed=null){
   pages.Storage.deep.unshift({title:'Mount accounting / generation usage',state:'PARTIAL',reason:'Source-reported mount accounting; SMART/wear are separate',facts:details.storageSummary});
  }
  if(connected)applyManagedInventory(pages,managed,p1.host);
+ if(connected&&p1.capabilityState==='OBSERVED'){
+  populate('Diagnostics',p1.capabilities.map(c=>row('cap:'+c.id,[c.id,c.reportedHealth,c.reportedAvailability],
+   {'Source':'Prime capability descriptor','Capability version':c.version,'Reported availability':c.reportedAvailability,
+    'Reported health':c.reportedHealth})),
+   'Capability status, not inferred root-cause findings');
+  pages.Diagnostics.columns=['Capability','Reported health','Reported availability'];
+ }
  const overview=[
   {label:'CPU',...cell(null),note:'Utilization unavailable'},
   {label:'Memory',...cell(capacity(h?.memoryBytes)),note:'Physical capacity, not usage'},
@@ -98,7 +108,7 @@ export function desktopProjection(matrix,p1,transport,details={},managed=null){
  const failedRead=transport?.reads?.find(r=>r.path==='/v1/versions');
  const reason=failedRead?.error==='ENOENT'?'Core socket not present':failedRead?.error==='ECONNREFUSED'?'Core socket not accepting connections':failedRead?.status===404?'Endpoint is not a P1 Core':failedRead?.error??p1?.reason??'NO_RESPONSE';
  const source={state:connected?'CONNECTED':'UNAVAILABLE',reason:connected?null:reason,
-  host:connected?p1.host:null,version:connected?p1.version:null,health:health?.reported??null,healthObservedAt:health?.observedAt??null,limitations:details.sourceLimits??[],
+  host:connected?p1.host:null,version:connected?p1.version:null,health:health?.reported??null,healthObservedAt:health?.observedAt??null,limitations:details.sourceLimits??[],generation:details.generation??null,
   transport,capabilities:connected?p1.capabilities:[]};
  return {schema:'manager.desktop.view.v1',source,pages,overview,receivedAt:new Date().toISOString(),
   history:['CPU usage','Memory usage','Disk I/O','Network'].map(label=>({label,state:'UNAVAILABLE'}))};

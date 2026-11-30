@@ -19,7 +19,7 @@ function nav(){
 function metric(m){return '<div class="glass metric"><label>'+esc(m.label)+'</label><div class="value '+(m.state==='UNAVAILABLE'?'muted':'accent')+'">'+esc(show(m.value))+'</div><small>'+esc(m.note??(m.state==='UNAVAILABLE'?'No source reading':'Source reported'))+'</small></div>';}
 function sourcePanel(){
  const s=view.source;
- return '<div class="glass panel source-summary"><div class="panel-title">Prime source</div><div class="summary-row"><span>Interface</span><span>'+esc(s.version??'Unavailable')+'</span></div><div class="summary-row"><span>Host</span><span>'+esc(s.host?.id)+'</span></div><div class="summary-row"><span>Generation</span><span>'+esc(s.host?.generation)+'</span></div><div class="summary-row"><span>Core health</span><span>'+esc(s.health)+'</span></div><div class="summary-row"><span>Refresh receipt</span><span>'+esc(view.receivedAt)+'</span></div><div class="notice">'+esc(s.transport?.socket)+' · '+esc(s.reason??'Source observations are independent, not a single machine snapshot')+'</div></div>';
+ return '<div class="glass panel source-summary"><div class="panel-title">Prime source</div><div class="summary-row"><span>Interface</span><span>'+esc(s.version??'Unavailable')+'</span></div><div class="summary-row"><span>Host</span><span>'+esc(s.host?.id)+'</span></div><div class="summary-row"><span>Generation</span><span>'+esc(s.host?.generation)+'</span></div><div class="summary-row"><span>Generation state</span><span>'+esc(s.generation?.state)+'</span></div><div class="summary-row"><span>Core health</span><span>'+esc(s.health)+'</span></div><div class="summary-row"><span>Refresh receipt</span><span>'+esc(view.receivedAt)+'</span></div><div class="notice">'+esc(s.transport?.socket)+' · '+esc(s.reason??'Source observations are independent, not a single machine snapshot')+'</div></div>';
 }
 function currentRows(d){
  let rows=d.rows.filter(r=>r.cells.some(c=>show(c.value).toLowerCase().includes(query.toLowerCase()))||r.group?.toLowerCase().includes(query.toLowerCase()));
@@ -82,6 +82,11 @@ window.managerReceive=function(payload){
  pending=false;$('#refresh').disabled=paused;
  if(paused)return;
  if(!payload||payload.schema!=='manager.desktop.view.v1'){$('#online').textContent='READER ERROR';$('#online').classList.add('off');view=null;$('#main').innerHTML='<div class="glass panel" role="status">Prime reader unavailable. Refresh to retry.</div>';return;}
+ if(view)for(const n of pages){
+  if(JSON.stringify(view.pages[n]?.columns)!==JSON.stringify(payload.pages[n]?.columns)){
+   columnsByPage.delete(n);if(page===n){sort=null;offset=0;selected=null;}
+  }
+ }
  if(view?.source.host?.id!==payload.source.host?.id||view?.source.host?.generation!==payload.source.host?.generation)selected=null;
  // Preserve keyboard focus and ongoing search while refreshing.
  const active=document.activeElement;

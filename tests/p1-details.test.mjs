@@ -40,3 +40,10 @@ test('unsafe numeric sizes are omitted, duplicate device identifiers not collaps
  assert.equal(d.hardware.find(x=>x.id==='block:nvme0n1').detail.Size,undefined);
  assert.ok(!d.hardware.some(x=>x.id.startsWith('pci:')));
 });
+test('generation state requires scoped existing generation capability',()=>{
+ const p={...p1,capabilityState:'OBSERVED'};
+ const capabilities={...scope,capabilities:[{capability_id:'prime.generation.current',capability_version:'1.0.0',
+ provider:{generation_id:'g'},placement:{host_id:'h'},availability:'AVAILABLE',resources:{state:'HEALTH_PROVING',boot_attempts_remaining:2}}]};
+ assert.deepEqual(projectP1Details(p,{capabilities}).generation,{state:'HEALTH_PROVING',bootAttempts:'2'});
+ assert.equal(projectP1Details(p,{capabilities:{...capabilities,host_id:'other'}}).generation,null);
+});
