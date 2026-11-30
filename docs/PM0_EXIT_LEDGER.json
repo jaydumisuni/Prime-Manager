@@ -240,7 +240,7 @@
   "frozen_source": "24c12690f1d3f7e3adc16cfd0e5e0b8c422805ca",
   "freeze_receipt": "docs/PM0_FREEZE.json",
   "scope_amendment": {
-    "status": "OPEN",
+    "status": "ACCEPTED",
     "authority": "Owner clarified: complete standalone Manager first, including Ubuntu/Linux and separately supported PC platforms; later integrate the complete feature into Prime OS.",
     "active_roadmap_blob_sha": "8850243bad11ba58a0464151348e447117ba2d48",
     "affected_gates": [
@@ -248,15 +248,16 @@
         "gate": 2,
         "previous_requirement": "Manager-facing typed capability interfaces are defined against available Prime interfaces",
         "requirement": "Manager-facing typed capability interfaces cover native host and Prime adapters",
-        "state": "OPEN"
+        "state": "ACCEPTED"
       },
       {
         "gate": 23,
         "previous_requirement": "Manager consumes available platform interfaces without direct Host workarounds",
         "requirement": "Manager implements supported native host interfaces in standalone mode and consumes Prime-owned interfaces in Prime mode",
-        "state": "OPEN"
+        "state": "ACCEPTED"
       }
     ],
-    "qualification": "Prior PM0 freeze is historical; standalone native backend contract delta requires independent review and proof before PM1 exit. PM1/PM1.5/PM2 are open; missing Prime Core is not a standalone blocker."
+    "qualification": "Native Linux/Prime adapter functional contract delta reviewed and proven at 7c0274c6d9405fb512fad5ef2dc269ff490a7fc6. PM1, PM1.5 and PM2 remain open; historical PM0 freeze unchanged.",
+    "receipt": "docs/PM0_NATIVE_CONTRACT_AMENDMENT.json"
   }
 }
