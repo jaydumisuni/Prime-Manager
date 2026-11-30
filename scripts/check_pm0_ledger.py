@@ -8,7 +8,15 @@ root = Path(__file__).resolve().parents[1]
 raw = (root / "ROADMAP.md").read_bytes()
 ledger = json.loads((root / "docs/PM0_EXIT_LEDGER.json").read_text())
 assert ledger["schema"] == "prime.manager.pm0-exit-ledger.v1"
-assert hashlib.sha256(raw).hexdigest() == ledger["roadmap_sha256"]
+amendment = ledger.get("scope_amendment")
+if amendment:
+    # The original SHA-256 remains the historical freeze binding. The
+    # current roadmap is bound separately to the exact Git content blob.
+    blob = b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw
+    assert hashlib.sha1(blob).hexdigest() == amendment["active_roadmap_blob_sha"]
+    assert amendment["status"] in {"OPEN", "ACCEPTED"}
+else:
+    assert hashlib.sha256(raw).hexdigest() == ledger["roadmap_sha256"]
 # Scope regression: the only security reference in the roadmap is the explicit exclusion.
 roadmap = raw.decode()
 scope_line = next(l for l in roadmap.splitlines() if l.startswith("Security architecture, design, implementation and qualification belong"))
@@ -23,7 +31,18 @@ requirements = [(int(n), t.rstrip(";.")) for n,t in re.findall(r"^([0-9]+)\. (.+
 assert len(requirements) == 20
 assert ledger["withdrawn_original_gate_ids"] == [3,4,16,17,18,20]
 assert set(n for n,_ in requirements).isdisjoint(ledger["withdrawn_original_gate_ids"])
-assert [(g["gate"],g["requirement"]) for g in ledger["gates"]] == requirements
+historical = {g["gate"]: g["requirement"] for g in ledger["gates"]}
+active = dict(historical)
+if amendment:
+    delta = amendment["affected_gates"]
+    assert {g["gate"] for g in delta} == {2, 23} and len(delta) == 2
+    for g in delta:
+        assert historical[g["gate"]] == g["previous_requirement"]
+        assert g["state"] == amendment["status"]
+        active[g["gate"]] = g["requirement"]
+    assert "native host and Prime adapters" in active[2]
+    assert "standalone mode" in active[23]
+assert list(active.items()) == requirements
 if ledger["status"] == "OPEN":
     assert all(g["state"] in {"OPEN","CANDIDATE"} and g["remaining"] for g in ledger["gates"])
     print("PASS: 20/20 functional exit requirements tracked; no accepted gate inferred")
@@ -36,6 +55,8 @@ else:
     assert receipt["accepted_gates"] == [g["gate"] for g in ledger["gates"]]
     assert receipt["frozen_source"] == ledger["frozen_source"]
     assert receipt["reviewed_roadmap_sha256"] == ledger["reviewed_roadmap_sha256"]
+    if amendment:
+        assert receipt["current_roadmap_sha256"] == ledger["roadmap_sha256"]
     review = receipt["review"]["state"]
     assert review["commit_sha"] == receipt["frozen_source"]
     assert review["status"] == "completed"
@@ -50,3 +71,5 @@ else:
     assert receipt["owner_instruction"]["text"] == "proceed"
     assert receipt["manager_instance_decision"]["model"] == "MULTIPLE_INDEPENDENT_CLIENT_INSTANCES"
     print("PASS: 20/20 historical PM0 functional gates accepted; recorded freeze; PM1 open")
+    if amendment:
+        print("Standalone native-provider contract amendment:", amendment["status"], "(not inferred from historical freeze)")
