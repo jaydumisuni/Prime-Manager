@@ -2,12 +2,15 @@
 import sys
 import subprocess
 import os
+import tempfile
+import time
 from pathlib import Path
 import unittest
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"app/desktop"))
 from manager import ManagerWindow, decode_helper_output
 from gi.repository import Gio, GLib
+from native_receipts import ReceiptJournal
 
 class FakeProcess:
     def __init__(self,output,success=True):
@@ -69,5 +72,64 @@ class BridgeProof(unittest.TestCase):
         finally:
             child.kill()
             child.wait(timeout=3)
+
+    def test_durable_receipt_survives_close_after_real_effect(self):
+        provider=Path(__file__).resolve().parents[1]/"app/providers/linux_native.py"
+        sys.path.insert(0,str(provider.parent))
+        import linux_native as native
+        child=subprocess.Popen(["sleep","30"])
+        try:
+            target=native.identity(native.boot(),native.proc_stat(child.pid))
+            context={"id":"closed-client","target":target,"operation":"suspend"}
+            wrapper="import subprocess,sys,time; subprocess.run(sys.argv[1:],stdout=subprocess.DEVNULL,check=True); time.sleep(20)"
+            with tempfile.TemporaryDirectory() as d:
+                path=Path(d)/"receipts.sqlite3"
+                w=ManagerWindow.__new__(ManagerWindow)
+                w.closed=False;w.process=None;w.job=None;w.job_context=None
+                w.receipts=ReceiptJournal(path)
+                w.native_reply=lambda value:None
+                w.start_job([sys.executable,"-c",wrapper,sys.executable,str(provider),"action",target,"suspend"],"action",context)
+                deadline=time.monotonic()+5
+                while time.monotonic()<deadline and native.proc_stat(child.pid)["state"] not in {"T","t"}:
+                    time.sleep(.02)
+                self.assertIn(native.proc_stat(child.pid)["state"],{"T","t"})
+                helper=w.process
+                w.close()
+                helper.wait(None)
+                reopened=ReceiptJournal(path)
+                rows=reopened.list()
+                self.assertEqual(len(rows),1)
+                self.assertEqual(rows[0]["id"],context["id"])
+                self.assertEqual(rows[0]["result"],"UNKNOWN_FINAL_STATE")
+                self.assertTrue(rows[0]["historical"])
+                with self.assertRaises(ValueError):reopened.begin(context)
+                self.assertIn(native.proc_stat(child.pid)["state"],{"T","t"})
+        finally:
+            child.kill()
+            child.wait(timeout=3)
+
+    def test_receipt_capacity_and_failed_storage(self):
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"receipts.sqlite3"
+            j=ReceiptJournal(path,limit=2)
+            a={"id":"a","operation":"stop","target":"unit-a"}
+            b={"id":"b","operation":"stop","target":"unit-b"}
+            c={"id":"c","operation":"stop","target":"unit-c"}
+            j.begin(a);j.begin(b)
+            with self.assertRaises(ValueError):j.begin(c)
+            j.finish(b,{"result":"SUCCESS","reason":"Observed"})
+            j.begin(c)
+            self.assertEqual({x["id"] for x in j.list()},{"a","c"})
+            self.assertTrue(all(x["result"]=="UNKNOWN_FINAL_STATE" for x in j.list()))
+            w=ManagerWindow.__new__(ManagerWindow)
+            w.closed=False;w.process=None;w.job=None;w.job_context=None
+            w.receipts=ReceiptJournal(Path(d)/"missing"/"receipts.sqlite3")
+            # A file in place of the parent directory is a real storage error.
+            (Path(d)/"missing").write_text("not a directory")
+            results=[];w.native_reply=results.append
+            w.start_job(["/bin/false"],"action",a)
+            self.assertIsNone(w.process)
+            self.assertEqual(results[0]["result"],"UNAVAILABLE")
+            self.assertEqual(results[0]["id"],a["id"])
 
 if __name__=="__main__":unittest.main()

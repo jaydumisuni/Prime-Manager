@@ -12,7 +12,7 @@ from pathlib import Path
 import sqlite3
 
 LIMIT = 512
-MAX_RECORD = 65536
+MAX_RECORD = 8192
 
 def utc():
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -67,6 +67,9 @@ class ReceiptJournal:
         fields=("result","reason","readback","observed","scope","coverage","captured","property","requested")
         final={**{k:reply[k] for k in fields if k in reply},**context,"historical":True}
         final.setdefault("observed",utc())
+        for k in ("reason","readback"):
+            if isinstance(final.get(k),str) and len(final[k])>512:
+                final[k]=final[k][:512]+"… (receipt truncated)"
         raw=self.encode(final)
         c=self.connect()
         try:
