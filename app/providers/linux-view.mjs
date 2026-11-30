@@ -22,7 +22,7 @@ export function nativeView(matrix,s){
  fill('Processes',['Process','PID','Parent PID','RSS','State'],proc.map(x=>({
   ...row(x.id,[x.name,x.pid,x.ppid,bytes(x.rss),x.state],kv({'Process instance':x.id,'Executable':x.executable,'Owner':x.owner,'UID':x.uid,
    'Cgroup':x.cgroup,'Thread count':x.threads,'Nice':x.nice,'Affinity':x.affinity,'Start ticks':String(x.start),'CPU ticks':String(x.ticks),
-   'Virtual memory':bytes(x.virtual),'Swap':kib(x.swap)})),nativeTarget:x.id
+   'Virtual memory':bytes(x.virtual),'Swap':kib(x.swap)})),nativeTarget:x.id,nativeKind:'process'
  })), 'Linux procfs; PID plus boot and start ticks identify an instance',s.process_coverage);
  const groups=new Map();
  for(const x of proc)if(x.cgroup){
@@ -37,8 +37,8 @@ export function nativeView(matrix,s){
   ...row(x.id,[x.name,x.pid,x.owner,null,bytes(x.rss),null,'Process',x.state],kv({'Executable':x.executable,'Cgroup':x.cgroup,'Owner':x.owner,'PID':x.pid,'Threads':x.threads})),nativeTarget:x.id
  })), 'Live native process inventory; rates require successive samples',s.process_coverage);
  const services=s.services??[],activation=s.activation??[];
- fill('Services',['Service','Scope','Load','State'],services.map(x=>row(x.id,[x.name,x.scope,x.load,x.active+'/'+x.sub],
-  {Description:x.description,Scope:x.scope,'Native active state':x.active,'Native substate':x.sub})), 'Loaded systemd services; system and user scopes are independent');
+ fill('Services',['Service','Scope','Load','State'],services.map(x=>({...row(x.id,[x.name,x.scope,x.load,x.active+'/'+x.sub],
+  kv({Description:x.description,Scope:x.scope,'Native active state':x.active,'Native substate':x.sub,...x.facts})),nativeTarget:x.target??null,nativeKind:'service'})), 'Loaded systemd services; system and user scopes are independent');
  fill('Automation',['Automation','Scope','Activation policy'],activation.map(x=>row(x.id,[x.name,x.scope,x.state],{'Unit file state':x.state})),
   'Native systemd unit-file state; timers, cron and desktop startup sources not yet integrated');
  set('Services',{'User running':s.service_coverage?.user?services.filter(x=>x.scope==='user'&&x.active==='active').length:null,
