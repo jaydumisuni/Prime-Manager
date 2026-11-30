@@ -5,7 +5,7 @@
 **Authority:** THETECHGUY DIGITAL SOLUTIONS / Prime Manager product architecture
 **Scope authority:** current canonical roadmap
 **Status:** **MANAGER FUNCTIONAL ROADMAP**
-**Review state:** PM0 functional baseline frozen; PM1 is the current implementation phase
+**Review state:** PM0 historical functional baseline frozen; standalone native-provider amendment pending proof; PM1 is the current implementation phase
 
 ---
 
@@ -97,7 +97,7 @@ Manager owns the common application, backend selection, navigation, tables, grap
 
 ## AgentOps
 
-AgentOps owns semantic Operation lifecycle. Prime owns typed machine actions. A Prime Host action may be correlated with an AgentOps Operation but is not a competing AgentOps operation model.
+AgentOps owns semantic Operation lifecycle. Manager native backends perform typed host actions; the Prime adapter consumes Prime-owned actions. A host action may correlate with an AgentOps Operation without competing with its lifecycle model.
 
 ## Ptah
 
@@ -157,7 +157,7 @@ Hardware covers internal system components. Accessories groups attached devices 
 
 ## Goal
 
-Freeze Manager-facing functional semantics, source ownership, presentation and conformance before implementation. Prime Manager owns its client-side interfaces and fixtures; upstream platform contracts remain with their owners.
+Freeze Manager-facing functional semantics, source ownership, presentation and conformance before implementation. Manager owns its native backend contracts and implementation; Prime-owned platform contracts remain with Prime. The prior PM0 freeze remains historical evidence, while the native-provider contract amendment requires qualification.
 
 ---
 
@@ -204,7 +204,7 @@ Dynamic projections should carry enough metadata to establish:
 - observation scope;
 - limitations.
 
-Different capability families may have independent consistency/revision domains. Manager must not imply that the entire machine was observed atomically unless Prime explicitly guarantees it.
+Different capability families may have independent consistency/revision domains. Manager must not imply that the entire machine was observed atomically unless the selected source explicitly guarantees it.
 
 ---
 
@@ -244,7 +244,7 @@ Manager persistence is split into:
 
 Old Host snapshots/actions may remain historical lineage evidence but never become current state on a newly identified Host.
 
-If cloned storage produces ambiguous/forked Host identity, fleet mutation remains unavailable until Prime Host identity authority resolves it.
+If cloned storage produces ambiguous/forked Host identity, fleet mutation remains unavailable until the responsible host identity source resolves it.
 
 ---
 
@@ -292,7 +292,7 @@ Use a portable workload lifecycle class such as:
 
 Providers may expose richer native detail.
 
-Each backend declares whether a workload instance can survive Core restart, Host reboot or Provider reconnect. Continuity must be mechanically proven. Otherwise Prime creates a new workload instance identity or reports the prior state interrupted/unknown.
+Each backend declares whether a workload instance can survive backend restart, Host reboot or Provider reconnect. Continuity must be mechanically proven. Otherwise the responsible backend creates a new workload instance identity or reports the prior state interrupted/unknown.
 
 Completion should carry a portable class such as SUCCEEDED, FAILED, TERMINATED, CRASHED, INTERRUPTED or UNKNOWN plus optional domain-native status.
 
@@ -315,7 +315,7 @@ Manager expects source-provided live workload information containing:
 - quiescence classification;
 - action availability.
 
-Core restart reconstructs only what can be mechanically recovered.
+Backend or backend restart reconstructs only what can be mechanically recovered.
 
 ---
 
@@ -329,13 +329,13 @@ Use available native workload group and service supervision semantics on standal
 
 PID alone is never mutation identity.
 
-Use the source-provided reuse-safe process identity. After Core restart, unknown continuity remains unknown until the source establishes it.
+Use the source-provided reuse-safe process identity. After backend restart, unknown continuity remains unknown until the source establishes it.
 
 A process can `exec()` a different image without changing PID, so action-relevant process state must use revision domains/precondition tokens for instance lifecycle, image state, ownership, workload membership and operation availability.
 
 Telemetry has its own sample sequence.
 
-Processes may expose scoped PID aliases across namespaces. Prime process identity remains canonical.
+Processes may expose scoped PID aliases across namespaces. The responsible native or Prime source supplies the canonical process-instance identity.
 
 ---
 
@@ -438,7 +438,7 @@ Older clients may safely ignore allowed additive unknown event classes but must 
 
 Transport/framing version is distinct from Core envelope, capability semantic version and payload/evidence schema version.
 
-Prime may migrate from bounded HTTP/JSON request/response to a framed stream while preserving workload/process semantics.
+A backend may use in-process calls, bounded request/response or a framed stream while preserving workload/process semantics.
 
 Slow/flooding telemetry must never starve control-plane actions.
 
@@ -517,7 +517,7 @@ Freeze exact meanings for CPU, memory, swap, pressure, storage/I/O, network, GPU
 
 Every percentage identifies its denominator, for example Host capacity, one logical CPU, assigned vCPU set, workload quota or memory limit.
 
-Every metric states provenance such as Core-observed, Provider-observed/attested, derived, estimated, shared, unattributed, unsupported or unavailable.
+Every metric states provenance such as native-source-observed, Core-observed, Provider-observed/attested, derived, estimated, shared, unattributed, unsupported or unavailable.
 
 Every metric states accounting domain and whether it is summable with another metric.
 
@@ -687,9 +687,9 @@ Each scope has explicit reconciliation semantics.
 
 For reboot/recovery/Core replacement, consume the source-provided persistent operation result and reconcile after reconnect.
 
-Where a handoff/action ID can be carried across boot, use it. Otherwise Prime may prove that a later boot happened without falsely claiming that this particular action caused it.
+Where a handoff/action ID can be carried across boot, use it. Otherwise the selected source may prove that a later boot happened without falsely claiming that this particular action caused it.
 
-After Core restart, Manager queries the source for the recorded action result instead of redispatching accepted work.
+After backend restart, Manager queries the source for the recorded action result instead of redispatching accepted work.
 
 ---
 
@@ -741,7 +741,7 @@ Manager must remain responsive under pressure with bounded CPU, memory, I/O, tel
 
 # 53. PM0 deterministic proof assets
 
-Provide deterministic Manager-local fixtures and a fake/replay Core adapter for normal Host/workload/process/service state, stable identity and PID reuse, process image change, service revision change, placement migration, Core/Provider restart, unknown enum/version, stream replay/gap/overflow, invalid strings, large counters, unavailable history and conflicting or duplicate operation results.
+Provide deterministic Manager-local fixtures and fake/replay native and Prime adapters for normal Host/workload/process/service state, stable identity and PID reuse, process image change, service revision change, placement migration, Core/Provider restart, unknown enum/version, stream replay/gap/overflow, invalid strings, large counters, unavailable history and conflicting or duplicate operation results.
 
 Test malformed data, nesting/cardinality bounds, serialization and schema/version evolution. Fixtures demonstrate Manager behavior, not live upstream capability.
 
@@ -1088,7 +1088,7 @@ Prove stale target fence rejection, wrong Provider epoch, replacement, duplicate
 
 # 75. Action lifecycle fault injection
 
-Inject failure before submission, after acceptance, before dispatch, after dispatch before response, after commit before final result, after final result before client delivery, after Manager closes, during Core restart and across Host reboot where relevant. Prove truthful reconciliation and no client-initiated duplicate effect.
+Inject failure before submission, after acceptance, before dispatch, after dispatch before response, after commit before final result, after final result before client delivery, after Manager closes, during backend restart and across Host reboot where relevant. Prove truthful reconciliation and no client-initiated duplicate effect.
 
 ---
 
@@ -1294,7 +1294,7 @@ Provide serious troubleshooting without giving Manager unrestricted debug/kernel
 
 Combine mechanical events while preserving source, source sequence, Host/Core/Provider epoch, receipt ordering, clock uncertainty and proven causal correlation.
 
-Show explicit discontinuity markers for reboot, Core restart, Provider replacement, generation change, denominator/metric-semantic change.
+Show explicit discontinuity markers for reboot, backend restart, Provider replacement, generation change, denominator/metric-semantic change.
 
 Distinguish caused-by, mechanically-linked and temporally-correlated.
 
@@ -1302,7 +1302,7 @@ Distinguish caused-by, mechanically-linked and temporally-correlated.
 
 # 90. Diagnostics
 
-Where Prime earns explicit capability:
+Where the native or Prime backend exposes the required capability:
 
 - process sample;
 - thread/stack snapshot;
@@ -1324,7 +1324,7 @@ Raw dumps/memory captures use the source-provided artifact interface and report 
 
 Every Manager-built report records Manager revision, Host/generation, source capability/schema/version, observation times, missing fields and limitations and relevant artifact digests.
 
-The report is an artifact assembled from Prime truth, not a new machine authority.
+The report is assembled from source-reported native or Prime facts, not a new machine authority.
 
 ---
 
@@ -1404,7 +1404,7 @@ Manager failure may fail Manager product/release quality but does not automatica
 
 # 106. Recovery boundary
 
-When the source interface or required operation results are unavailable, Manager reports the limitation. Prime Recovery remains an independent fallback. Manager does not become a replacement recovery or power authority.
+When the source interface or required operation results are unavailable, Manager reports the limitation. Native recovery tools or Prime Recovery remain independent fallbacks. Manager is not a replacement recovery environment.
 
 ---
 
@@ -1424,7 +1424,7 @@ Record exact source revision, artifact digest, supported OS/backend/runtime vers
 
 # 109. P2+ component delivery
 
-After Prime component/package authority exists, Manager normally evolves as a first-party component. A Manager package must not patch image-owned Prime Core merely to obtain a missing capability.
+After Prime component/package delivery exists, the independently maintained Manager may also be delivered as a first-party component. A Manager package must not patch image-owned Prime Core merely to obtain a missing capability.
 
 # 110. Cross-roadmap cleanup
 
@@ -1477,7 +1477,7 @@ Review against the functional roadmap: source ownership, workload/process/servic
 
 > **An accepted operation is tracked to a source-reported result or explicit unknown state.**
 
-> **Persistent machine evidence is never Manager cache.**
+> **Manager display cache does not substitute for source-owned persistent machine evidence; native backend operation history records only facts it can substantiate.**
 
 > **Remote/guest resource values never silently enter local Host totals.**
 
@@ -1487,7 +1487,7 @@ Review against the functional roadmap: source ownership, workload/process/servic
 
 > **Persistent Profile/Policy/service-definition changes create/version authority rather than rewriting history.**
 
-> **Manager remains useful under machine pressure without becoming more critical than Prime itself.**
+> **Manager remains useful under machine pressure without becoming more critical than the host OS.**
 
 > **A frozen contract disproven by evidence is amended and re-proven; Manager never privately patches around it.**
 
