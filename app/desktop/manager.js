@@ -2,7 +2,10 @@
 const $=s=>document.querySelector(s);
 const pages=['Overview','Workloads','Processes','Services','Compute','Hardware','Accessories','Storage','Network','Automation','Power','Diagnostics','Logs & Audit'];
 const esc=v=>String(v??'Unavailable').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const show=v=>v===null||v===undefined?'Unavailable':typeof v==='object'?JSON.stringify(v):String(v);
+// Keep directional controls visible as code points rather than allowing a
+// source label to visually reorder adjacent values.
+const displayString=v=>String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu,c=>'\\u'+c.codePointAt(0).toString(16).padStart(4,'0'));
+const show=v=>v===null||v===undefined?'Unavailable':displayString(typeof v==='object'?JSON.stringify(v):v);
 let view=null,page='Overview',query='',selected=null,sort=null,ascending=true,offset=0,paused=false,pending=false,theme='dark';
 const PAGE_SIZE=80,columnsByPage=new Map(),collapsed=new Set(),deepOffsets=new Map();
 let selectionSnapshot=null,nativePending=false,nativeReply=null,nativeDetails=new Map(),operationLog=[];

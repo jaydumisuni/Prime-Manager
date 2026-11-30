@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"app/desktop"))
-from manager import ManagerWindow
+from manager import ManagerWindow, decode_helper_output
 from gi.repository import Gio, GLib
 
 class FakeProcess:
@@ -19,6 +19,13 @@ class FakeProcess:
         return self.success
 
 class BridgeProof(unittest.TestCase):
+    def test_helper_parser_rejects_ambiguous_and_oversized_payloads(self):
+        for raw in ('{"a":1,"a":2}','{"n":NaN}', '['*33+'0'+']'*33, '"'+'a'*65537+'"'):
+            with self.subTest(size=len(raw)):
+                with self.assertRaises(ValueError):
+                    decode_helper_output(raw)
+        self.assertEqual(decode_helper_output('{"x":"9007199254740993"}'),{"x":"9007199254740993"})
+
     def test_failed_helper_retains_receipt(self):
         context={"id":"request-1","target":"process:fixture:123:1","operation":"set-priority","requested":"5"}
         for output,success in [("bad json",True),("{}",True),('{"target":"wrong","operation":"set-priority","result":"SUCCESS"}',True),("{}",False)]:

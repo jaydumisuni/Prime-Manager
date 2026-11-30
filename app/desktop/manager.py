@@ -13,6 +13,37 @@ from gi.repository import Gtk, WebKit2, Gio, Gdk
 
 ROOT = Path(__file__).resolve().parent
 
+def decode_helper_output(stdout):
+    if not isinstance(stdout,str) or len(stdout)>16*1024*1024:
+        raise ValueError("Native helper response limit")
+    def unique(pairs):
+        result={}
+        for k,v in pairs:
+            if k in result:
+                raise ValueError("Duplicate native helper member")
+            result[k]=v
+        return result
+    def invalid_constant(value):
+        raise ValueError("Non-finite native helper value")
+    data=json.loads(stdout,object_pairs_hook=unique,parse_constant=invalid_constant)
+    stack=[(data,0)]
+    count=0
+    while stack:
+        value,depth=stack.pop()
+        count+=1
+        if depth>32 or count>600000:
+            raise ValueError("Native helper shape limit")
+        if isinstance(value,(list,dict)):
+            if len(value)>16384:
+                raise ValueError("Native helper cardinality limit")
+            children=value.values() if isinstance(value,dict) else value
+            if count+len(stack)+len(value)>600000:
+                raise ValueError("Native helper shape limit")
+            stack.extend((child,depth+1) for child in children)
+        elif isinstance(value,str) and len(value)>65536:
+            raise ValueError("Native helper string limit")
+    return data
+
 class ManagerWindow:
     def __init__(self, socket_path=None, backend=None):
         self.backend = backend or ("prime" if socket_path else "linux")
@@ -117,13 +148,17 @@ class ManagerWindow:
             self.web.evaluate_javascript(script, -1, None, None, None, None, None)
 
     def start_job(self, args, mode, context=None):
+        launched=False
         try:
             self.job = mode
             self.job_context = context
             self.process = Gio.Subprocess.new(args,
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE)
+            launched=True
             self.process.communicate_utf8_async(None, None, self.on_result, None)
         except Exception:
+            if self.process is not None:
+                self.process.force_exit()
             self.process = None
             self.job = None
             self.job_context = None
@@ -131,7 +166,7 @@ class ManagerWindow:
                 self.native_targets.clear()
                 self.deliver(None)
             else:
-                self.native_reply({**(context or {}), "result": "UNAVAILABLE", "reason": "Native helper launch failed"})
+                self.native_reply({**(context or {}), "result": "UNKNOWN_FINAL_STATE" if launched and mode=="action" else "UNAVAILABLE", "reason": "Native helper start or response registration failed"})
 
     def on_result(self, process, result, _data):
         if self.process != process:
@@ -145,7 +180,7 @@ class ManagerWindow:
             _, stdout, _stderr = process.communicate_utf8_finish(result)
             if not process.get_successful() or len(stdout) > 16 * 1024 * 1024:
                 raise ValueError("reader failed")
-            data = json.loads(stdout)
+            data = decode_helper_output(stdout)
             if mode == "refresh":
                 data["clientInstance"] = self.instance
                 self.native_targets = {r["nativeTarget"] for page in data["pages"].values()
