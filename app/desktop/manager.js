@@ -250,6 +250,12 @@ window.managerReceive=function(payload){
   property:$('#resource-property').value,value:$('#resource-value').value}:null;
  const schedulingDraft=oldTarget&&oldTarget===nextTarget&&$('#process-nice')?{nice:$('#process-nice').value,cpus:$('#process-cpus').value}:null;
  const id=active?.id,navPage=active?.dataset?.page,sortKey=active?.dataset?.sort,column=active?.dataset?.column;
+ const inspectorFocus=active?.closest('#inspect')?{
+  operation:active.dataset.native,
+  summary:active.tagName==='SUMMARY'?active.textContent:null,
+  deepPrev:active.dataset.deepPrev,deepNext:active.dataset.deepNext
+ }:null;
+ const groupFocus=active?.classList.contains('tree-toggle')?active.textContent:null;
  const rowFocused=active?.classList.contains('row-select');
  const focusId=rowFocused?active.closest('tr')?.dataset?.identity:null;
  const openDeep=[...document.querySelectorAll('.deep-list details[open] summary')].map(x=>x.textContent);
@@ -269,7 +275,16 @@ window.managerReceive=function(payload){
  else if(column!==undefined){$('.column-picker').open=true;$('.column-picker [data-column="'+column+'"]')?.focus();}
  else if(rowFocused){const target=[...document.querySelectorAll('#inventory tr[data-identity]')].find(x=>x.dataset.identity===focusId);(target?.querySelector('.row-select')??$('#inventory tr.selected .row-select')??$('#search'))?.focus();}
  if(columnsOpen&&$('.column-picker'))$('.column-picker').open=true;
+ if(groupFocus){const el=[...document.querySelectorAll('#inventory .tree-toggle')].find(x=>x.textContent===groupFocus);(el??$('#search'))?.focus();}
+ if(inspectorFocus&&oldTarget===nextTarget){
+  const buttons=[...document.querySelectorAll('#inspect button')];
+  const el=inspectorFocus.operation?buttons.find(x=>x.dataset.native===inspectorFocus.operation):
+   inspectorFocus.deepPrev!==undefined?buttons.find(x=>x.dataset.deepPrev===inspectorFocus.deepPrev):
+   inspectorFocus.deepNext!==undefined?buttons.find(x=>x.dataset.deepNext===inspectorFocus.deepNext):null;
+  if(el&&!el.disabled)el.focus();
+ }
  for(const el of document.querySelectorAll('.deep-list details'))if(openDeep.includes(el.querySelector('summary').textContent))el.open=true;
+ if(inspectorFocus?.summary&&oldTarget===nextTarget)[...document.querySelectorAll('#inspect summary')].find(x=>x.textContent===inspectorFocus.summary)?.focus();
  if($('#inventory'))$('#inventory').scrollTop=scroll;
 };
 $('#theme').onclick=()=>{theme=theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;$('#theme').textContent=theme==='dark'?'Light':'Dark';};

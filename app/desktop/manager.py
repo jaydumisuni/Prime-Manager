@@ -66,8 +66,25 @@ class ManagerWindow:
         self.manager.connect("script-message-received::manager", self.on_message)
         self.web = WebKit2.WebView.new_with_user_content_manager(self.manager)
         self.window.add(self.web)
+        self.window.connect("key-press-event",self.on_zoom_key)
         self.web.load_uri((ROOT / "index.html").as_uri())
         self.window.show_all()
+
+    def on_zoom_key(self, _window, event):
+        modifiers=event.state & Gtk.accelerator_get_default_mod_mask()
+        if modifiers not in (Gdk.ModifierType.CONTROL_MASK,Gdk.ModifierType.CONTROL_MASK|Gdk.ModifierType.SHIFT_MASK):
+            return False
+        key=Gdk.keyval_name(event.keyval)
+        if key in {"plus","equal","KP_Add"}:
+            zoom=min(2.0,round(self.web.get_zoom_level()+.1,2))
+        elif key in {"minus","KP_Subtract"}:
+            zoom=max(.8,round(self.web.get_zoom_level()-.1,2))
+        elif key in {"0","KP_0"}:
+            zoom=1.0
+        else:
+            return False
+        self.web.set_zoom_level(zoom)
+        return True
 
     def deliver(self, value):
         if not self.closed:
