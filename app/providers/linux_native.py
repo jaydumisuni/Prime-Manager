@@ -492,16 +492,20 @@ def device_identity(path, key):
     try:
         st=path.stat()
         value=read(path/key,128)
-        return f"{st.st_dev}:{st.st_ino}:{value}" if value else None
+        return f"{st.st_dev}:{st.st_ino}:{hashlib.sha256(value.encode()).hexdigest()}" if value else None
     except OSError:
         return None
 
 def devices():
     hardware, accessories, power, network = [], [], [], []
     def item(name, kind, path, fields):
+        identity_key={"USB":"devnum","Network":"ifindex","Block":"diskseq","Input":"dev","PCI":"device"}.get(kind,"uevent")
+        before=device_identity(path,identity_key)
         facts = {label: read(path / file, 8192) for label,file in fields.items()}
         driver = link(path / "driver")
-        return dict(id=kind+":"+name, label=name, kind=kind,
+        after=device_identity(path,identity_key)
+        instance=before if before and before==after else None
+        return dict(id=kind+":"+name, label=name, kind=kind, instance=instance,
                     driver=Path(driver).name if driver else None, facts=facts)
     for relative, kind, fields in [
         ("bus/pci/devices","PCI",{"Vendor":"vendor","Device":"device","Class":"class","Current link speed":"current_link_speed","Current link width":"current_link_width"}),

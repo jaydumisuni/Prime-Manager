@@ -47,3 +47,13 @@ test('service-backed workloads expose only the supplied native unit and resource
  input2.services.push({...input2.services[0],id:'different'});
  assert.equal(nativeView(matrix,input2).pages.Workloads.rows[0].nativeTarget,null);
 });
+
+test('native hotplug observations preserve independent device-instance identities',()=>{
+ const a=structuredClone(input),b=structuredClone(input);
+ a.accessories=[{id:'USB:1-1',label:'First device',kind:'USB',driver:null,instance:'first',facts:{}}];
+ b.accessories=[{id:'USB:1-1',label:'Replacement',kind:'USB',driver:null,instance:'second',facts:{}}];
+ const before=nativeView(matrix,a),after=nativeView(matrix,b);
+ assert.equal(before.pages.Accessories.rows[0].id,after.pages.Accessories.rows[0].id);
+ assert.notEqual(before.pages.Accessories.rows[0].sourceInstance,after.pages.Accessories.rows[0].sourceInstance);
+ assert.equal(nativeView(matrix,input).pages.Accessories.rows.length,0);
+});

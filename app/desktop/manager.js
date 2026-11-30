@@ -234,7 +234,12 @@ window.managerReceive=function(payload){
   }
  }
  if(view?.source.host?.id!==payload.source.host?.id||view?.source.host?.generation!==payload.source.host?.generation){selected=null;selectionSnapshot=null;deepOffsets.clear();nativeDetails.clear();}
- if(selected){const current=payload.pages[page]?.rows.find(r=>r.id===selected);if(current)selectionSnapshot={...current,receipt:payload.receivedAt};}
+ if(selected){
+  const current=payload.pages[page]?.rows.find(r=>r.id===selected);
+  if(current&&selectionSnapshot?.deviceObservation&&(!current.sourceInstance||current.sourceInstance!==selectionSnapshot.sourceInstance)){
+   selected=null;selectionSnapshot=null;deepOffsets.clear();
+  }else if(current)selectionSnapshot={...current,receipt:payload.receivedAt};
+ }
  // Preserve keyboard focus and ongoing search while refreshing.
  const active=document.activeElement;
  const oldTarget=view?.pages[page]?.rows.find(r=>r.id===selected)?.nativeTarget;

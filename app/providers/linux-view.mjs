@@ -1,6 +1,7 @@
 import {desktopProjection} from '../desktop/view.mjs';
 const cell=value=>({value:value??null,state:value==null?'UNAVAILABLE':'SOURCE_REPORTED'});
 const row=(id,values,detail={},group=null)=>({id,cells:values.map(cell),detail,group});
+const deviceRow=(device,values,detail,group=null)=>({...row(device.id,values,detail,group),sourceInstance:device.instance??null,deviceObservation:true});
 const bytes=n=>n==null?null:String(n)+' B';
 const kib=n=>Number.isSafeInteger(n)&&n>=0?bytes(n*1024):null;
 const kv=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!=null));
@@ -61,10 +62,10 @@ export function nativeView(matrix,s){
  row('swap',['Swap',kib(s.memory_kib?.SwapTotal),null],{'Free':kib(s.memory_kib?.SwapFree)})
  ],'CPU utilization requires two samples; physical RAM uses MemAvailable');
  set('Compute',{'Processor':s.cpu_model,'Logical CPUs':s.logical_cpus,'RAM available':kib(s.memory_kib?.MemAvailable)});
- fill('Hardware',['Component','Identity','Driver / capability'],(s.hardware??[]).map(x=>row(x.id,[x.kind,x.label,x.driver],kv(x.facts))), 'Native sysfs observations');
+ fill('Hardware',['Component','Identity','Driver / capability'],(s.hardware??[]).map(x=>deviceRow(x,[x.kind,x.label,x.driver],kv(x.facts))), 'Native sysfs observations');
  set('Hardware',{'Platform':s.os,'Architecture':s.architecture});
  const classes={USB:'Universal Serial Bus devices',Input:'Input devices (unclassified)'};
- fill('Accessories',['Device / class','Interface','Driver','State'],(s.accessories??[]).map(x=>row(x.id,[x.label,x.kind,x.driver,null],kv(x.facts),classes[x.kind]??x.kind)),
+ fill('Accessories',['Device / class','Interface','Driver','State'],(s.accessories??[]).map(x=>deviceRow(x,[x.label,x.kind,x.driver,null],kv(x.facts),classes[x.kind]??x.kind)),
   'Native USB and input enumeration; logical input classes not inferred');
  p.Accessories.groups=[...new Set(p.Accessories.rows.map(r=>r.group))];
  set('Accessories',{'Devices':p.Accessories.rows.length,'USB':p.Accessories.rows.filter(r=>r.group===classes.USB).length});
@@ -73,9 +74,9 @@ export function nativeView(matrix,s){
  }))), 'Mountinfo topology; capacity sampled for root only; no remote or sleeping media probes');
  const root=s.mounts?.find(x=>x.path==='/')?.capacity;
  set('Storage',{'Capacity':bytes(root?.total),'Used':bytes(root?.used),'Available':bytes(root?.available)});
- fill('Network',['Interface','Wireless','Carrier','Link state','Receive','Transmit'],(s.network??[]).map(x=>row(x.id,[x.label,x.wireless?'Yes':'No',x.facts?.Carrier,x.facts?.State,null,null],kv(x.facts))),
+ fill('Network',['Interface','Wireless','Carrier','Link state','Receive','Transmit'],(s.network??[]).map(x=>deviceRow(x,[x.label,x.wireless?'Yes':'No',x.facts?.Carrier,x.facts?.State,null,null],kv(x.facts))),
   'Native interface counters; link status does not establish internet reachability');
- fill('Power',['Control','Current value','Availability'],(s.power??[]).map(x=>row(x.id,[x.label,x.facts?.['Temperature (m°C)']??x.facts?.['Charge (%)']??x.facts?.Status,null],kv(x.facts))),
+ fill('Power',['Control','Current value','Availability'],(s.power??[]).map(x=>deviceRow(x,[x.label,x.facts?.['Temperature (m°C)']??x.facts?.['Charge (%)']??x.facts?.Status,null],kv(x.facts))),
   'Source-reported thermal and power readings; no host power effects');
  fill('Diagnostics',['Finding','Severity','Evidence'],[
  ...services.filter(x=>x.active==='failed').map(x=>row('failed:'+x.id,[x.name,'Failed service',x.sub],{Scope:x.scope})),
