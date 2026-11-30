@@ -182,7 +182,6 @@ def parse_unit(target):
 # No raw cgroup writes or persistent unit-file changes. Readback is the local
 # kernel constraint, not a claim about stronger ancestor constraints.
 RESOURCE_FIELDS = {
-    "RuntimeMaxSec": (None, "RuntimeMaxUSec", "Maximum service runtime (seconds or max)"),
     "CPUWeight": ("cpu", "cpu.weight", "CPU weight (1–10000)"),
     "CPUQuota": ("cpu", "cpu.max", "CPU quota (% of one logical CPU, or max)"),
     "MemoryHigh": ("memory", "memory.high", "Memory high (bytes or max)"),
@@ -218,12 +217,12 @@ def group_facts(unit):
     active_controllers=(read(group.parent/"cgroup.subtree_control",4096) or "").split()
     choices=[]
     for key,(controller,file,label) in RESOURCE_FIELDS.items():
-        current=unit.get(file) if controller is None else read(group/file,16384)
+        current=read(group/file,16384)
         if current is not None:
             local[file]=current
         # systemd can activate a controller that is available to the parent,
         # but do not promise it will successfully do so on every host.
-        if (controller is None and current is not None) or controller in parent_controllers or controller in active_controllers:
+        if controller in parent_controllers or controller in active_controllers:
             choices.append({"property":key,"label":label,"current":current})
     for file in ("cpuset.cpus.effective","memory.current","pids.current","cpu.stat","io.stat","cgroup.events"):
         if (v:=read(group/file,16384)) is not None:
@@ -265,15 +264,11 @@ def resource_request(key,value):
         if rate!="max" and int(rate)>2**63-1:
             raise ValueError("Rate outside native range")
         return f"{device} "+("infinity" if rate=="max" else rate),(match[1],rate)
-    if value=="max" and key in {"CPUQuota","MemoryHigh","MemoryMax","MemorySwapMax","TasksMax","RuntimeMaxSec"}:
+    if value=="max" and key in {"CPUQuota","MemoryHigh","MemoryMax","MemorySwapMax","TasksMax"}:
         return ("" if key=="CPUQuota" else "infinity"),"max"
     if not re.fullmatch(r"0|[1-9][0-9]{0,18}",value):
         raise ValueError("Use a decimal integer or supported max value")
     n=int(value)
-    if key=="RuntimeMaxSec":
-        if not 1<=n<=31536000:
-            raise ValueError("Runtime must be 1–31536000 seconds")
-        return value+"s",n
     if key in {"CPUWeight","IOWeight","CPUQuota"}:
         if not 1<=n<=10000:
             raise ValueError("Value outside 1–10000")
@@ -287,16 +282,6 @@ def resource_matches(key,expected,raw):
     if raw is None:
         return False
     try:
-        if key=="RuntimeMaxSec":
-            if expected=="max":
-                return raw=="infinity"
-            total=0
-            for part in raw.split():
-                m=re.fullmatch(r"([0-9]+)(w|d|h|min|s|ms|us)",part)
-                if not m:
-                    return False
-                total+=int(m[1])*{"w":604800000000,"d":86400000000,"h":3600000000,"min":60000000,"s":1000000,"ms":1000,"us":1}[m[2]]
-            return total==expected*1000000
         if key=="CPUQuota":
             quota,period=raw.split()
             return quota=="max" if expected=="max" else quota!="max" and abs(int(quota)*100-int(period)*expected)<=100
@@ -349,11 +334,11 @@ def resource_action(target,property_name,value):
             after.get("FragmentPath")!=before.get("FragmentPath") or after.get("NeedDaemonReload")!="no" or
             (group.stat().st_dev,group.stat().st_ino)!=group_identity):
             return {**result,"result":"UNKNOWN_FINAL_STATE","reason":"Service or cgroup changed after submission"}
-        readback=after.get(filename) if property_name=="RuntimeMaxSec" else read(group/filename,16384)
+        readback=read(group/filename,16384)
         effective=read(group/"cpuset.cpus.effective",8192) if property_name=="AllowedCPUs" else None
         observed=reply.returncode==0 and resource_matches(property_name,expected,readback)
         return {**result,"result":"SUCCESS" if observed else "UNKNOWN_FINAL_STATE",
-                "reason":("Service manager runtime limit observed" if property_name=="RuntimeMaxSec" else "Local kernel constraint observed; ancestor constraints may be stronger") if observed else "Requested constraint not confirmed",
+                "reason":"Local kernel constraint observed; ancestor constraints may be stronger" if observed else "Requested kernel constraint not confirmed",
                 "readback":readback,"effective_cpus":effective,"observed":utc()}
     except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
         return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "UNAVAILABLE","reason":str(exc)}
