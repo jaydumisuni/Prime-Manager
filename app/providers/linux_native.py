@@ -1,0 +1,367 @@
+"""Native Linux observations and typed process controls for standalone Manager.
+
+No Prime Core dependency. Sources are Linux procfs/sysfs and systemd.
+All collection is bounded; unsupported or failed fields are not invented.
+"""
+import argparse
+import datetime
+import json
+import os
+from pathlib import Path
+import platform
+import pwd
+import re
+import select
+import signal
+import socket
+import subprocess
+import time
+import uuid
+
+PROC = Path("/proc")
+SYS = Path("/sys")
+MAX_PROCESSES = 4096
+MAX_DEVICES = 1024
+MAX_TEXT = 1024 * 1024
+CLK = os.sysconf("SC_CLK_TCK")
+PAGE = os.sysconf("SC_PAGE_SIZE")
+
+def read(path, limit=MAX_TEXT):
+    try:
+        with Path(path).open("rb") as f:
+            data = f.read(limit + 1)
+        return data.decode("utf-8", "replace").strip() if len(data) <= limit else None
+    except OSError:
+        return None
+
+def integer(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+def entries(path, maximum):
+    try:
+        with os.scandir(path) as scan:
+            result = []
+            for item in scan:
+                if len(result) == maximum:
+                    return result, False
+                result.append(item.name)
+            return result, True
+    except OSError:
+        return [], False
+
+def kv(path):
+    raw = read(path)
+    return dict(line.split(":", 1) for line in (raw or "").splitlines() if ":" in line)
+
+def numfield(value):
+    return integer(value.split()[0]) if value and value.split() else None
+
+def utc():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+def byte(v):
+    return None if v is None else str(v) + " B"
+
+def boot():
+    return read(PROC / "sys/kernel/random/boot_id", 128)
+
+def proc_stat(pid, task=None):
+    base = PROC / str(pid) if task is None else PROC / str(pid) / "task" / str(task)
+    raw = read(base / "stat", 16384)
+    if not raw:
+        return None
+    try:
+        left, right = raw.index("("), raw.rindex(")")
+        p = raw[right + 2:].split()
+        return dict(pid=int(raw[:left].strip()), name=raw[left+1:right], state=p[0],
+                    ppid=int(p[1]), minor=int(p[7]), major=int(p[9]),
+                    ticks=int(p[11])+int(p[12]), nice=int(p[16]),
+                    threads=int(p[17]), start=int(p[19]), virtual=int(p[20]),
+                    rss=max(0,int(p[21]))*PAGE)
+    except (ValueError, IndexError):
+        return None
+
+def identity(b, stat):
+    return f"process:{b}:{stat['pid']}:{stat['start']}"
+
+def link(path):
+    try:
+        return os.readlink(path)
+    except OSError:
+        return None
+
+def process(pid, b, accounts):
+    a = proc_stat(pid)
+    if a is None:
+        return None
+    path = PROC / str(pid)
+    status = kv(path / "status")
+    uid = numfield(status.get("Uid"))
+    if uid is not None and uid not in accounts:
+        try:
+            accounts[uid] = pwd.getpwuid(uid).pw_name
+        except KeyError:
+            accounts[uid] = str(uid)
+    cg = read(path / "cgroup", 16384)
+    unified = next((line[3:] for line in (cg or "").splitlines() if line.startswith("0::")), None)
+    exe = link(path / "exe")
+    last = proc_stat(pid)
+    if not last or last["start"] != a["start"]:
+        return None
+    a.update(id=identity(b, a), uid=uid, owner=accounts.get(uid), cgroup=unified,
+             executable=exe, swap=numfield(status.get("VmSwap")),
+             affinity=(status.get("Cpus_allowed_list") or "").strip() or None)
+    return a
+
+def command(args, timeout=2):
+    # Fixed internal call sites, never user-supplied command strings.
+    try:
+        result = subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, timeout=timeout, check=False,
+                                env={**os.environ, "LC_ALL":"C", "SYSTEMD_COLORS":"0", "SYSTEMD_PAGER":""})
+        if result.returncode != 0 or len(result.stdout) > MAX_TEXT:
+            return None
+        return result.stdout.decode("utf-8", "replace")
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+def systemd_inventory():
+    services, activation, coverage = [], [], {}
+    for scope, flags in (("system", []), ("user", ["--user"])):
+        prefix = ["systemctl", *flags, "--no-pager", "--plain", "--no-legend"]
+        raw = command(prefix + ["list-units", "--all", "--type=service"])
+        coverage[scope] = raw is not None
+        for line in (raw or "").splitlines()[:MAX_DEVICES]:
+            parts = line.split(None, 4)
+            if len(parts) >= 4 and parts[0].endswith(".service"):
+                name, load, active, sub = parts[:4]
+                services.append(dict(id=f"service:{scope}:{name}", name=name, scope=scope,
+                                     load=load, active=active, sub=sub,
+                                     description=parts[4] if len(parts)>4 else None))
+        raw = command(prefix + ["list-unit-files", "--type=service"])
+        coverage[scope + "_startup"] = raw is not None
+        for line in (raw or "").splitlines()[:MAX_DEVICES]:
+            parts = line.split()
+            if len(parts) >= 2 and parts[0].endswith(".service"):
+                activation.append(dict(id=f"startup:{scope}:{parts[0]}",name=parts[0],scope=scope,state=parts[1]))
+    return services, activation, coverage
+
+def cpu_samples():
+    raw = read(PROC / "stat", 262144)
+    result = {}
+    for line in (raw or "").splitlines():
+        p = line.split()
+        if p and re.fullmatch(r"cpu(?:[0-9]+)?", p[0]) and len(p)>=5:
+            try:
+                # guest and guest_nice are already included in user and nice.
+                a = [int(v) for v in p[1:9]]
+                result[p[0]] = [str(sum(a)), str(a[3] + (a[4] if len(a)>4 else 0))]
+            except ValueError:
+                continue
+    return result
+
+def mounts():
+    raw = read(PROC / "self/mountinfo")
+    result = []
+    def unescape(s):
+        return re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1),8)),s)
+    for line in (raw or "").splitlines()[:MAX_DEVICES]:
+        left, sep, right = line.partition(" - ")
+        a, b = left.split(), right.split()
+        if not sep or len(a)<6 or len(b)<3:
+            continue
+        path = unescape(a[4])
+        # Only root usage is sampled; don't wake sleeping or remote mounts.
+        capacity = None
+        if path == "/" and b[0] not in {"nfs","nfs4","cifs","smb3","fuse.sshfs","9p"}:
+            try:
+                st = os.statvfs("/")
+                capacity = dict(total=st.f_blocks*st.f_frsize, free=st.f_bfree*st.f_frsize,
+                                available=st.f_bavail*st.f_frsize,
+                                used=(st.f_blocks-st.f_bfree)*st.f_frsize)
+            except OSError:
+                pass
+        result.append(dict(id="mount:"+a[0], path=path, filesystem=b[0], source=unescape(b[1]),
+                           device=a[2], root=unescape(a[3]), options=a[5], capacity=capacity))
+    return result
+
+def devices():
+    hardware, accessories, power, network = [], [], [], []
+    def item(name, kind, path, fields):
+        facts = {label: read(path / file, 8192) for label,file in fields.items()}
+        driver = link(path / "driver")
+        return dict(id=kind+":"+name, label=name, kind=kind,
+                    driver=Path(driver).name if driver else None, facts=facts)
+    for relative, kind, fields in [
+        ("bus/pci/devices","PCI",{"Vendor":"vendor","Device":"device","Class":"class","Current link speed":"current_link_speed","Current link width":"current_link_width"}),
+        ("class/block","Block",{"Size (512-byte sectors)":"size","Read only":"ro","Rotational":"queue/rotational","Logical block size":"queue/logical_block_size"}),
+        ("class/drm","Display",{"Connector state":"status","Modes":"modes"}),
+    ]:
+        root=SYS/relative
+        names,_=entries(root,MAX_DEVICES)
+        for name in sorted(names):
+            hardware.append(item(name,kind,root/name,fields))
+    root=SYS/"bus/usb/devices"
+    names,_=entries(root,MAX_DEVICES)
+    for name in sorted(names):
+        path=root/name
+        if read(path/"idVendor",128) is None:
+            continue
+        d=item(name,"USB",path,{"Vendor":"idVendor","Product ID":"idProduct","Manufacturer":"manufacturer","Product":"product","Speed (Mb/s)":"speed","Class":"bDeviceClass"})
+        d["label"]=d["facts"]["Product"] or name
+        accessories.append(d)
+    root=SYS/"class/input"
+    names,_=entries(root,MAX_DEVICES)
+    for name in sorted(names):
+        if re.fullmatch(r"event[0-9]+",name):
+            accessories.append(item(name,"Input",root/name,{"Name":"device/name","Properties":"device/properties","Key capabilities":"device/capabilities/key"}))
+    root=SYS/"class/net"
+    names,_=entries(root,MAX_DEVICES)
+    for name in sorted(names):
+        d=item(name,"Network",root/name,{"State":"operstate","Carrier":"carrier","RX bytes":"statistics/rx_bytes","TX bytes":"statistics/tx_bytes","RX packets":"statistics/rx_packets","TX packets":"statistics/tx_packets","RX errors":"statistics/rx_errors","TX errors":"statistics/tx_errors","RX drops":"statistics/rx_dropped","TX drops":"statistics/tx_dropped"})
+        d["wireless"]=(root/name/"wireless").is_dir()
+        network.append(d)
+    for relative,kind,fields in [
+        ("class/thermal","Thermal",{"Type":"type","Temperature (m°C)":"temp"}),
+        ("class/power_supply","Power supply",{"Type":"type","Status":"status","Charge (%)":"capacity","Online":"online","Cycle count":"cycle_count","Power (µW)":"power_now","Energy (µWh)":"energy_now"}),
+    ]:
+        root=SYS/relative
+        names,_=entries(root,MAX_DEVICES)
+        for name in sorted(names):
+            if kind=="Thermal" and not name.startswith("thermal_zone"):
+                continue
+            power.append(item(name,kind,root/name,fields))
+    return hardware,accessories,network,power
+
+def snapshot():
+    b=boot()
+    if not b:
+        raise RuntimeError("Native boot identity unavailable")
+    names, complete=entries(PROC,MAX_PROCESSES+1024)
+    pids=sorted(int(n) for n in names if n.isdecimal() and n.isascii())[:MAX_PROCESSES]
+    accounts={}
+    processes=[p for pid in pids if (p:=process(pid,b,accounts)) is not None]
+    services,activation,service_coverage=systemd_inventory()
+    hardware,accessories,network,power=devices()
+    memory={k:numfield(v) for k,v in kv(PROC/"meminfo").items() if k in {"MemTotal","MemAvailable","SwapTotal","SwapFree"}}
+    disk={}
+    for line in (read(PROC/"diskstats") or "").splitlines()[:MAX_DEVICES]:
+        a=line.split()
+        if len(a)>=14:
+            # Per-device counters, never sum stacked devices.
+            disk[a[2]]=[a[5],a[9]]
+    cpuinfo=kv(PROC/"cpuinfo")
+    return dict(schema="manager.native.linux.v1",boot=b,hostname=socket.gethostname(),
+                os=platform.system(),kernel=platform.release(),architecture=platform.machine(),
+                machine_id=read("/etc/machine-id",128),uptime=(read(PROC/"uptime",128) or "").split()[:1],
+                cpu_model=cpuinfo.get("model name", "").strip() or None,logical_cpus=os.cpu_count(),
+                observed=utc(),monotonic_ns=str(time.monotonic_ns()),clock_ticks=CLK,
+                cpu=cpu_samples(),memory_kib=memory,processes=processes,
+                process_coverage="PARTIAL" if not complete or len(pids)!=len(processes) or len(pids)==MAX_PROCESSES else "COMPLETE_FOR_VISIBLE_PROC",
+                services=services,activation=activation,service_coverage=service_coverage,
+                hardware=hardware,accessories=accessories,network=network,power=power,
+                mounts=mounts(),disk_sectors=disk)
+
+def parse_target(target):
+    if not isinstance(target,str) or len(target)>160:
+        raise ValueError("Invalid process identity")
+    m=re.fullmatch(r"process:([0-9a-fA-F-]{36}):([1-9][0-9]{0,9}):([0-9]{1,20})",target)
+    if not m or m[1]!=boot():
+        raise ValueError("Process source changed")
+    return int(m[2]),int(m[3])
+
+def process_action(target, operation):
+    """Signal only the exact selected process instance using a pidfd.
+    No PID-only fallback, privilege escalation, process-tree sweep or shell."""
+    signals={"terminate":signal.SIGTERM,"force-stop":signal.SIGKILL,
+             "suspend":signal.SIGSTOP,"resume":signal.SIGCONT}
+    result={"id":str(uuid.uuid4()),"target":target,"operation":operation,"observed":utc(),"result":"UNAVAILABLE"}
+    if operation not in signals or not hasattr(os,"pidfd_open") or not hasattr(signal,"pidfd_send_signal"):
+        return {**result,"reason":"Unsupported native operation"}
+    fd=None
+    try:
+        pid,start=parse_target(target)
+        if pid==1:
+            raise ValueError("PID 1 is not a supported target")
+        fd=os.pidfd_open(pid)
+        current=proc_stat(pid)
+        if not current or current["start"]!=start:
+            return {**result,"reason":"Selected process instance changed"}
+        signal.pidfd_send_signal(fd,signals[operation])
+        poll=select.poll()
+        poll.register(fd,select.POLLIN)
+        deadline=time.monotonic()+1.5
+        while time.monotonic()<deadline:
+            exited=bool(poll.poll(50))
+            after=proc_stat(pid)
+            if operation in {"terminate","force-stop"} and exited:
+                return {**result,"result":"SUCCESS","reason":"Selected process exit observed"}
+            if exited or not after or after["start"]!=start:
+                break
+            if operation=="suspend" and after["state"] in {"T","t"}:
+                return {**result,"result":"SUCCESS","reason":"Stopped state observed"}
+            if operation=="resume" and after["state"] not in {"T","t","Z","X"}:
+                return {**result,"result":"SUCCESS","reason":"Non-stopped state observed"}
+        return {**result,"result":"UNKNOWN_FINAL_STATE","reason":"Signal submitted; requested postcondition not observed"}
+    except PermissionError:
+        return {**result,"result":"DENIED","reason":"Host OS denied operation"}
+    except (ValueError,ProcessLookupError,OSError) as exc:
+        return {**result,"reason":str(exc)}
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+def deep_process(target):
+    pid,start=parse_target(target)
+    before=proc_stat(pid)
+    if not before or before["start"]!=start:
+        return {"target":target,"state":"UNAVAILABLE","sections":[]}
+    path=PROC/str(pid)
+    sections=[]
+    def table(title, columns, records, complete=False):
+        sections.append(dict(title=title,state="PARTIAL" if records or complete else "UNAVAILABLE",
+                             reason="Native source; bounded observation",columns=columns,
+                             rows=[dict(id=str(n),values=row) for n,row in enumerate(records)]))
+    names,complete=entries(path/"task",1024)
+    threads=[]
+    for name in names:
+        if name.isdecimal() and (t:=proc_stat(pid,name)):
+            threads.append(dict(TID=name,Instance=str(t["start"]),Name=t["name"],State=t["state"],CPU_ticks=str(t["ticks"])))
+    table("Threads",["TID","Instance","Name","State","CPU_ticks"],threads,complete)
+    names,complete=entries(path/"fd",1024)
+    table("Open files / deleted-open files",["FD","Path"],[{"FD":n,"Path":v} for n in names if (v:=link(path/"fd"/n)) is not None],complete)
+    maps=read(path/"maps",MAX_TEXT)
+    table("Memory maps",["Mapping"],[{"Mapping":line} for line in (maps or "").splitlines()[:1024]],maps is not None)
+    for title,facts in [
+        ("Working directory",{"Path":link(path/"cwd")}),
+        ("Detailed I/O",kv(path/"io")),
+        ("Page faults / context switches",{"Minor faults":str(before["minor"]),"Major faults":str(before["major"]),
+            **{k:v.strip() for k,v in kv(path/"status").items() if k in {"voluntary_ctxt_switches","nonvoluntary_ctxt_switches"}}}),
+        ("Swap / limits",{"Limits":read(path/"limits",16384),"VmSwap":kv(path/"status").get("VmSwap")}),
+    ]:
+        facts={k:v for k,v in facts.items() if v is not None}
+        sections.append(dict(title=title,state="PARTIAL" if facts else "UNAVAILABLE",reason="Native procfs observation",facts=facts))
+    after=proc_stat(pid)
+    if not after or after["start"]!=start:
+        return {"target":target,"state":"UNAVAILABLE","sections":[]}
+    return {"target":target,"state":"PARTIAL","sections":sections}
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("mode",choices=["snapshot","detail","action"])
+    parser.add_argument("target",nargs="?")
+    parser.add_argument("operation",nargs="?")
+    args=parser.parse_args()
+    if args.mode=="snapshot":
+        value=snapshot()
+    elif args.mode=="detail":
+        value=deep_process(args.target)
+    else:
+        value=process_action(args.target,args.operation)
+    print(json.dumps(value,ensure_ascii=True,separators=(",",":")))
+
+if __name__=="__main__":
+    main()
