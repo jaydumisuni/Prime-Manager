@@ -1,5 +1,8 @@
 """Standalone Linux backend proof. Effects target only disposable child processes."""
 import importlib.util
+import fcntl
+import json
+import tempfile
 import os
 from pathlib import Path
 import subprocess
@@ -105,6 +108,27 @@ class NativeProof(unittest.TestCase):
                 native.signal.pidfd_send_signal(fd,native.signal.SIGKILL)
             os.close(fd)
             child.stdout.close()
+
+    def test_conflicting_manager_effects_are_not_dispatched(self):
+        child=subprocess.Popen(["sleep","30"])
+        try:
+            target=native.identity(native.boot(),native.proc_stat(child.pid))
+            with tempfile.TemporaryDirectory(prefix="manager-lock-proof-") as root:
+                env={**os.environ,"XDG_RUNTIME_DIR":root}
+                path=Path(root)/"prime-manager-native-actions.lock"
+                with path.open("x") as lock:
+                    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                    cmd=[sys.executable,str(Path(native.__file__)),"action",target,"suspend"]
+                    blocked=json.loads(subprocess.check_output(cmd,env=env,text=True,timeout=5))
+                    self.assertEqual(blocked["result"],"UNAVAILABLE")
+                    self.assertIn("Another Manager",blocked["reason"])
+                    self.assertNotIn(native.proc_stat(child.pid)["state"],{"T","t"})
+                allowed=json.loads(subprocess.check_output(cmd,env=env,text=True,timeout=5))
+                self.assertEqual(allowed["result"],"SUCCESS")
+                self.assertIn(native.proc_stat(child.pid)["state"],{"T","t"})
+        finally:
+            child.kill()
+            child.wait(timeout=3)
 
     def test_systemd_descriptor_rejects_changed_activation(self):
         before={"Id":"proof.service","LoadState":"loaded","NeedDaemonReload":"no","FragmentPath":"/fixture/proof.service",

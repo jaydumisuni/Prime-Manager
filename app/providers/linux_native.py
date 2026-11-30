@@ -6,6 +6,7 @@ All collection is bounded; unsupported or failed fields are not invented.
 import argparse
 import datetime
 import hashlib
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -824,6 +825,34 @@ def deep_process(target):
         return {"target":target,"state":"UNAVAILABLE","sections":[]}
     return {"target":target,"state":"PARTIAL","observed":utc(),"sections":sections}
 
+def native_action_lock_path():
+    # Per-user runtime lifetime. One advisory lock serializes Manager's own
+    # effect helpers across application instances, not external OS clients.
+    return Path(os.environ.get("XDG_RUNTIME_DIR",f"/run/user/{os.getuid()}"))/"prime-manager-native-actions.lock"
+
+def dispatch_action(target,operation,property_name=None,value=None):
+    context={"id":str(uuid.uuid4()),"target":target,"operation":operation,"observed":utc(),"result":"UNAVAILABLE"}
+    fd=None
+    try:
+        fd=os.open(native_action_lock_path(),os.O_CREAT|os.O_RDWR|os.O_CLOEXEC|os.O_NOFOLLOW,0o600)
+        fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except BlockingIOError:
+        if fd is not None:os.close(fd)
+        return {**context,"reason":"Another Manager native effect is in progress; refresh before retrying"}
+    except OSError as exc:
+        if fd is not None:os.close(fd)
+        return {**context,"reason":"Native action serialization unavailable: "+str(exc)}
+    try:
+        if operation=="terminate-tree":
+            return process_tree_action(target)
+        if operation in {"set-priority","set-affinity"}:
+            return scheduling_action(target,operation,value)
+        if operation=="set-resource":
+            return resource_action(target,property_name,value)
+        return service_action(target,operation) if (target or "").startswith("service:") else process_action(target,operation)
+    finally:
+        os.close(fd)
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("mode",choices=["snapshot","detail","action"])
@@ -836,14 +865,8 @@ def main():
         value=snapshot()
     elif args.mode=="detail":
         value=service_detail(args.target) if (args.target or "").startswith("service:") else deep_process(args.target)
-    elif args.operation=="terminate-tree":
-        value=process_tree_action(args.target)
-    elif args.operation in {"set-priority","set-affinity"}:
-        value=scheduling_action(args.target,args.operation,args.value)
-    elif args.operation=="set-resource":
-        value=resource_action(args.target,args.property_name,args.value)
     else:
-        value=service_action(args.target,args.operation) if (args.target or "").startswith("service:") else process_action(args.target,args.operation)
+        value=dispatch_action(args.target,args.operation,args.property_name,args.value)
     print(json.dumps(value,ensure_ascii=True,separators=(",",":")))
 
 if __name__=="__main__":
