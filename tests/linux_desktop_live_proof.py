@@ -46,6 +46,12 @@ try:
       const q=s=>document.querySelector(s), name=UNIT, pid=PID;
       if(q('#online')?.textContent!=='NATIVE LINUX'||!view)return JSON.stringify({ready:false});
       if(view.source.transport.kind!=='LINUX_NATIVE')throw Error('wrong provider');
+      if(STAGE===3){
+        if(!operationLog.some(x=>x.operation==='set-resource'&&x.result==='SUCCESS'))throw Error('receipt lost after reader recovery');
+        q('[data-page="Logs & Audit"]').click();
+        if(!q('#inventory').innerText.includes('set-resource'))throw Error('receipt not rendered after recovery');
+        return JSON.stringify({ready:true,receiptSurvivedReaderFailure:true});
+      }
       if(STAGE===0){
         if(document.querySelectorAll('#nav button').length!==13)throw Error('page count');
         q('[data-page="Services"]').click();
@@ -76,7 +82,8 @@ try:
       if(!nativeReply.sections.some(x=>x.title==='Memory maps'&&x.rows?.length))throw Error('memory map absent');
       q('[data-page="Logs & Audit"]').click();
       if(!q('#inventory').innerText.includes('set-resource'))throw Error('operation receipt missing');
-      return JSON.stringify({ready:true,deepInspection:true,operationReceipt:true});
+      managerReceive(null);request();
+      return JSON.stringify({ready:true,deepInspection:true,operationReceipt:true,readerFailureInjected:true});
     })()"""
     def finish(error=None):
         if error:receipt["error"]=str(error)
@@ -102,7 +109,7 @@ try:
                 if stage==1:
                     assert native.read(group/"pids.max")=="48"
                     receipt["independent_readback"]="48"
-                if stage==2:
+                if stage==3:
                     receipt["status"]="PASS"
                     finish()
                     return

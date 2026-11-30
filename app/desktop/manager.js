@@ -7,6 +7,7 @@ let view=null,page='Overview',query='',selected=null,sort=null,ascending=true,of
 const PAGE_SIZE=80,columnsByPage=new Map(),collapsed=new Set(),deepOffsets=new Map();
 let selectionSnapshot=null,nativePending=false,nativeReply=null,nativeDetails=new Map(),operationLog=[];
 const nativeHistory=new Map();
+let nativeSourceIdentity=null;
 const nativeMode=()=>view?.source.transport?.kind==="LINUX_NATIVE";
 const hidden=()=>columnsByPage.get(page)??new Set();
 function request(){
@@ -114,10 +115,14 @@ window.managerCopyResult=function(ok){if($('#copy-status'))$('#copy-status').tex
 function updateNative(payload,previous){
  const sample=payload.nativeSample,prior=previous?.nativeSample;
  if(!sample)return;
- if(!prior||prior.boot!==sample.boot){nativeHistory.clear();nativeDetails.clear();operationLog=[];}
+ const identity=JSON.stringify([payload.source.host?.id,sample.boot,payload.source.transport?.kind]);
+ const sameSource=nativeSourceIdentity===identity;
+ if(!sameSource){nativeHistory.clear();nativeDetails.clear();operationLog=[];}
+ nativeSourceIdentity=identity;
+ const compatiblePrior=sameSource&&prior?.boot===sample.boot?prior:null;
  const delta=(a,b)=>{try{if(a==null||b==null)return null;const n=BigInt(a)-BigInt(b);return n>=0n?n:null;}catch{return null;}};
  const cpu=id=>{
-  const a=sample.cpu?.[id],b=prior?.boot===sample.boot?prior.cpu?.[id]:null;
+  const a=sample.cpu?.[id],b=compatiblePrior?.cpu?.[id];
   const total=delta(a?.[0],b?.[0]),idle=delta(a?.[1],b?.[1]);
   return total!==null&&total>0n&&idle!==null&&idle<=total?Number((total-idle)*10000n/total)/100:null;
  };
@@ -132,8 +137,8 @@ function updateNative(payload,previous){
   cv.push({id,detail:{Denominator:'One logical CPU'},cells:[{value:id,state:'SOURCE_REPORTED'},{value:'1 logical CPU',state:'SOURCE_REPORTED'},cell(cpu(id))]});
  }
  for(const r of payload.pages.Overview.rows){
-  const elapsed=prior?.boot===sample.boot?delta(sample.processClocks?.[r.nativeTarget],prior.processClocks?.[r.nativeTarget]):null;
-  const ticks=delta(sample.processes?.[r.nativeTarget],prior?.processes?.[r.nativeTarget]);
+  const elapsed=compatiblePrior?delta(sample.processClocks?.[r.nativeTarget],compatiblePrior.processClocks?.[r.nativeTarget]):null;
+  const ticks=delta(sample.processes?.[r.nativeTarget],compatiblePrior?.processes?.[r.nativeTarget]);
   if(ticks!==null&&elapsed!==null&&elapsed>0n&&Number.isSafeInteger(sample.clockTicks)&&sample.clockTicks>0){
    const n=Number(ticks*10000000000000n/(elapsed*BigInt(sample.clockTicks)))/100;
    r.cells[3]=cell(n);r.detail['CPU denominator']='One logical CPU';
@@ -185,7 +190,7 @@ function render(){
 window.managerReceive=function(payload){
  pending=false;$('#refresh').disabled=paused;
  if(paused)return;
- if(!payload||payload.schema!=='manager.desktop.view.v1'){nativeDetails.clear();nativeHistory.clear();$('#online').textContent='READER ERROR';$('#online').classList.add('off');view=null;$('#main').innerHTML='<div class="glass panel" role="status">Prime reader unavailable. Refresh to retry.</div>';return;}
+ if(!payload||payload.schema!=='manager.desktop.view.v1'){nativeDetails.clear();nativeHistory.clear();selected=null;selectionSnapshot=null;deepOffsets.clear();$('#online').textContent='READER ERROR';$('#online').classList.add('off');view=null;$('#main').innerHTML='<div class="glass panel" role="status">Platform reader unavailable. Refresh to retry. Session operation receipts are retained.</div>';return;}
  updateNative(payload,view);
  if(view)for(const n of pages){
   if(JSON.stringify(view.pages[n]?.columns)!==JSON.stringify(payload.pages[n]?.columns)){
