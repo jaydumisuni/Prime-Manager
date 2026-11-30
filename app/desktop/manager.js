@@ -46,7 +46,7 @@ function table(d){
  $('#prev').onclick=()=>{offset=Math.max(0,offset-PAGE_SIZE);table(d);};
  $('#next').onclick=()=>{offset+=PAGE_SIZE;table(d);};
  $('#inventory').querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.sort);ascending=sort===i?!ascending:true;sort=i;offset=0;table(d);$('#inventory [data-sort="'+i+'"]')?.focus();});
- $('#inventory').querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>{selected=slice[Number(b.dataset.row)].id;selectionSnapshot=slice[Number(b.dataset.row)];deepOffsets.clear();table(d);inspector(d);$('#inventory [data-row="'+b.dataset.row+'"]')?.focus();});
+ $('#inventory').querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>{selected=slice[Number(b.dataset.row)].id;selectionSnapshot={...slice[Number(b.dataset.row)],receipt:view.receivedAt};deepOffsets.clear();table(d);inspector(d);$('#inventory [data-row="'+b.dataset.row+'"]')?.focus();});
  $('#inventory').querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{const group=slice[Number(b.dataset.group)].group;collapsed.has(group)?collapsed.delete(group):collapsed.add(group);table(d);$('#inventory [data-group="'+b.dataset.group+'"]')?.focus();});
 }
 function deepTable(x,i){
@@ -73,7 +73,7 @@ function inspector(d){
  (x.rows?deepTable(x,i):'')+'</details>').join('')+'</div>':'');
  if($('#copy-detail'))$('#copy-detail').onclick=()=>{
   const text=['Prime Manager '+(tombstone?'historical selection':'source-reported selection'), 'Host: '+show(view.source.host?.id),
-   'Generation: '+show(view.source.host?.generation),'Display receipt: '+view.receivedAt,...props.map(([k,v])=>k+': '+show(v))].join('\n');
+   'Generation: '+show(view.source.host?.generation),'Display receipt: '+(tombstone?selectionSnapshot.receipt:view.receivedAt),...props.map(([k,v])=>k+': '+show(v))].join('\n');
   try{window.webkit.messageHandlers.manager.postMessage('copy:'+text);}catch{window.managerCopyResult(false);}
  };
  for(const b of $('#inspect').querySelectorAll('[data-deep-prev],[data-deep-next]'))b.onclick=()=>{
@@ -93,7 +93,7 @@ function render(){
  const d=view.pages[page];
  if(!d)return;
  const s=view.source;
- $('#online').textContent=paused?'PAUSED':s.state==='CONNECTED'?'CORE CONNECTED':'CORE UNAVAILABLE';$('#online').classList.toggle('off',s.state!=='CONNECTED');
+ $('#online').textContent=paused?'PAUSED':s.state==='CONNECTED'?'CORE CONNECTED':'CORE UNAVAILABLE';$('#online').classList.toggle('off',paused||s.state!=='CONNECTED');
  const all=page==='Overview'?view.overview:d.metrics;
  $('#main').innerHTML=(page==='Overview'?'':'<div class="page-title"><h1>'+esc(page)+'</h1><span class="muted">'+esc(d.state)+'</span></div>')+
  '<div class="'+(page==='Overview'?'metrics':'subgrid')+'">'+all.map(metric).join('')+'</div>'+
@@ -120,7 +120,7 @@ window.managerReceive=function(payload){
   }
  }
  if(view?.source.host?.id!==payload.source.host?.id||view?.source.host?.generation!==payload.source.host?.generation){selected=null;selectionSnapshot=null;deepOffsets.clear();}
- if(selected){const current=payload.pages[page]?.rows.find(r=>r.id===selected);if(current)selectionSnapshot=current;}
+ if(selected){const current=payload.pages[page]?.rows.find(r=>r.id===selected);if(current)selectionSnapshot={...current,receipt:payload.receivedAt};}
  // Preserve keyboard focus and ongoing search while refreshing.
  const active=document.activeElement;
  const id=active?.id,navPage=active?.dataset?.page,sortKey=active?.dataset?.sort,column=active?.dataset?.column;
