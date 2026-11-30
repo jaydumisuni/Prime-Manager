@@ -70,7 +70,7 @@ function inspector(d){
  '<dl class="properties">'+props.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl>'+
  '<div class="actions">'+d.actions.map(a=>'<button disabled title="'+esc(a.reason)+'">'+esc(a.label)+'</button>').join('')+'</div>'+
  '<p class="notice">'+(nativeMode()?'Native typed operations; OS restrictions apply.':'Only source-supported operations may be enabled. No machine action route is connected.')+'</p>'+
- (nativeMode()&&r?.nativeTarget?'<div class="actions">'+(r.nativeKind==='service'?[['detail','Inspect service'],['start-service','Start'],['stop-service','Stop'],['restart-service','Restart'],['enable-service','Enable startup'],['disable-service','Disable startup']]:[['detail','Deep inspection'],['terminate','End task'],['force-stop','Force stop'],['suspend','Suspend'],['resume','Resume']]).map(([op,label])=>'<button data-native="'+op+'" '+(paused||pending||nativePending?'disabled':'')+'>'+label+'</button>').join('')+'</div><p role="status">'+esc(nativeReply?.target===r.nativeTarget?nativeReply.reason??nativeReply.result:'')+'</p>':'')+
+ (nativeMode()&&r?.nativeTarget?'<div class="actions">'+(r.nativeKind==='service'?[['detail','Inspect service'],['start-service','Start'],['stop-service','Stop'],['restart-service','Restart'],['enable-service','Enable startup'],['disable-service','Disable startup']]:[['detail','Deep inspection'],['terminate','End task'],['force-stop','Force stop'],['suspend','Suspend'],['resume','Resume']]).map(([op,label])=>'<button data-native="'+op+'" '+(paused||pending||nativePending?'disabled':'')+'>'+label+'</button>').join('')+'</div><p role="status">'+esc(nativeReply&&(nativeReply.target===r.nativeTarget||!nativeReply.target)?nativeReply.reason??nativeReply.result:'')+'</p>':'')+
  (r||tombstone?'<button id="copy-detail">Copy details</button><span id="copy-status" class="muted" role="status"></span>':'')+
  (deep.length?'<div class="deep-list"><h3>Deep inspection &amp; control</h3>'+deep.map((x,i)=>'<details><summary>'+esc(x.title)+' — '+esc(x.state)+'</summary><span>'+esc(x.reason)+'</span>'+
  (x.facts?'<dl class="properties">'+Object.entries(x.facts).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl>':'')+
@@ -99,7 +99,7 @@ function inspector(d){
 }
 window.managerNativeReply=function(reply){
  nativePending=false;nativeReply=reply;
- if(reply?.sections&&reply.target){nativeDetails.clear();nativeDetails.set(reply.target,reply.sections);}
+ if(reply?.sections&&reply.target){nativeDetails.clear();nativeDetails.set(reply.target,reply.sections.map(x=>({...x,reason:(x.reason??'Native detail')+' · Observation '+(reply.observed??'time unavailable')})));}
  else if(reply?.operation){nativeDetails.delete(reply.target);operationLog.push(reply);if(operationLog.length>128)operationLog.shift();}
  if(view){render();if(reply?.operation)request();}
 };
@@ -125,8 +125,8 @@ function updateNative(payload,previous){
  for(const id of Object.keys(sample.cpu??{}).filter(x=>/^cpu[0-9]+$/.test(x))){
   cv.push({id,detail:{Denominator:'One logical CPU'},cells:[{value:id,state:'SOURCE_REPORTED'},{value:'1 logical CPU',state:'SOURCE_REPORTED'},cell(cpu(id))]});
  }
- const elapsed=prior?.boot===sample.boot?delta(sample.clock,prior.clock):null;
  for(const r of payload.pages.Overview.rows){
+  const elapsed=prior?.boot===sample.boot?delta(sample.processClocks?.[r.nativeTarget],prior.processClocks?.[r.nativeTarget]):null;
   const ticks=delta(sample.processes?.[r.nativeTarget],prior?.processes?.[r.nativeTarget]);
   if(ticks!==null&&elapsed!==null&&elapsed>0n&&Number.isSafeInteger(sample.clockTicks)&&sample.clockTicks>0){
    const n=Number(ticks*10000000000000n/(elapsed*BigInt(sample.clockTicks)))/100;
