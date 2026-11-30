@@ -68,12 +68,13 @@ class ManagerWindow:
                 args = ["/usr/bin/python3", str(ROOT.parent / "providers/linux_native.py"), mode, target]
                 if mode == "action":
                     operation = packet.get("operation")
-                    if operation not in {"terminate", "force-stop", "suspend", "resume"}:
+                    allowed = {"start-service", "stop-service", "restart-service", "enable-service", "disable-service"} if target.startswith("service:") else {"terminate", "force-stop", "suspend", "resume"}
+                    if operation not in allowed:
                         raise ValueError("Unsupported action")
                     dialog = Gtk.MessageDialog(transient_for=self.window, modal=True,
                         message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.OK_CANCEL,
-                        text=f"{operation} selected process?")
-                    dialog.format_secondary_text(target + "\nThe native backend will recheck the selected process instance.")
+                        text=f"{operation} selected native target?")
+                    dialog.format_secondary_text(target + "\nThe native backend will recheck the selected target.")
                     self.confirming = True
                     try:
                         accepted = dialog.run() == Gtk.ResponseType.OK
@@ -118,7 +119,7 @@ class ManagerWindow:
                 self.native_targets.clear()
                 self.deliver(None)
             else:
-                self.native_reply({"result": "UNAVAILABLE", "reason": "Native reader launch failed"})
+                self.native_reply({"result": "UNAVAILABLE", "reason": "Native helper launch failed"})
 
     def on_result(self, process, result, _data):
         if self.process != process:
