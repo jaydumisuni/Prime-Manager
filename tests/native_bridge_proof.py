@@ -1,10 +1,13 @@
 """Verify uncertain helper responses retain the exact submitted context."""
 import sys
+import subprocess
+import os
 from pathlib import Path
 import unittest
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"app/desktop"))
 from manager import ManagerWindow
+from gi.repository import Gio, GLib
 
 class FakeProcess:
     def __init__(self,output,success=True):
@@ -28,5 +31,36 @@ class BridgeProof(unittest.TestCase):
                 self.assertEqual(results,[{**context,"result":"UNKNOWN_FINAL_STATE","reason":"Native helper did not return a usable result"}])
                 self.assertIsNone(w.process)
                 self.assertIsNone(w.job_context)
+
+    def test_real_effect_lost_helper_response_is_not_redispatched(self):
+        # Only a disposable child is signalled. The fixture wrapper performs
+        # the real native effect and deliberately drops its response.
+        provider=Path(__file__).resolve().parents[1]/"app/providers/linux_native.py"
+        sys.path.insert(0,str(provider.parent))
+        import linux_native as native
+        child=subprocess.Popen(["sleep","30"])
+        try:
+            target=native.identity(native.boot(),native.proc_stat(child.pid))
+            context={"id":"lost-response","target":target,"operation":"suspend"}
+            wrapper="import subprocess,sys; subprocess.run(sys.argv[1:],stdout=subprocess.DEVNULL,check=True); sys.exit(7)"
+            w=ManagerWindow.__new__(ManagerWindow)
+            w.closed=False;w.process=None;w.job=None;w.job_context=None
+            results=[]
+            loop=GLib.MainLoop()
+            w.native_reply=lambda value:(results.append(value),loop.quit())
+            w.start_job([sys.executable,"-c",wrapper,sys.executable,str(provider),"action",target,"suspend"],"action",context)
+            timer=GLib.timeout_add_seconds(5,lambda:(loop.quit(),False)[1])
+            loop.run()
+            GLib.source_remove(timer)
+            self.assertEqual(len(results),1)
+            self.assertEqual(results[0]["id"],context["id"])
+            self.assertEqual(results[0]["result"],"UNKNOWN_FINAL_STATE")
+            self.assertEqual(results[0]["target"],target)
+            self.assertEqual(results[0]["operation"],"suspend")
+            self.assertIn(native.proc_stat(child.pid)["state"],{"T","t"})
+            self.assertIsNone(w.process)
+        finally:
+            child.kill()
+            child.wait(timeout=3)
 
 if __name__=="__main__":unittest.main()
