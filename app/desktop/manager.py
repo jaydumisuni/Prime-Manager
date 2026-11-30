@@ -19,6 +19,7 @@ class ManagerWindow:
         self.socket_path = socket_path or "/run/prime/core.sock"
         self.native_targets = set()
         self.job = None
+        self.confirming = False
         self.instance = str(uuid.uuid4())
         self.process = None
         self.closed = False
@@ -40,7 +41,7 @@ class ManagerWindow:
             self.web.evaluate_javascript(script, -1, None, None, None, None, None)
 
     def on_message(self, _manager, message):
-        if self.closed:
+        if self.closed or self.confirming:
             return
         request = message.get_js_value().to_string()
         if request.startswith("copy:"):
@@ -73,12 +74,17 @@ class ManagerWindow:
                         message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.OK_CANCEL,
                         text=f"{operation} selected process?")
                     dialog.format_secondary_text(target + "\nThe native backend will recheck the selected process instance.")
+                    self.confirming = True
                     try:
                         accepted = dialog.run() == Gtk.ResponseType.OK
                     finally:
+                        self.confirming = False
                         dialog.destroy()
                     if not accepted or self.closed:
+                        self.native_reply({"target": target, "result": "CANCELLED", "reason": "Operator cancelled"})
                         return
+                    if self.process is not None or target not in self.native_targets:
+                        raise ValueError("Selection changed during confirmation")
                     args.append(operation)
                 self.start_job(args, mode)
             except (ValueError, TypeError, AttributeError) as exc:
