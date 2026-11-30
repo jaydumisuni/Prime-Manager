@@ -11,7 +11,7 @@
 
 # Product scope
 
-Prime Manager is a complete, independently installable task and system management application. It must run on supported ordinary PCs without Prime OS or Prime Core. Ubuntu/Linux is the first standalone implementation and qualification host (KRATOS); other operating systems, including Windows, gain native backends and their own compatibility/proof matrix. No claim of universal support is made without a backend and evidence.
+Prime Manager is a complete, independently installable task and system management application. Prime OS is a delivery target, not the product's runtime dependency. It must run on supported ordinary PCs without Prime OS or Prime Core. Ubuntu/Linux is the first standalone implementation and qualification host (KRATOS); other operating systems, including Windows, gain native backends and their own compatibility/proof matrix. No claim of universal support is made without a backend and evidence.
 
 One shared application, UI, normalized functional models, operation lifecycle and provider interface serve all platforms. Manager owns its standalone native backend implementations, including live workload/process/service inventory, telemetry, deep inspection and typed system controls. In standalone mode, the selected backend uses documented host OS interfaces and respects their existing limits; it may directly consume native process, device, service, resource and hardware interfaces. In Prime mode, the Prime adapter consumes Prime Core and its Providers for capabilities they own. Do not duplicate or modify Prime OS infrastructure from this project. Missing Prime-specific capabilities do not block standalone development or release.
 
@@ -141,7 +141,7 @@ Standalone Manager is built, installed, launched and qualified independently on 
 
 # 6. Manager-owned native backend and platform dependencies
 
-Implement a typed backend contract shared by the native Linux provider, future native providers and the existing Prime adapter. Linux owns live process/workload identity, supervision and lifecycle, service definitions and activations, resource/telemetry sampling, hardware/device and mount/network/power facts, deep inspection, supported native controls and observed results. Use host-native facilities rather than waiting for Prime Core. Record each capability as available, partial, unsupported or unavailable per backend and host. Real unsupported optional hardware/OS capabilities may degrade independently; required native baseline operations must work to close PM1/PM2. Prime-only capabilities remain in the Prime adapter. No production Prime Core boot is needed to develop or qualify the Linux standalone application.
+Implement a typed backend contract shared by the native Linux provider, future native providers and the existing Prime adapter. The Manager-owned Linux provider supplies live process/workload identity, supervision and lifecycle, service definitions and activations, resource/telemetry sampling, hardware/device and mount/network/power facts, deep inspection, supported native controls and observed results. Use host-native facilities rather than waiting for Prime Core. Record each capability as available, partial, unsupported or unavailable per backend and host. Real unsupported optional hardware/OS capabilities may degrade independently; required native baseline operations must work to close PM1/PM2. Prime-only capabilities remain in the Prime adapter. No production Prime Core boot is needed to develop or qualify the Linux standalone application.
 
 ---
 
@@ -315,7 +315,7 @@ Manager expects source-provided live workload information containing:
 - quiescence classification;
 - action availability.
 
-Backend or backend restart reconstructs only what can be mechanically recovered.
+Backend or Core restart reconstructs only what can be mechanically recovered.
 
 ---
 
