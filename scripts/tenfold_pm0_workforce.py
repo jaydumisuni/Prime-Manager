@@ -21,6 +21,13 @@ def main():
     source = git("rev-parse", "HEAD")
     if git("status", "--porcelain", "--untracked-files=all"):
         raise RuntimeError("dirty source")
+    # Explicit transitive source sets for isolated workers. Do not copy the
+    # whole repository, runtime workspace or historical proof artifacts.
+    view_scope = ("app/desktop/view.mjs","app/desktop/managed-view.mjs",
+        "app/model/deep-inspection.mjs","app/model/telemetry.mjs","app/model/resources.mjs",
+        "docs/PM0_UI_AUTHORITY_MATRIX.json")
+    read_scope = ("app/adapters/p1-client.mjs","app/adapters/p1-unix.mjs","app/adapters/p1-read.mjs",
+        "app/renderer/p1-preview.mjs","app/renderer/p1-accessories.mjs")
     specs = [
         ("ui-reference", "Verify immutable approved UI", ("Resources/ui-pack/Prime-Manager-UI-v2.html","scripts/check_ui.py"), ("python3","scripts/check_ui.py")),
         ("p1-fixture", "Verify non-authorizing P1 projection", ("app/renderer/p1-preview.mjs","tests/p1-preview.test.mjs"), ("node","--test","tests/p1-preview.test.mjs")),
@@ -34,6 +41,9 @@ def main():
         ("detail-operation", "Prove revision-bound selection and operation preparation", ("app/model/detail.mjs","app/model/inventory.mjs","app/model/operations.mjs","tests/detail-operation.test.mjs"), ("node","--test","tests/detail-operation.test.mjs")),
         ("p1-client", "Prove bounded reusable read client and independent panel failures", ("app/adapters/p1-client.mjs","app/adapters/p1-read.mjs","app/renderer/p1-preview.mjs","app/renderer/p1-accessories.mjs","tests/p1-client.test.mjs"), ("node","--test","tests/p1-client.test.mjs")),
         ("functional-view", "Prove thirteen functional pages use normalized fixture data", ("app/renderer/functional-view.mjs","app/model/inventory.mjs","docs/PM0_UI_AUTHORITY_MATRIX.json","tests/functional-view.test.mjs"), ("node","--test","tests/functional-view.test.mjs")),
+        ("desktop-read", "Prove Manager native Unix read transport and desktop projection", view_scope + read_scope + ("tests/desktop-read.test.mjs",), ("node","--test","tests/desktop-read.test.mjs")),
+        ("p1-deep-detail", "Prove existing P1 hardware and storage detail", view_scope + ("app/adapters/p1-details.mjs","tests/p1-details.test.mjs"), ("node","--test","tests/p1-details.test.mjs")),
+        ("managed-view", "Prove normalized inventory and structured inspection presentation", view_scope + ("app/model/inventory.mjs","tests/managed-view.test.mjs"), ("node","--test","tests/managed-view.test.mjs")),
         ("exit-ledger", "Verify recorded functional PM0 freeze and gate coverage", ("ROADMAP.md","docs/PM0_EXIT_LEDGER.json","docs/PM0_FREEZE.json","scripts/check_pm0_ledger.py"), ("python3","scripts/check_pm0_ledger.py")),
     ]
     ledger=json.loads((ROOT/"docs/PM0_EXIT_LEDGER.json").read_text())
@@ -65,13 +75,13 @@ def main():
         items.append(WorkItem(n,n,n,"process",request,1).sealed())
     result=LocalWorkforce(scheduler,runtimes).run(jobs,tuple(items),max_threads=2)
     if result.failures or len(result.evidence)!=len(specs):
-        raise RuntimeError(str(result.failures))
+        raise RuntimeError(str(result.failures)+"\n"+ "\n".join(f"{e.job_id}: {e.stdout[-3000:]} {e.stderr[-2000:]}" for e in result.evidence if e.status!="completed"))
     for e in result.evidence:
         if e.status!="completed" or e.exit_code!=0 or e.touched_paths or not e.isolated or e.source_binding!=source:
             raise RuntimeError(str(e))
     if source!=git("rev-parse","HEAD") or git("status","--porcelain","--untracked-files=all"):
         raise RuntimeError("source moved")
-    print(json.dumps({"scope":"PM0 functional regression and recorded historical freeze; no new milestone acceptance","source":source,
+    print(json.dumps({"scope":"PM0 functional regression and PM1/PM2 client conformance; no new milestone acceptance","source":source,
         "campaign":campaign.digest,"derivation":asdict(proof),"evidence":[asdict(e) for e in result.evidence]},sort_keys=True))
 
 if __name__=="__main__":
