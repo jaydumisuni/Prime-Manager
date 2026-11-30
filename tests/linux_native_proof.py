@@ -65,6 +65,47 @@ class NativeProof(unittest.TestCase):
                 child.kill()
                 child.wait(timeout=3)
 
+    @unittest.skipUnless(hasattr(os,"pidfd_open"),"pidfd support required")
+    def test_disposable_leader_scheduling(self):
+        child=subprocess.Popen(["sleep","30"])
+        try:
+            target=native.identity(native.boot(),native.proc_stat(child.pid))
+            nice=os.getpriority(os.PRIO_PROCESS,child.pid)
+            requested=min(19,nice+3)
+            result=native.scheduling_action(target,"set-priority",str(requested))
+            self.assertEqual(result["result"],"SUCCESS",result)
+            self.assertEqual(os.getpriority(os.PRIO_PROCESS,child.pid),requested)
+            cpu=min(os.sched_getaffinity(child.pid))
+            result=native.scheduling_action(target,"set-affinity",str(cpu))
+            self.assertEqual(result["result"],"SUCCESS",result)
+            self.assertEqual(os.sched_getaffinity(child.pid),{cpu})
+            self.assertEqual(native.scheduling_action(target,"set-affinity","bad")["result"],"UNAVAILABLE")
+        finally:
+            child.kill()
+            child.wait(timeout=3)
+
+    @unittest.skipUnless(hasattr(os,"pidfd_open"),"pidfd support required")
+    def test_disposable_captured_tree(self):
+        child=subprocess.Popen([sys.executable,"-c","import subprocess,time; c=subprocess.Popen(['sleep','30']); print(c.pid,flush=True); time.sleep(30)"],stdout=subprocess.PIPE,text=True)
+        leaf=int(child.stdout.readline())
+        fd=os.pidfd_open(leaf)
+        try:
+            target=native.identity(native.boot(),native.proc_stat(child.pid))
+            result=native.process_tree_action(target)
+            self.assertEqual(result["result"],"SUCCESS",result)
+            self.assertEqual(result["coverage"],"CAPTURED_TREE_ONLY")
+            self.assertEqual(result["captured"],2)
+            self.assertTrue(native.pidfd_exited(fd))
+            child.wait(timeout=3)
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait(timeout=3)
+            if not native.pidfd_exited(fd):
+                native.signal.pidfd_send_signal(fd,native.signal.SIGKILL)
+            os.close(fd)
+            child.stdout.close()
+
     def test_systemd_descriptor_rejects_changed_activation(self):
         before={"Id":"proof.service","LoadState":"loaded","NeedDaemonReload":"no","FragmentPath":"/fixture/proof.service",
                 "DropInPaths":"","UnitFileState":"disabled","ActiveState":"active","InvocationID":"old"}
