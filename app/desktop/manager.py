@@ -9,7 +9,7 @@ import uuid
 import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("WebKit2", "4.1")
-from gi.repository import Gtk, WebKit2, Gio
+from gi.repository import Gtk, WebKit2, Gio, Gdk
 
 ROOT = Path(__file__).resolve().parent
 
@@ -37,7 +37,20 @@ class ManagerWindow:
             self.web.evaluate_javascript(script, -1, None, None, None, None, None)
 
     def on_message(self, _manager, message):
-        if self.closed or self.process is not None or message.get_js_value().to_string() != "refresh":
+        if self.closed:
+            return
+        request = message.get_js_value().to_string()
+        if request.startswith("copy:"):
+            # Operator-selected display text only; no filesystem or machine action.
+            copied = request[5:]
+            if len(copied) > 65536:
+                self.web.evaluate_javascript("window.managerCopyResult(false);", -1, None, None, None, None, None)
+                return
+            clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+            clipboard.set_text(copied, -1)
+            self.web.evaluate_javascript("window.managerCopyResult(true);", -1, None, None, None, None, None)
+            return
+        if self.process is not None or request != "refresh":
             return
         node = shutil.which("node")
         if not node:

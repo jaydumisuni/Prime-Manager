@@ -4,7 +4,8 @@ const pages=['Overview','Workloads','Processes','Services','Compute','Hardware',
 const esc=v=>String(v??'Unavailable').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const show=v=>v===null||v===undefined?'Unavailable':typeof v==='object'?JSON.stringify(v):String(v);
 let view=null,page='Overview',query='',selected=null,sort=null,ascending=true,offset=0,paused=false,pending=false,theme='dark';
-const PAGE_SIZE=80,columnsByPage=new Map(),collapsed=new Set();
+const PAGE_SIZE=80,columnsByPage=new Map(),collapsed=new Set(),deepOffsets=new Map();
+let selectionSnapshot=null;
 const hidden=()=>columnsByPage.get(page)??new Set();
 function request(){
  if(paused||pending)return;
@@ -14,7 +15,7 @@ function request(){
 }
 function nav(){
  $('#nav').innerHTML=pages.map(n=>'<button data-page="'+esc(n)+'" '+(page===n?'class="active" aria-current="page"':'')+'><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+esc(icons[n])+'"/></svg>'+esc(n)+'</button>').join('');
- $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{page=b.dataset.page;query='';sort=null;offset=0;selected=null;render();$('#nav button.active')?.focus();});
+ $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{page=b.dataset.page;query='';sort=null;offset=0;selected=null;selectionSnapshot=null;deepOffsets.clear();render();$('#nav button.active')?.focus();});
 }
 function metric(m){return '<div class="glass metric"><label>'+esc(m.label)+'</label><div class="value '+(m.state==='UNAVAILABLE'?'muted':'accent')+'">'+esc(show(m.value))+'</div><small>'+esc(m.note??(m.state==='UNAVAILABLE'?'No source reading':'Source reported'))+'</small></div>';}
 function sourcePanel(){
@@ -45,16 +46,47 @@ function table(d){
  $('#prev').onclick=()=>{offset=Math.max(0,offset-PAGE_SIZE);table(d);};
  $('#next').onclick=()=>{offset+=PAGE_SIZE;table(d);};
  $('#inventory').querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.sort);ascending=sort===i?!ascending:true;sort=i;offset=0;table(d);$('#inventory [data-sort="'+i+'"]')?.focus();});
- $('#inventory').querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>{selected=slice[Number(b.dataset.row)].id;table(d);inspector(d);$('#inventory [data-row="'+b.dataset.row+'"]')?.focus();});
- $('#inventory').querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{const group=slice[Number(b.dataset.group)].group;collapsed.has(group)?collapsed.delete(group):collapsed.add(group);table(d);});
+ $('#inventory').querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>{selected=slice[Number(b.dataset.row)].id;selectionSnapshot=slice[Number(b.dataset.row)];deepOffsets.clear();table(d);inspector(d);$('#inventory [data-row="'+b.dataset.row+'"]')?.focus();});
+ $('#inventory').querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{const group=slice[Number(b.dataset.group)].group;collapsed.has(group)?collapsed.delete(group):collapsed.add(group);table(d);$('#inventory [data-group="'+b.dataset.group+'"]')?.focus();});
+}
+function deepTable(x,i){
+ const offset=Math.min(deepOffsets.get(x.title)??0,Math.max(0,Math.floor((x.rows.length-1)/PAGE_SIZE)*PAGE_SIZE));
+ deepOffsets.set(x.title,offset);
+ return '<div class="table-scroll"><table><thead><tr>'+x.columns.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+
+ x.rows.slice(offset,offset+PAGE_SIZE).map(r=>'<tr>'+x.columns.map(c=>'<td>'+esc(show(r.values[c]))+'</td>').join('')+'</tr>').join('')+
+ '</tbody></table></div><div class="pagination"><button data-deep-prev="'+i+'" '+(!offset?'disabled':'')+'>Previous</button><span class="muted">'+(x.rows.length?offset+1:0)+'–'+Math.min(offset+PAGE_SIZE,x.rows.length)+' of '+x.rows.length+'</span><button data-deep-next="'+i+'" '+(offset+PAGE_SIZE>=x.rows.length?'disabled':'')+'>Next</button></div>';
 }
 function inspector(d){
  const r=d.rows.find(r=>r.id===selected);
- const props=r?Object.entries(r.detail):d.inspector.map(name=>[name,null]);
+ const tombstone=!r&&selected&&selectionSnapshot;
+ const props=r?Object.entries(r.detail):tombstone?Object.entries(selectionSnapshot.detail):d.inspector.map(name=>[name,null]);
  const rowDeep=r?.deep??[];
  const deep=[...d.deep.filter(x=>!rowDeep.some(y=>y.title===x.title)),...rowDeep];
- $('#inspect').innerHTML='<h3><span class="muted">INSPECT / </span>'+esc(r?show(r.cells[0]?.value??r.id):selected?'Target no longer reported':'Select an entry')+'</h3><dl class="properties">'+props.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl><div class="actions">'+d.actions.map(a=>'<button disabled title="'+esc(a.reason)+'">'+esc(a.label)+'</button>').join('')+'</div><p class="notice">Only source-supported operations may be enabled. No machine action route is connected.</p>'+(deep.length?'<div class="deep-list"><h3>Deep inspection &amp; control</h3>'+deep.map(x=>'<details><summary>'+esc(x.title)+' — '+esc(x.state)+'</summary><span>'+esc(x.reason)+'</span>'+(x.facts?'<dl class="properties">'+Object.entries(x.facts).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl>':'')+(x.rows?'<div class="table-scroll"><table><thead><tr>'+x.columns.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+x.rows.slice(0,80).map(r=>'<tr>'+x.columns.map(c=>'<td>'+esc(show(r.values[c]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><p class="notice">'+esc(x.rows.length>80?'First 80 of '+x.rows.length+' reported details':x.rows.length+' reported details')+'</p>':'')+'</details>').join('')+'</div>':'');
+ $('#inspect').innerHTML='<h3><span class="muted">INSPECT / </span>'+esc(r?show(r.cells[0]?.value??r.id):selected?'Target no longer reported':'Select an entry')+'</h3>'+
+ (tombstone?'<p class="warn">Historical selection — no current source observation</p>':'')+
+ '<dl class="properties">'+props.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl>'+
+ '<div class="actions">'+d.actions.map(a=>'<button disabled title="'+esc(a.reason)+'">'+esc(a.label)+'</button>').join('')+'</div>'+
+ '<p class="notice">Only source-supported operations may be enabled. No machine action route is connected.</p>'+
+ (r||tombstone?'<button id="copy-detail">Copy details</button><span id="copy-status" class="muted" role="status"></span>':'')+
+ (deep.length?'<div class="deep-list"><h3>Deep inspection &amp; control</h3>'+deep.map((x,i)=>'<details><summary>'+esc(x.title)+' — '+esc(x.state)+'</summary><span>'+esc(x.reason)+'</span>'+
+ (x.facts?'<dl class="properties">'+Object.entries(x.facts).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl>':'')+
+ (x.rows?deepTable(x,i):'')+'</details>').join('')+'</div>':'');
+ if($('#copy-detail'))$('#copy-detail').onclick=()=>{
+  const text=['Prime Manager '+(tombstone?'historical selection':'source-reported selection'), 'Host: '+show(view.source.host?.id),
+   'Generation: '+show(view.source.host?.generation),'Display receipt: '+view.receivedAt,...props.map(([k,v])=>k+': '+show(v))].join('\n');
+  try{window.webkit.messageHandlers.manager.postMessage('copy:'+text);}catch{window.managerCopyResult(false);}
+ };
+ for(const b of $('#inspect').querySelectorAll('[data-deep-prev],[data-deep-next]'))b.onclick=()=>{
+  const i=Number(b.dataset.deepPrev??b.dataset.deepNext),x=deep[i],delta=b.dataset.deepPrev!==undefined?-PAGE_SIZE:PAGE_SIZE;
+  deepOffsets.set(x.title,(deepOffsets.get(x.title)??0)+delta);
+  const open=[...$('#inspect').querySelectorAll('details[open] summary')].map(e=>e.textContent);
+  const selector=b.dataset.deepPrev!==undefined?'[data-deep-prev="'+i+'"]':'[data-deep-next="'+i+'"]';
+  inspector(d);for(const el of $('#inspect').querySelectorAll('details'))if(open.includes(el.querySelector('summary').textContent))el.open=true;
+  const target=$('#inspect '+selector);if(target&&!target.disabled)target.focus();else target?.closest('details')?.querySelector('summary')?.focus();
+ };
 }
+window.managerCopyResult=function(ok){if($('#copy-status'))$('#copy-status').textContent=ok?' Copied':' Copy unavailable';};
+
 function render(){
  nav();
  if(!view)return;
@@ -84,10 +116,11 @@ window.managerReceive=function(payload){
  if(!payload||payload.schema!=='manager.desktop.view.v1'){$('#online').textContent='READER ERROR';$('#online').classList.add('off');view=null;$('#main').innerHTML='<div class="glass panel" role="status">Prime reader unavailable. Refresh to retry.</div>';return;}
  if(view)for(const n of pages){
   if(JSON.stringify(view.pages[n]?.columns)!==JSON.stringify(payload.pages[n]?.columns)){
-   columnsByPage.delete(n);if(page===n){sort=null;offset=0;selected=null;}
+   columnsByPage.delete(n);if(page===n){sort=null;offset=0;selected=null;selectionSnapshot=null;deepOffsets.clear();}
   }
  }
- if(view?.source.host?.id!==payload.source.host?.id||view?.source.host?.generation!==payload.source.host?.generation)selected=null;
+ if(view?.source.host?.id!==payload.source.host?.id||view?.source.host?.generation!==payload.source.host?.generation){selected=null;selectionSnapshot=null;deepOffsets.clear();}
+ if(selected){const current=payload.pages[page]?.rows.find(r=>r.id===selected);if(current)selectionSnapshot=current;}
  // Preserve keyboard focus and ongoing search while refreshing.
  const active=document.activeElement;
  const id=active?.id,navPage=active?.dataset?.page,sortKey=active?.dataset?.sort,column=active?.dataset?.column;
