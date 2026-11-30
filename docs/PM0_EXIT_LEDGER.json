@@ -221,7 +221,7 @@
   ],
   "session_scope": {
     "owner": "Prime Manager",
-    "manager_work": "Task and system management functional interfaces, implementation and proof.",
+    "manager_work": "Standalone task and system management native backends, shared application, functional interfaces, implementation and proof; Prime integration consumes separately owned Prime interfaces.",
     "excluded": "Security architecture and implementation; unrelated Prime OS subsystems.",
     "acceptance": "Owner instruction to proceed interpreted as approval to freeze the exact reviewed baseline; live source availability remains PM1 work.",
     "workforce": "Existing Cookpit/Tenfold only; no reassignment."
@@ -238,5 +238,25 @@
   "qualification": "All 20 functional PM0 gates accepted for the Manager-local contract/fixture baseline only. PM1 is open. No live machine effects or release artifact admitted.",
   "reviewed_roadmap_sha256": "8b3f809999fa37fe1a032198ebbc52b8574a0b373dd37923a8b5c1e2216d9b53",
   "frozen_source": "24c12690f1d3f7e3adc16cfd0e5e0b8c422805ca",
-  "freeze_receipt": "docs/PM0_FREEZE.json"
+  "freeze_receipt": "docs/PM0_FREEZE.json",
+  "scope_amendment": {
+    "status": "OPEN",
+    "authority": "Owner clarified: complete standalone Manager first, including Ubuntu/Linux and separately supported PC platforms; later integrate the complete feature into Prime OS.",
+    "active_roadmap_blob_sha": "8850243bad11ba58a0464151348e447117ba2d48",
+    "affected_gates": [
+      {
+        "gate": 2,
+        "previous_requirement": "Manager-facing typed capability interfaces are defined against available Prime interfaces",
+        "requirement": "Manager-facing typed capability interfaces cover native host and Prime adapters",
+        "state": "OPEN"
+      },
+      {
+        "gate": 23,
+        "previous_requirement": "Manager consumes available platform interfaces without direct Host workarounds",
+        "requirement": "Manager implements supported native host interfaces in standalone mode and consumes Prime-owned interfaces in Prime mode",
+        "state": "OPEN"
+      }
+    ],
+    "qualification": "Prior PM0 freeze is historical; standalone native backend contract delta requires independent review and proof before PM1 exit. PM1/PM1.5/PM2 are open; missing Prime Core is not a standalone blocker."
+  }
 }

@@ -47,7 +47,7 @@ def main():
         ("exit-ledger", "Verify recorded functional PM0 freeze and gate coverage", ("ROADMAP.md","docs/PM0_EXIT_LEDGER.json","docs/PM0_FREEZE.json","scripts/check_pm0_ledger.py"), ("python3","scripts/check_pm0_ledger.py")),
     ]
     ledger=json.loads((ROOT/"docs/PM0_EXIT_LEDGER.json").read_text())
-    authority=("ROADMAP.md@"+ledger["roadmap_base"],"Manager-local approved UI and fixtures")
+    authority=("ROADMAP.md blob:"+ledger["scope_amendment"]["active_roadmap_blob_sha"] if ledger.get("scope_amendment") else "ROADMAP.md@"+ledger["roadmap_base"],"Manager-local approved UI and fixtures; historical proof does not qualify native backend")
     bp=BlueprintManifest("prime-manager-pm0-conformance",1,authority,
         tuple(Requirement(n,objective,authority[0]) for n,objective,_,_ in specs))
     nodes=tuple(CampaignNode(n,"PM0-CONFORMANCE",(n,),objective,evidence_obligations=("isolated-command-proof",))

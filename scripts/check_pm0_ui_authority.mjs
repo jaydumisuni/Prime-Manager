@@ -17,6 +17,7 @@ const data=JSON.parse(vm.runInNewContext(lines.slice(start,end).join('\n').split
 const key=(p,k,l)=>JSON.stringify([p,k,l]);
 const expected=new Set();
 for(const [p,groups] of Object.entries(data))for(const [kind,labels] of Object.entries(groups))for(const label of labels)expected.add(key(p,kind,label));
+assert.equal(matrix.source_binding_scope,'PRIME_ADAPTER_HISTORICAL');
 const actual=new Set();
 for(const row of matrix.features){
  const k=key(row.surface,row.kind,row.label);assert.ok(!actual.has(k),'duplicate '+k);actual.add(k);
@@ -30,6 +31,12 @@ for(const row of matrix.features){
  assert.notEqual(row.family,'security');
  assert.equal(row.evidence,row.mode==='local'?'PRESENTATION_ONLY':'UPSTREAM_CONTRACT_PENDING');
  for(const k of ['disclosure_key','descriptor_binding','candidate_wire_field','authorization_boundaries'])assert.equal(row[k],undefined);
+ assert.equal(row.native_binding.family,row.family);
+ assert.equal(row.native_binding.scope,'STANDALONE_LINUX_FIRST');
+ assert.equal(row.native_binding.status,row.mode==='local'?'LOCAL_PRESENTATION':'IMPLEMENTATION_REQUIRED');
+ assert.equal(row.native_binding.live,false);
+ assert.ok(f.native_provider.owner);
+ assert.equal(f.native_provider.scope,'STANDALONE_LINUX_FIRST');
  const binding=row.source_binding;
  assert.ok(binding);
  if(binding.status==='P1_PROJECTION_ONLY'){
@@ -48,4 +55,5 @@ assert.equal(Object.keys(data).length,14);
 assert.equal(matrix.status,'CANDIDATE_NOT_ADMITTED');
 assert.equal(matrix.families.security,undefined);
 assert.ok(matrix.additional_surfaces.every(r=>r.owner&&r.capability&&r.evidence&&r.fallback&&r.phase&&r.permission===undefined));
+assert.ok(matrix.additional_surfaces.every(r=>r.native_binding.scope==='STANDALONE_LINUX_FIRST'&&r.native_binding.live===false));
 console.log('PASS:',Object.keys(data).length-1,'functional pages,',actual.size,'active fields/controls;',excluded.size,'historical reference-only fields; all non-live');
