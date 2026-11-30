@@ -70,16 +70,16 @@ class ManagerWindow:
                 args = ["/usr/bin/python3", str(ROOT.parent / "providers/linux_native.py"), mode, target]
                 if mode == "action":
                     operation = packet.get("operation")
-                    allowed = {"start-service", "stop-service", "restart-service", "enable-service", "disable-service", "set-resource", "freeze-service", "thaw-service"} if target.startswith("service:") else {"terminate", "force-stop", "suspend", "resume"}
+                    allowed = {"start-service", "stop-service", "restart-service", "enable-service", "disable-service", "set-resource", "freeze-service", "thaw-service"} if target.startswith("service:") else {"terminate", "force-stop", "suspend", "resume", "terminate-tree", "set-priority", "set-affinity"}
                     if operation not in allowed:
                         raise ValueError("Unsupported action")
                     property_name, value = packet.get("property"), packet.get("value")
-                    if operation == "set-resource" and (not isinstance(property_name, str) or not isinstance(value, str) or len(property_name)>64 or len(value)>256):
+                    if operation in {"set-resource", "set-priority", "set-affinity"} and (not isinstance(property_name, str) or not isinstance(value, str) or len(property_name)>64 or len(value)>256):
                         raise ValueError("Invalid resource request")
                     dialog = Gtk.MessageDialog(transient_for=self.window, modal=True,
                         message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.OK_CANCEL,
                         text=f"{operation} selected native target?")
-                    dialog.format_secondary_text(target + ("\n"+property_name+" = "+value if operation=="set-resource" else "") + "\nThe native backend will recheck the selected target.")
+                    dialog.format_secondary_text(target + ("\n"+property_name+" = "+value if operation in {"set-resource","set-priority","set-affinity"} else "") + "\nThe native backend will recheck the selected target.")
                     self.confirming = True
                     try:
                         accepted = dialog.run() == Gtk.ResponseType.OK
@@ -92,7 +92,7 @@ class ManagerWindow:
                     if self.process is not None or target not in self.native_targets:
                         raise ValueError("Selection changed during confirmation")
                     args.append(operation)
-                    if operation == "set-resource":
+                    if operation in {"set-resource", "set-priority", "set-affinity"}:
                         args.extend([property_name,value])
                 context = {"id": str(uuid.uuid4()), "target": target, "operation": operation} if mode == "action" else None
                 if context and operation in {"set-resource", "set-priority", "set-affinity"}:

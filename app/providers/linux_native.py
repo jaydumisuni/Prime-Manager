@@ -636,6 +636,130 @@ def process_action(target, operation):
         if fd is not None:
             os.close(fd)
 
+def pidfd_exited(fd):
+    poll=select.poll()
+    poll.register(fd,select.POLLIN)
+    return bool(poll.poll(0))
+
+def pin_process(pid,start):
+    if pid<=1:
+        raise ValueError("Unsupported process target")
+    fd=os.pidfd_open(pid)
+    current=proc_stat(pid)
+    if not current or current["start"]!=start or pidfd_exited(fd):
+        os.close(fd)
+        raise ValueError("Process instance changed")
+    return fd
+
+def process_tree_action(target):
+    """Terminate a bounded, captured descendant set via instance-pinned FDs.
+
+    Linux parentage is not an atomic containment boundary. This action never
+    claims that concurrently forked/reparented descendants were all captured.
+    Service-backed workloads offer a separate cgroup-owned stop operation.
+    """
+    result={"id":str(uuid.uuid4()),"target":target,"operation":"terminate-tree","observed":utc(),"result":"UNAVAILABLE"}
+    handles=[]
+    submitted=False
+    try:
+        pid,start=parse_target(target)
+        root=pin_process(pid,start)
+        handles.append((pid,start,root))
+        names,complete=entries(PROC,MAX_PROCESSES+1024)
+        if not complete:
+            return {**result,"reason":"Process inventory truncated; no tree effect submitted"}
+        records={v["pid"]:v for name in names if name.isascii() and name.isdecimal() and (v:=proc_stat(int(name)))}
+        children={}
+        for v in records.values():
+            children.setdefault(v["ppid"],[]).append(v)
+        queue=[pid]
+        seen={pid}
+        for parent in queue:
+            for v in children.get(parent,[]):
+                if v["pid"] in seen or v["start"]<records.get(parent,{"start":start})["start"]:
+                    return {**result,"reason":"Inconsistent captured ancestry"}
+                seen.add(v["pid"])
+                queue.append(v["pid"])
+                if len(queue)>MAX_PROCESSES:
+                    return {**result,"reason":"Tree exceeds operation bound"}
+                handles.append((v["pid"],v["start"],pin_process(v["pid"],v["start"])))
+        # All targets are pinned before effects; recheck the captured edges.
+        for child,stamp,fd in handles:
+            current=proc_stat(child)
+            if not current or current["start"]!=stamp or pidfd_exited(fd) or (child!=pid and current["ppid"]!=records[child]["ppid"]):
+                return {**result,"reason":"Tree changed before submission"}
+        failed=[]
+        for child,stamp,fd in reversed(handles):
+            try:
+                submitted=True
+                signal.pidfd_send_signal(fd,signal.SIGTERM)
+            except OSError:
+                if not pidfd_exited(fd):
+                    failed.append(identity(boot(),{"pid":child,"start":stamp}))
+        deadline=time.monotonic()+1.5
+        while time.monotonic()<deadline and any(not pidfd_exited(fd) for _,_,fd in handles):
+            time.sleep(.025)
+        remaining=[identity(boot(),{"pid":child,"start":stamp}) for child,stamp,fd in handles if not pidfd_exited(fd)]
+        return {**result,"result":"PARTIAL" if remaining or failed else "SUCCESS",
+                "reason":"Captured instances checked; concurrent fork/reparent coverage is not guaranteed",
+                "coverage":"CAPTURED_TREE_ONLY","captured":len(handles),"remaining":remaining,"failed":failed,"observed":utc()}
+    except (ValueError,OSError) as exc:
+        return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "UNAVAILABLE","reason":str(exc)}
+    finally:
+        for _,_,fd in handles:
+            os.close(fd)
+
+def scheduling_action(target,operation,value):
+    """Apply a leader-thread scheduling property through Linux numeric TID APIs.
+    No pidfd-native setter exists. Pre/post checks narrow, but cannot eliminate,
+    PID reuse between validation and syscall. Never report an unverified result.
+    """
+    result={"id":str(uuid.uuid4()),"target":target,"operation":operation,"requested":value,"observed":utc(),"result":"UNAVAILABLE"}
+    fd=None
+    submitted=False
+    try:
+        if not isinstance(value,str) or len(value)>256:
+            raise ValueError("Invalid scheduling value")
+        pid,start=parse_target(target)
+        if operation=="set-priority":
+            if not re.fullmatch(r"-?(?:0|[1-9][0-9]?)",value) or not -20<=int(value)<=19:
+                raise ValueError("Nice value must be -20 through 19")
+            desired=int(value)
+        elif operation=="set-affinity":
+            desired=cpus(value)
+        else:
+            raise ValueError("Unsupported scheduling operation")
+        fd=pin_process(pid,start)
+        before=os.getpriority(os.PRIO_PROCESS,pid) if operation=="set-priority" else os.sched_getaffinity(pid)
+        if operation=="set-affinity" and not desired<=before:
+            # Permit widening to available CPUs, subject to native kernel limits.
+            online=read(SYS/"devices/system/cpu/online",4096)
+            if online is None or not desired<=cpus(online):
+                raise ValueError("Requested CPU set is not online")
+        current=proc_stat(pid)
+        if not current or current["start"]!=start or pidfd_exited(fd):
+            raise ValueError("Process instance changed")
+        submitted=True
+        if operation=="set-priority":
+            os.setpriority(os.PRIO_PROCESS,pid,desired)
+            actual=os.getpriority(os.PRIO_PROCESS,pid)
+        else:
+            os.sched_setaffinity(pid,desired)
+            actual=os.sched_getaffinity(pid)
+        current=proc_stat(pid)
+        verified=bool(current and current["start"]==start and not pidfd_exited(fd) and actual==desired)
+        return {**result,"result":"SUCCESS" if verified else "UNKNOWN_FINAL_STATE",
+                "reason":"Selected leader-thread readback verified; numeric TID setter is not atomic with identity validation" if verified else "Scheduling effect not verified",
+                "readback":str(actual) if isinstance(actual,int) else ",".join(map(str,sorted(actual))),
+                "scope":"LEADER_THREAD","observed":utc()}
+    except PermissionError:
+        return {**result,"result":"DENIED","reason":"Host OS denied scheduling request"}
+    except (ValueError,OSError) as exc:
+        return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "UNAVAILABLE","reason":str(exc)}
+    finally:
+        if fd is not None:
+            os.close(fd)
+
 def deep_process(target):
     pid,start=parse_target(target)
     before=proc_stat(pid)
@@ -708,6 +832,10 @@ def main():
         value=snapshot()
     elif args.mode=="detail":
         value=service_detail(args.target) if (args.target or "").startswith("service:") else deep_process(args.target)
+    elif args.operation=="terminate-tree":
+        value=process_tree_action(args.target)
+    elif args.operation in {"set-priority","set-affinity"}:
+        value=scheduling_action(args.target,args.operation,args.value)
     elif args.operation=="set-resource":
         value=resource_action(args.target,args.property_name,args.value)
     else:
