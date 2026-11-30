@@ -79,8 +79,33 @@ script = """(() => {
  if(document.querySelectorAll('#inventory tbody tr').length!==1)throw Error('last row unreachable');
  q('#inventory .row-select').click();
  if(!q('#inspect').innerText.includes('/fixture/81'))throw Error('selected row mismatch');
+ const selectedId=selected,baseline=structuredClone(view);
+ const expanded=structuredClone(view),r=expanded.pages.Storage.rows[0];
+ expanded.pages.Storage.rows=Array.from({length:4096},(_,i)=>({...structuredClone(r),id:'virtual:'+i,cells:r.cells.map((c,j)=>j===0?{...c,value:'/large/'+i}:c)}));
+ managerReceive(expanded);
+ q('#search').focus();q('#search').value='/large/4095';q('#search').dispatchEvent(new Event('input'));
+ if(document.querySelectorAll('#inventory .row-select').length!==1)throw Error('large inventory search');
+ q('#search').value='';q('#search').dispatchEvent(new Event('input'));
+ if(document.querySelectorAll('#inventory .row-select').length!==80)throw Error('large inventory DOM bound');
+ q('#inventory .row-select').focus();q('#inventory .row-select').dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}));
+ if(document.querySelectorAll('#inventory .row-select').length!==16)throw Error('last large window');
+ if(!document.activeElement.textContent.includes('/large/4095'))throw Error('keyboard end of 4096 rows');
+ managerReceive(baseline);
+ if(!q('#inspect').innerText.includes('/fixture/81'))throw Error('historical selection recovery');
+ q('#search').focus();q('#search').value='81';q('#search').dispatchEvent(new Event('input'));
+ managerReceive(structuredClone(view));
+ if(document.activeElement!==q('#search')||q('#search').value!=='81')throw Error('refresh search focus');
+ const absent=structuredClone(view);absent.pages.Storage.rows=absent.pages.Storage.rows.filter(x=>x.id!==selectedId);
+ managerReceive(absent);
+ if(!q('#inspect').innerText.includes('Historical selection'))throw Error('tombstone absent');
+ managerReceive(baseline);
+ q('#pause').click();
+ const ignored=structuredClone(view);ignored.pages.Storage.rows=[];
+ managerReceive(ignored);
+ if(view.pages.Storage.rows.length!==81)throw Error('pause replaced view');
+ q('#pause').click();
  q('#copy-detail').click();
- return JSON.stringify({ready:true,network_labels:true,generation_state:true,page_count:81,selected_row:true,keyboard_window:true});
+ return JSON.stringify({ready:true,network_labels:true,generation_state:true,page_count:81,selected_row:true,keyboard_window:true,large_inventory_rows:4096,search_focus:true,historical_selection:true,pause_preserved:true});
 })()"""
 def finish():
     window.window.destroy()
@@ -90,6 +115,15 @@ def copied():
         if not value or "/fixture/81" not in value or "fixture-g" not in value:
             raise ValueError("clipboard text mismatch")
         result["clipboard"] = True
+        event=Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+        event.keyval=Gdk.KEY_plus
+        event.state=Gdk.ModifierType.CONTROL_MASK
+        assert window.on_zoom_key(window.window,event)
+        assert abs(window.web.get_zoom_level()-1.1)<.01
+        event.keyval=Gdk.KEY_0
+        assert window.on_zoom_key(window.window,event)
+        assert window.web.get_zoom_level()==1.0
+        result["native_zoom"]=True
         result["mode"] = "CONTRACT_FIXTURE_CONNECTED"
         if not requests or any(m != "GET" or (p != "/v1/versions" and v != "1.0") for m,p,v in requests):
             raise ValueError("unexpected source request")
