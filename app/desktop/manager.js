@@ -70,7 +70,8 @@ function inspector(d){
  '<dl class="properties">'+props.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl>'+
  '<div class="actions">'+d.actions.map(a=>'<button disabled title="'+esc(a.reason)+'">'+esc(a.label)+'</button>').join('')+'</div>'+
  '<p class="notice">'+(nativeMode()?'Native typed operations; OS restrictions apply.':'Only source-supported operations may be enabled. No machine action route is connected.')+'</p>'+
- (nativeMode()&&r?.nativeTarget?'<div class="actions">'+(r.nativeKind==='service'?[['detail','Inspect service'],['start-service','Start'],['stop-service','Stop'],['restart-service','Restart'],['enable-service','Enable startup'],['disable-service','Disable startup']]:[['detail','Deep inspection'],['terminate','End task'],['force-stop','Force stop'],['suspend','Suspend'],['resume','Resume']]).map(([op,label])=>'<button data-native="'+op+'" '+(paused||pending||nativePending?'disabled':'')+'>'+label+'</button>').join('')+'</div><p role="status">'+esc(nativeReply&&(nativeReply.target===r.nativeTarget||!nativeReply.target)?nativeReply.reason??nativeReply.result:'')+'</p>':'')+
+ (nativeMode()&&r?.nativeTarget?'<div class="actions">'+(r.nativeKind==='service'?[['detail','Inspect service'],['start-service','Start'],['stop-service','Stop'],['restart-service','Restart'],['enable-service','Enable startup'],['disable-service','Disable startup']]:[['detail','Deep inspection'],['terminate','End task'],['force-stop','Force stop'],['suspend','Suspend'],['resume','Resume']]).map(([op,label])=>'<button data-native="'+op+'" '+(paused||pending||nativePending?'disabled':'')+'>'+label+'</button>').join('')+'</div><p role="status">'+esc(nativeReply&&(nativeReply.target===r.nativeTarget||!nativeReply.target)?(nativeReply.result??nativeReply.state??'')+' · '+(nativeReply.reason??'')+(nativeReply.readback!=null?' · Readback: '+nativeReply.readback:''):'')+'</p>':'')+
+ (nativeMode()&&r?.nativeTarget&&r.resourceChoices?.length?'<div class="deep-list"><h3>Runtime resource controls</h3><label for="resource-property">Property</label><select id="resource-property">'+r.resourceChoices.map(x=>'<option value="'+esc(x.property)+'">'+esc(x.label)+'</option>').join('')+'</select><label for="resource-value">New value</label><input id="resource-value" maxlength="256" placeholder="Enter requested value"><button data-native="set-resource" '+(paused||pending||nativePending?'disabled':'')+'>Apply runtime limit</button><p class="notice">Affects the selected service cgroup, not an individual process. Local constraint readback is shown separately from ancestor limits.</p></div>':'')+
  (r||tombstone?'<button id="copy-detail">Copy details</button><span id="copy-status" class="muted" role="status"></span>':'')+
  (deep.length?'<div class="deep-list"><h3>Deep inspection &amp; control</h3>'+deep.map((x,i)=>'<details><summary>'+esc(x.title)+' — '+esc(x.state)+'</summary><span>'+esc(x.reason)+'</span>'+
  (x.facts?'<dl class="properties">'+Object.entries(x.facts).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl>':'')+
@@ -78,8 +79,13 @@ function inspector(d){
  for(const button of $('#inspect').querySelectorAll('[data-native]'))button.onclick=()=>{
   if(!r?.nativeTarget||paused||pending||nativePending)return;
   const operation=button.dataset.native;
+  const packet={target:r.nativeTarget,mode:operation==='detail'?'detail':'action',operation};
+  if(operation==='set-resource'){
+   packet.property=$('#resource-property').value;packet.value=$('#resource-value').value.trim();
+   if(!packet.value)return;
+  }
   nativePending=true;nativeReply=null;
-  try{window.webkit.messageHandlers.manager.postMessage('native:'+JSON.stringify({target:r.nativeTarget,mode:operation==='detail'?'detail':'action',operation}));}
+  try{window.webkit.messageHandlers.manager.postMessage('native:'+JSON.stringify(packet));}
   catch{nativePending=false;nativeReply={target:r.nativeTarget,result:'UNAVAILABLE',reason:'Native runtime unavailable'};}
   inspector(d);
  };

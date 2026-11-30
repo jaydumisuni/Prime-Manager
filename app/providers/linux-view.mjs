@@ -38,7 +38,7 @@ export function nativeView(matrix,s){
  })), 'Live native process inventory; rates require successive samples',s.process_coverage);
  const services=s.services??[],activation=s.activation??[];
  fill('Services',['Service','Scope','Load','State'],services.map(x=>({...row(x.id,[x.name,x.scope,x.load,x.active+'/'+x.sub],
-  kv({Description:x.description,Scope:x.scope,'Native active state':x.active,'Native substate':x.sub,...x.facts})),nativeTarget:x.target??null,nativeKind:'service'})), 'Loaded systemd services; system and user scopes are independent');
+  kv({Description:x.description,Scope:x.scope,'Native active state':x.active,'Native substate':x.sub,...x.facts})),nativeTarget:x.target??null,nativeKind:'service',resourceChoices:x.resource_choices??[],deep:x.resource_local?[{title:'Local cgroup constraints',state:'PARTIAL',reason:'Local kernel constraints; ancestor constraints may be stronger',facts:x.resource_local}]:[]})), 'Loaded systemd services; system and user scopes are independent');
  fill('Automation',['Automation','Scope','Activation policy'],activation.map(x=>row(x.id,[x.name,x.scope,x.state],{'Unit file state':x.state})),
   'Native systemd unit-file state; timers, cron and desktop startup sources not yet integrated');
  set('Services',{'User running':s.service_coverage?.user?services.filter(x=>x.scope==='user'&&x.active==='active').length:null,

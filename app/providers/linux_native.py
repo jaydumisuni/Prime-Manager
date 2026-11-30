@@ -15,6 +15,7 @@ import re
 import select
 import signal
 import socket
+import stat
 import subprocess
 import time
 import uuid
@@ -133,7 +134,9 @@ def command(args, timeout=2):
         return None
 
 UNIT_FIELDS=("Id","LoadState","ActiveState","SubState","InvocationID","FragmentPath","DropInPaths",
-             "NeedDaemonReload","UnitFileState","MainPID","NRestarts","Result","Requires","Wants","After","Type")
+             "NeedDaemonReload","UnitFileState","MainPID","NRestarts","Result","Requires","Wants","After","Type",
+             "ControlGroup","CPUWeight","CPUQuotaPerSecUSec","CPUQuotaPeriodUSec","MemoryMax","MemoryHigh",
+             "MemorySwapMax","TasksMax","AllowedCPUs","EffectiveCPUs","IOWeight","RuntimeMaxUSec")
 UNIT_NAME=re.compile(r"[A-Za-z0-9_.@:\\-]{1,240}\.service")
 
 def unit_prefix(scope):
@@ -159,7 +162,7 @@ def unit_token(scope, values):
         return None
     # Definition-level operation; current activation is a precondition, not a
     # promise that systemd exposes an atomic compare-and-swap activation API.
-    fields=("Id","LoadState","FragmentPath","DropInPaths","NeedDaemonReload","UnitFileState","ActiveState","InvocationID")
+    fields=("Id","LoadState","FragmentPath","DropInPaths","NeedDaemonReload","UnitFileState","ActiveState","InvocationID","ControlGroup")
     revision=hashlib.sha256(json.dumps([values.get(k) for k in fields],separators=(",",":")).encode()).hexdigest()
     b=boot()
     return f"service:{b}:{scope}:{name}:{revision}" if b else None
@@ -175,12 +178,178 @@ def parse_unit(target):
         raise ValueError("Invalid unit identity")
     return p[2],name
 
+# Runtime service resource controls use systemd's typed SetUnitProperties path.
+# No raw cgroup writes or persistent unit-file changes. Readback is the local
+# kernel constraint, not a claim about stronger ancestor constraints.
+RESOURCE_FIELDS = {
+    "CPUWeight": ("cpu", "cpu.weight", "CPU weight (1–10000)"),
+    "CPUQuota": ("cpu", "cpu.max", "CPU quota (% of one logical CPU, or max)"),
+    "MemoryHigh": ("memory", "memory.high", "Memory high (bytes or max)"),
+    "MemoryMax": ("memory", "memory.max", "Memory maximum (bytes or max)"),
+    "MemorySwapMax": ("memory", "memory.swap.max", "Swap maximum (bytes or max)"),
+    "TasksMax": ("pids", "pids.max", "Task maximum (count or max)"),
+    "AllowedCPUs": ("cpuset", "cpuset.cpus", "CPU affinity set (e.g. 0-3,5)"),
+    "IOWeight": ("io", "io.weight", "I/O weight (1–10000)"),
+    "IOReadBandwidthMax": ("io", "io.max", "Read bandwidth (major:minor bytes/s or max)"),
+    "IOWriteBandwidthMax": ("io", "io.max", "Write bandwidth (major:minor bytes/s or max)"),
+}
+
+def group_path(unit):
+    path = unit.get("ControlGroup","")
+    if not path.startswith("/") or path=="/" or ".." in Path(path).parts:
+        return None
+    root=SYS/"fs/cgroup"
+    group=root/path.lstrip("/")
+    try:
+        resolved=group.resolve(strict=True)
+        if not resolved.is_relative_to(root.resolve()) or not resolved.is_dir():
+            return None
+        return resolved
+    except OSError:
+        return None
+
+def group_facts(unit):
+    group=group_path(unit)
+    if group is None:
+        return {}, []
+    local={}
+    parent_controllers=(read(group.parent/"cgroup.controllers",4096) or "").split()
+    active_controllers=(read(group.parent/"cgroup.subtree_control",4096) or "").split()
+    choices=[]
+    for key,(controller,file,label) in RESOURCE_FIELDS.items():
+        current=read(group/file,16384)
+        if current is not None:
+            local[file]=current
+        # systemd can activate a controller that is available to the parent,
+        # but do not promise it will successfully do so on every host.
+        if controller in parent_controllers or controller in active_controllers:
+            choices.append({"property":key,"label":label,"current":current})
+    for file in ("cpuset.cpus.effective","memory.current","pids.current","cpu.stat","io.stat"):
+        if (v:=read(group/file,16384)) is not None:
+            local[file]=v
+    return local, choices
+
+def cpus(value):
+    if not re.fullmatch(r"[0-9]{1,5}(?:-[0-9]{1,5})?(?:,[0-9]{1,5}(?:-[0-9]{1,5})?)*",value):
+        raise ValueError("Use a comma-separated CPU list or ranges")
+    result=set()
+    for part in value.split(","):
+        a,sep,b=part.partition("-")
+        start,end=int(a),int(b) if sep else int(a)
+        if end<start or end>65535 or end-start>4096:
+            raise ValueError("Invalid CPU range")
+        result.update(range(start,end+1))
+        if len(result)>4096:
+            raise ValueError("CPU set too large")
+    return result
+
+def resource_request(key,value):
+    if key not in RESOURCE_FIELDS or not isinstance(value,str) or len(value)>256:
+        raise ValueError("Unsupported resource property or value")
+    value=value.strip()
+    if key=="AllowedCPUs":
+        requested=cpus(value)
+        return value,requested
+    if key in {"IOReadBandwidthMax","IOWriteBandwidthMax"}:
+        match=re.fullmatch(r"([0-9]{1,7}:[0-9]{1,7}) (max|[1-9][0-9]{0,18})",value)
+        if not match:
+            raise ValueError("Use major:minor followed by bytes/s or max")
+        device=Path("/dev/block")/match[1]
+        if not stat.S_ISBLK(device.stat().st_mode):
+            raise ValueError("Block device not present")
+        st=device.stat()
+        if f"{os.major(st.st_rdev)}:{os.minor(st.st_rdev)}"!=match[1]:
+            raise ValueError("Block device changed")
+        rate=match[2]
+        if rate!="max" and int(rate)>2**63-1:
+            raise ValueError("Rate outside native range")
+        return f"{device} "+("infinity" if rate=="max" else rate),(match[1],rate)
+    if value=="max" and key in {"CPUQuota","MemoryHigh","MemoryMax","MemorySwapMax","TasksMax"}:
+        return ("" if key=="CPUQuota" else "infinity"),"max"
+    if not re.fullmatch(r"0|[1-9][0-9]{0,18}",value):
+        raise ValueError("Use a decimal integer or supported max value")
+    n=int(value)
+    if key in {"CPUWeight","IOWeight","CPUQuota"}:
+        if not 1<=n<=10000:
+            raise ValueError("Value outside 1–10000")
+    elif n>2**63-1 or (key=="TasksMax" and n<1):
+        raise ValueError("Value outside native range")
+    return (value+"%" if key=="CPUQuota" else value),n
+
+def resource_matches(key,expected,raw):
+    if raw is None:
+        return False
+    try:
+        if key=="CPUQuota":
+            quota,period=raw.split()
+            return quota=="max" if expected=="max" else quota!="max" and abs(int(quota)*100-int(period)*expected)<=100
+        if key=="AllowedCPUs":
+            return cpus(raw)==expected
+        if key=="IOWeight":
+            return any(line.split()==["default",str(expected)] for line in raw.splitlines())
+        if key in {"IOReadBandwidthMax","IOWriteBandwidthMax"}:
+            device,rate=expected
+            field="rbps" if key=="IOReadBandwidthMax" else "wbps"
+            for line in raw.splitlines():
+                words=line.split()
+                if words and words[0]==device:
+                    values=dict(x.split("=",1) for x in words[1:] if "=" in x)
+                    return values.get(field,"max")==rate
+            return rate=="max"
+        # Memory is kernel page-rounded. Report the actual value; allow only
+        # the documented rounding to the next page, never a broad tolerance.
+        if expected=="max":
+            return raw=="max"
+        if key.startswith("Memory"):
+            return int(raw)==((expected+PAGE-1)//PAGE)*PAGE
+        return int(raw)==expected
+    except (ValueError,TypeError):
+        return False
+
+def resource_action(target,property_name,value):
+    result={"id":str(uuid.uuid4()),"target":target,"operation":"set-resource","property":property_name,
+            "requested":value,"observed":utc(),"result":"UNAVAILABLE"}
+    submitted=False
+    try:
+        scope,name=parse_unit(target)
+        before=unit_records(scope,[name]).get(name,{})
+        if unit_token(scope,before)!=target or before.get("ActiveState")!="active" or not before.get("InvocationID"):
+            return {**result,"reason":"Selected active service changed"}
+        group=group_path(before)
+        local,choices=group_facts(before)
+        if group is None or property_name not in {x["property"] for x in choices}:
+            return {**result,"reason":"Controller is unavailable for this service"}
+        setting,expected=resource_request(property_name,value)
+        group_identity=(group.stat().st_dev,group.stat().st_ino)
+        filename=RESOURCE_FIELDS[property_name][1]
+        result["before"]=local.get(filename)
+        submitted=True
+        reply=subprocess.run(unit_prefix(scope)+["--runtime","set-property","--",name,property_name+"="+setting],
+                             stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,
+                             timeout=12,check=False)
+        after=unit_records(scope,[name]).get(name,{})
+        if (after.get("InvocationID")!=before["InvocationID"] or after.get("ActiveState")!="active" or
+            after.get("ControlGroup")!=before["ControlGroup"] or group_path(after)!=group or
+            after.get("FragmentPath")!=before.get("FragmentPath") or after.get("NeedDaemonReload")!="no" or
+            (group.stat().st_dev,group.stat().st_ino)!=group_identity):
+            return {**result,"result":"UNKNOWN_FINAL_STATE","reason":"Service or cgroup changed after submission"}
+        readback=read(group/filename,16384)
+        effective=read(group/"cpuset.cpus.effective",8192) if property_name=="AllowedCPUs" else None
+        observed=reply.returncode==0 and resource_matches(property_name,expected,readback)
+        return {**result,"result":"SUCCESS" if observed else "UNKNOWN_FINAL_STATE",
+                "reason":"Local kernel constraint observed; ancestor constraints may be stronger" if observed else "Requested kernel constraint not confirmed",
+                "readback":readback,"effective_cpus":effective,"observed":utc()}
+    except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
+        return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "UNAVAILABLE","reason":str(exc)}
+
 def service_detail(target):
     scope,name=parse_unit(target)
     current=unit_records(scope,[name]).get(name,{})
     if unit_token(scope,current)!=target:
         return {"target":target,"state":"UNAVAILABLE","reason":"Service changed","sections":[]}
+    local, choices=group_facts(current)
     return {"target":target,"state":"PARTIAL","observed":utc(),"sections":[
+        {"title":"Local cgroup constraints","state":"PARTIAL" if local else "UNAVAILABLE","reason":"Local kernel values; ancestor constraints may be stronger","facts":local},
         {"title":"Service definition and activation","state":"PARTIAL","reason":"systemd reported properties","facts":current},
         {"title":"Dependencies / failure graph","state":"PARTIAL","reason":"Reported dependencies, not inferred failure causality",
          "facts":{k:current.get(k) for k in ("Requires","Wants","After","Result")}}]}
@@ -245,6 +414,10 @@ def systemd_inventory():
             facts=descriptors.get(service["name"],{})
             service["facts"]=facts
             service["target"]=unit_token(scope,facts)
+            if service["target"] and facts.get("ActiveState")=="active":
+                local, choices=group_facts(facts)
+                service["resource_choices"]=choices
+                service["resource_local"]=local
         raw = command(prefix + ["list-unit-files", "--type=service,timer,socket,path"])
         coverage[scope + "_startup"] = raw is not None
         for line in (raw or "").splitlines()[:MAX_DEVICES]:
@@ -464,7 +637,7 @@ def deep_process(target):
         for filename in ("cpu.max","cpu.weight","cpuset.cpus.effective","memory.current","memory.max","memory.high","memory.swap.max","pids.current","pids.max","io.max","io.weight"):
             controls[filename]=read(cg/filename,8192)
     for title,facts in [
-        ("Effective cgroup limits",controls),
+        ("Local cgroup constraints",controls),
         ("Working directory",{"Path":link(path/"cwd")}),
         ("Detailed I/O",kv(path/"io")),
         ("Page faults / context switches",{"Minor faults":str(before["minor"]),"Major faults":str(before["major"]),
@@ -483,11 +656,15 @@ def main():
     parser.add_argument("mode",choices=["snapshot","detail","action"])
     parser.add_argument("target",nargs="?")
     parser.add_argument("operation",nargs="?")
+    parser.add_argument("property_name",nargs="?")
+    parser.add_argument("value",nargs="?")
     args=parser.parse_args()
     if args.mode=="snapshot":
         value=snapshot()
     elif args.mode=="detail":
         value=service_detail(args.target) if (args.target or "").startswith("service:") else deep_process(args.target)
+    elif args.operation=="set-resource":
+        value=resource_action(args.target,args.property_name,args.value)
     else:
         value=service_action(args.target,args.operation) if (args.target or "").startswith("service:") else process_action(args.target,args.operation)
     print(json.dumps(value,ensure_ascii=True,separators=(",",":")))

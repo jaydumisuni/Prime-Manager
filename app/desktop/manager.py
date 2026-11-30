@@ -69,13 +69,16 @@ class ManagerWindow:
                 args = ["/usr/bin/python3", str(ROOT.parent / "providers/linux_native.py"), mode, target]
                 if mode == "action":
                     operation = packet.get("operation")
-                    allowed = {"start-service", "stop-service", "restart-service", "enable-service", "disable-service"} if target.startswith("service:") else {"terminate", "force-stop", "suspend", "resume"}
+                    allowed = {"start-service", "stop-service", "restart-service", "enable-service", "disable-service", "set-resource"} if target.startswith("service:") else {"terminate", "force-stop", "suspend", "resume"}
                     if operation not in allowed:
                         raise ValueError("Unsupported action")
+                    property_name, value = packet.get("property"), packet.get("value")
+                    if operation == "set-resource" and (not isinstance(property_name, str) or not isinstance(value, str) or len(property_name)>64 or len(value)>256):
+                        raise ValueError("Invalid resource request")
                     dialog = Gtk.MessageDialog(transient_for=self.window, modal=True,
                         message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.OK_CANCEL,
                         text=f"{operation} selected native target?")
-                    dialog.format_secondary_text(target + "\nThe native backend will recheck the selected target.")
+                    dialog.format_secondary_text(target + ("\n"+property_name+" = "+value if operation=="set-resource" else "") + "\nThe native backend will recheck the selected target.")
                     self.confirming = True
                     try:
                         accepted = dialog.run() == Gtk.ResponseType.OK
@@ -88,6 +91,8 @@ class ManagerWindow:
                     if self.process is not None or target not in self.native_targets:
                         raise ValueError("Selection changed during confirmation")
                     args.append(operation)
+                    if operation == "set-resource":
+                        args.extend([property_name,value])
                 self.start_job(args, mode)
             except (ValueError, TypeError, AttributeError) as exc:
                 self.native_reply({"target": packet.get("target") if isinstance(packet, dict) else None, "result": "UNAVAILABLE", "reason": str(exc)})
