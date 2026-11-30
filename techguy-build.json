@@ -1,0 +1,42 @@
+{
+  "appName": "Prime Manager",
+  "appVersion": "0.1.0-dev",
+  "description": "Standalone native Linux system manager",
+  "targets": [
+    "runtime-package"
+  ],
+  "runtimePackage": {
+    "include": [
+      "prime-manager",
+      "STANDALONE.md",
+      "docs/PM0_UI_AUTHORITY_MATRIX.json",
+      "app/adapters/p1-client.mjs",
+      "app/adapters/p1-details.mjs",
+      "app/adapters/p1-read.mjs",
+      "app/adapters/p1-unix.mjs",
+      "app/desktop/icons.js",
+      "app/desktop/index.html",
+      "app/desktop/managed-view.mjs",
+      "app/desktop/manager.css",
+      "app/desktop/manager.js",
+      "app/desktop/manager.py",
+      "app/desktop/native-rates.js",
+      "app/desktop/read-source.mjs",
+      "app/desktop/view.mjs",
+      "app/model/deep-inspection.mjs",
+      "app/model/detail.mjs",
+      "app/model/inventory.mjs",
+      "app/model/operations.mjs",
+      "app/model/resources.mjs",
+      "app/model/telemetry.mjs",
+      "app/providers/linux-read.mjs",
+      "app/providers/linux-snapshot.mjs",
+      "app/providers/linux-view.mjs",
+      "app/providers/linux_native.py",
+      "app/renderer/functional-view.mjs",
+      "app/renderer/p1-accessories.mjs",
+      "app/renderer/p1-preview.mjs"
+    ],
+    "artifactName": "prime-manager-linux-0.1.0-dev-runtime.tar.gz"
+  }
+}
