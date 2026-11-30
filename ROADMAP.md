@@ -2,7 +2,7 @@
 
 **Repository:** `jaydumisuni/Prime-Manager`
 **Product:** Prime Manager
-**Authority:** THETECHGUY DIGITAL SOLUTIONS / Prime OS architecture
+**Authority:** THETECHGUY DIGITAL SOLUTIONS / Prime Manager product architecture
 **Scope authority:** current canonical roadmap
 **Status:** **MANAGER FUNCTIONAL ROADMAP**
 **Review state:** PM0 functional baseline frozen; PM1 is the current implementation phase
@@ -11,50 +11,19 @@
 
 # Product scope
 
-Prime Manager is the task and system management application. Its scope is workload, process and service management; compute and resource accounting; hardware and accessories; storage, network, automation, power, diagnostics and logs. It consumes the platform interfaces provided by Prime OS and its Providers. Missing interfaces are recorded as upstream dependencies and shown as unavailable, not implemented as competing platform subsystems.
+Prime Manager is a complete, independently installable task and system management application. It must run on supported ordinary PCs without Prime OS or Prime Core. Ubuntu/Linux is the first standalone implementation and qualification host (KRATOS); other operating systems, including Windows, gain native backends and their own compatibility/proof matrix. No claim of universal support is made without a backend and evidence.
+
+One shared application, UI, normalized functional models, operation lifecycle and provider interface serve all platforms. Manager owns its standalone native backend implementations, including live workload/process/service inventory, telemetry, deep inspection and typed system controls. In standalone mode, the selected backend uses documented host OS interfaces and respects their existing limits; it may directly consume native process, device, service, resource and hardware interfaces. In Prime mode, the Prime adapter consumes Prime Core and its Providers for capabilities they own. Do not duplicate or modify Prime OS infrastructure from this project. Missing Prime-specific capabilities do not block standalone development or release.
 
 Security architecture, design, implementation and qualification belong to the owner's separate project scope. They are not Manager features, milestones, prerequisites or workforce assignments. Do not modify Prime OS from Manager work. Operational correctness (stable target identity, accurate measurements, bounded resource usage, explicit confirmation, reliable outcomes and recovery) remains part of Manager.
 
-The 13 functional pages in the approved visual reference define the initial navigation. Historical excluded controls are not active requirements. Section numbers retain their original identifiers for traceability.
+The 13 functional pages in the approved visual reference define initial navigation. Section numbers retain their original identifiers. PM0's prior contract freeze is historical evidence, not proof of the new native adapters. Qualify the standalone backend contract amendment before accepting its new effects.
 
 ---
 
 # 1. Purpose
 
-Prime Manager is Prime OS's first-party deep system-management and operator application.
-
-It is not merely a process table, graph dashboard, Linux administration frontend or clone of another operating-system task manager. Its purpose is to give an operator a mechanically defensible view of one Prime Host and to request bounded machine actions through Prime-owned authority.
-
-Prime Manager should make it possible to answer:
-
-- what Prime Host is this;
-- which Prime generation, kernel and Core build are running;
-- what hardware is present and how it is currently assigned/bound;
-- which Prime capabilities and Providers are supported, active, dormant, degraded, unavailable or incompatible;
-- which workloads are running and why;
-- who or what initiated each workload;
-- which Application Profile and Workload Policy admitted it;
-- which runtime/backend/provider executes it and where;
-- which processes implement it;
-- which processes are unmanaged, shared or unattributed;
-- which services exist and which activation instances are active;
-- what CPU, memory, GPU, storage, I/O, network, thermal and power resources are consumed;
-- what each metric actually means and whether values are summable;
-- what resource constraints were declared and what is mechanically enforced;
-- what stronger constraints come from providers, system clamps or future external leases;
-- what can be terminated, suspended, resumed, restarted, constrained or diagnosed;
-- which actions are unavailable and why;
-- what exact target was selected;
-- whether that target changed before commit;
-- what Prime Core accepted, denied, failed, committed or could not determine;
-- what authority performed the effect;
-- what was mechanically observed afterward;
-- whether reboot/update/rollback/recovery is safe;
-- what workloads or in-flight actions block that transition;
-- what happened around an incident;
-- what evidence supports each conclusion.
-
-Prime Manager should become the best local operator surface for understanding Prime.
+Deliver a professional standalone task and system manager that can inspect and control supported host workloads, processes, services, startup activity, resources, hardware, peripherals, storage, network, power and diagnostics. Show actual source ownership, lifecycle, execution domain, measurements, effective limits, operation results and uncertainty. Prime-specific generation, component, Profile/Policy and recovery details are an integration surface, not a dependency for the normal PC experience. The same complete application is later delivered as a Prime OS feature through the Prime adapter.
 
 ---
 
@@ -64,15 +33,15 @@ Prime Manager should become the best local operator surface for understanding Pr
 
 > **Prime Manager is workload-first and process-deep.**
 
-A logical Prime workload is the preferred managed unit where Prime owns workload identity. Processes remain available for low-level inspection. Prime Manager must not reduce Prime to a flat table of Linux PIDs.
+A logical workload is the preferred managed unit where the selected backend supplies reliable identity and membership. Processes remain available for low-level inspection. A native service, application or execution group is not relabeled as a Prime workload.
 
-## 2.2 Prime owns machine truth
+## 2.2 Selected backend owns reported observations and effects
 
-> **Prime Manager observes, explains and requests control through Prime Core and approved Prime Providers. It never becomes Host authority.**
+> **Standalone Manager uses documented native OS interfaces through its own backend. Prime mode uses Prime Core and its Providers for Prime-owned capabilities. The common UI and models never fabricate machine facts or execute arbitrary commands.**
 
 ## 2.3 Unknown remains unknown
 
-> **When Prime does not know, Manager reports UNKNOWN.**
+> **When the selected backend does not know, Manager reports UNKNOWN.**
 
 No fake zeroes, ownership, compatibility, completion, ordering, precision or resource attribution.
 
@@ -92,13 +61,13 @@ Opening Manager must not unnecessarily:
 
 ## 2.5 Distress usefulness
 
-Manager should remain useful under CPU, memory and I/O pressure while the minimum Prime Core, input/compositor and application-admission substrate remains operational.
+Manager should remain useful under CPU, memory and I/O pressure while the minimum native OS, input/compositor and application runtime remains operational.
 
 This does not make Manager:
 
 - a replacement for Prime Recovery;
-- more important than Core, Recovery, compositor or essential input authorities;
-- guaranteed to cold-start if Core/application admission itself is unavailable.
+- more important than the OS, its recovery tools, compositor or essential input;
+- guaranteed to cold-start if the OS or application runtime itself is unavailable.
 
 Terminal and Recovery remain fallback operator paths.
 
@@ -110,52 +79,17 @@ Opening a view or running preflight must not silently perform the requested targ
 
 # 3. Permanent authority boundary
 
-## Prime OS / Prime Core owns
+## Standalone host mode
 
-- Prime Host identity and lineage;
-- generation identity;
-- boot and Core epochs;
-- hardware graph and device identity;
-- capability/Provider registry;
-- Prime Exec;
-- application admission;
-- Application Profiles;
-- Workload Policy;
-- live workload authority;
-- process authority;
-- service authority;
-- resource accounting and enforcement;
-- workload quiescence;
-- update/rollback/recovery authority;
-- power and thermal coordination;
-- device/network/filesystem configuration;
-- machine-action admission;
-- Host action evidence and audit;
-- mechanical event authority;
-- persistent Host history where provided.
+Manager owns the native provider, its normalized observation and action interfaces, native source mappings and bounded action/result tracking. The OS kernel, native service manager and device/resource interfaces remain the underlying machine authorities. The Linux provider may use /proc, /sys, cgroup v2, systemd D-Bus and documented system calls for actual observation and supported typed control. Other host providers use their documented native equivalents. Use stable host/boot/process identities, current-target readback, explicit unsupported states and truthful results; do not invent capabilities or arbitrary-command surfaces.
 
-## Prime Manager owns
+## Prime mode
 
-- presentation;
-- navigation;
-- search/filter/sort;
-- tables, trees and graphs;
-- local UI preferences;
-- bounded session-local display history;
-- disposable non-authoritative cache;
-- selection/follow state;
-- action-request UX;
-- evidence/diagnostic UX;
-- report assembly from available Prime facts.
+Prime OS retains authority over its own generation, Core, workload policy, component, capability/Provider, recovery and managed operation semantics. Manager consumes the appropriate Prime interfaces and does not replace their authority. A missing Prime-owned capability is unavailable in that adapter; it does not prevent the standalone provider from implementing the corresponding general host function.
 
-## Prime Manager must never
+## Shared Manager
 
-- directly mutate `/proc` or `/sys`;
-- directly manipulate cgroups or systemd;
-- expose a generic arbitrary-command interface;
-- independently scan Host internals and override Core truth;
-- create a competing process/workload/service/storage/update/recovery authority;
-- parse logs to manufacture structured state.
+Manager owns the common application, backend selection, navigation, tables, graphs, resource/accounting models, typed operation UX and orchestration, bounded session history, and reports. Source provenance is explicit, and native and Prime sources must not silently overlap or double-count. Do not create competing OS-wide authorities, duplicate Prime Core or implement unrelated OS subsystems.
 
 ---
 
@@ -199,31 +133,15 @@ Recovery remains independently usable when normal Prime application/Core operati
 
 ---
 
-# 5. Prime OS delivery boundary
+# 5. Standalone release and Prime OS integration
 
-Prime OS P1 First Light is already separately frozen/proven. Prime Manager must not silently expand that scope.
-
-Default disposition:
-
-> **Preserve Prime OS P1.**
-
-Manager enters the first later Prime generation that supports its delivery. Once Prime P2 component/package delivery exists, Manager should normally evolve as an independently delivered first-party component.
-
-Manager PM phase numbers do not correspond to Prime OS phase numbers.
+Standalone Manager is built, installed, launched and qualified independently on supported PCs using the existing Builder. Ubuntu/Linux on KRATOS is the first live acceptance target. Windows and other supported hosts receive separate native adapter qualification and platform packaging; a missing additional OS adapter does not invalidate a proven Linux milestone. Preserve Prime OS P1. Prime integration is a delivery of the same complete application using the Prime adapter in a supported generation, not a prerequisite or duplicate application. Manager PM numbers do not correspond to Prime OS phase numbers.
 
 ---
 
-# 6. Manager-facing platform dependencies
+# 6. Manager-owned native backend and platform dependencies
 
-Inventory the existing Prime interfaces and record which required functional capabilities are available, partial or unavailable:
-
-- live workload registry and asynchronous supervision;
-- workload lifecycle events and effective resource readback;
-- live hardware and capability/Provider revisions;
-- observation streams and framing;
-- operation results, history and reconciliation.
-
-PM0 defines Manager-facing expectations and deterministic conformance fixtures. It does not implement missing platform subsystems. Live features consume the existing or later supplied Prime interfaces; unavailable features remain explicitly unavailable. Delivery of upstream capabilities is owned by Prime OS.
+Implement a typed backend contract shared by the native Linux provider, future native providers and the existing Prime adapter. Linux owns live process/workload identity, supervision and lifecycle, service definitions and activations, resource/telemetry sampling, hardware/device and mount/network/power facts, deep inspection, supported native controls and observed results. Use host-native facilities rather than waiting for Prime Core. Record each capability as available, partial, unsupported or unavailable per backend and host. Real unsupported optional hardware/OS capabilities may degrade independently; required native baseline operations must work to close PM1/PM2. Prime-only capabilities remain in the Prime adapter. No production Prime Core boot is needed to develop or qualify the Linux standalone application.
 
 ---
 
@@ -245,18 +163,7 @@ Freeze Manager-facing functional semantics, source ownership, presentation and c
 
 # 8. PM0 reusable capability families
 
-Map Manager features to existing or required Prime capability families:
-
-- workload inventory/lifecycle/control;
-- process inventory/control;
-- service inventory/control;
-- resource control and telemetry;
-- mechanical Host events and bounded logs;
-- Host operation results and history;
-- workload quiescence reporting;
-- update/recovery and system-status projections.
-
-Existing authorities remain canonical for Host identity, generation, hardware, storage, Application Profiles, Workload Policy, Prime Exec, driver binding and Host health. Record dependencies and expected semantics without creating competing platform contracts.
+Define reusable normalized inventory, workload/process/service lifecycle and operations, resource control, telemetry, device/storage/network/power observations, source events and logs, operation results, history and transition-blocker reporting. Native OS authorities and Prime capabilities are distinct source implementations. The existing PM0 normalized models are reused; their native source mappings and newly introduced operations must be reviewed and proven under the contract amendment protocol.
 
 ---
 
@@ -268,7 +175,7 @@ Manager requires enough available capability information to identify the Host, n
 
 # 10. Manager application architecture
 
-Separate the presentation layer, typed client adapter and Prime platform interfaces. The adapter negotiates supported contracts, converts lossless values, validates response shapes, tracks requests and reconnects. It does not own machine state or manufacture missing capabilities. The renderer consumes presentation data and exposes the supported typed operational controls. No arbitrary command execution interface is a Manager feature.
+Separate the common UI, typed model/operation layer and host providers. One native Linux backend implements actual observation and supported controls through the OS; other supported OS backends implement the same normalized interfaces. The existing Prime adapter consumes the Prime capability interface. Backend selection is explicit, source identities and supported capabilities are negotiated or discovered, and unknown facts remain unknown. No arbitrary-command execution UI or Prime OS dependency in standalone mode. Builder packages the complete application.
 
 ---
 
@@ -341,13 +248,9 @@ If cloned storage produces ambiguous/forked Host identity, fleet mutation remain
 
 ---
 
-# 15. Single-Core authority and Core epochs
+# 15. Source authority and backend epochs
 
-Manager consumes the authoritative Core source for each Host/boot domain.
-
-Manager tracks the source-provided Core epoch and invalidates stale state on replacement.
-
-Manager invalidates stale source references after Core replacement.
+A Manager instance consumes one selected source for each host/boot/execution domain and tracks native provider or Prime Core epochs. A native provider may be local/in-process; it is not a second OS kernel or a mandatory daemon. Rebinding or source replacement invalidates stale identities, requests and histories. Prime Core epochs apply only to the Prime adapter.
 
 ---
 
@@ -416,21 +319,9 @@ Core restart reconstructs only what can be mechanically recovered.
 
 ---
 
-# 19. Prime Exec launch evolution
+# 19. Workload supervision and launch provenance
 
-Manager consumes asynchronous Prime Exec supervision when supplied:
-
-```text
-admit
-→ assign workload/launch identity
-→ persist admission evidence
-→ return live identity immediately
-→ supervise asynchronously
-→ emit lifecycle events
-→ preserve final completion evidence
-```
-
-Launch provenance must record initiator/client/system authority, exact Profile/Policy revision, generation, runtime/backend/provider, and optional Origins/AgentOps correlation.
+Use available native workload group and service supervision semantics on standalone hosts. Observe independently launched tasks and native service activations; preserve source identities, containment, start/exit, membership and restart evidence. Manager can supervise its own launched work through documented native operations, without pretending it owns every system process. Prime Exec is consumed in Prime mode when supplied; its Profile/Policy, generation and provenance apply only to Prime workloads.
 
 ---
 
@@ -651,7 +542,7 @@ Manager distinguishes:
 - unsupported declaration;
 - out-of-band drift.
 
-Requesting an enforcement property is not proof that it became effective. Core/Provider performs mechanical readback where possible.
+Requesting an enforcement property is not proof that it became effective. The selected backend performs mechanical readback where possible.
 
 ---
 
@@ -691,17 +582,11 @@ Expose requested suspension intents, effective suspended state and active constr
 
 # 35. Quiescence
 
-Display source-provided quiescence classes such as SAFE_TO_STOP, CHECKPOINTABLE, DURABLE_EXTERNAL_STATE, NON_RESUMABLE and CRITICAL.
-
-Host transition may be reported safe only when Prime update/recovery authority says coverage is sufficiently complete. Unmanaged activity, unknown Provider state, incomplete checkpoint knowledge or unavailable capability can yield UNKNOWN/BLOCKED/REQUIRES_CONFIRMATION.
-
-Quiescence includes in-flight Host actions and invasive diagnostics. Display the source-reported completion, cancellation, carry-over or blocker state.
-
-Manager itself should normally be SAFE_TO_STOP/reconstructible; ordinary UI state does not block a generation change.
+Report transition blockers, workload state and source coverage. In standalone mode consume the native OS/service mechanisms that expose blockers and use supported typed operations. In Prime mode consume the Prime transition authority. Never infer a globally safe reboot, update or rollback from incomplete observation.
 
 ---
 
-# 36. Prime Host Action model
+# 36. Typed host action model
 
 There is no generic arbitrary-command executor.
 
@@ -709,7 +594,7 @@ Typed capability requests share common Host Action metadata/evidence.
 
 The client adapter allocates an operation ID before first submission, according to the source interface.
 
-Core binds action ID to Host, client instance, target and canonical request digest. Same ID + different request is conflict.
+The selected backend binds action ID to Host, client instance, target and canonical request digest. Same ID + different request is conflict.
 
 Action descriptors include target scope, availability, stable unavailable reason, risk class, preflight support, replay/reconciliation class, cancellation, expected postcondition, disconnect scope, evidence durability class, rollback/revert support and limitations.
 
@@ -729,7 +614,7 @@ Receipts are action-bound unless explicitly declared reusable.
 
 Precondition tokens are opaque source-owned values; Manager does not assume integer revision arithmetic.
 
-For Core-owned objects, Core validates and commits at its authoritative boundary. For Provider-owned targets, the responsible Provider validates the fence at its own authoritative commit boundary.
+The responsible backend validates current identity and preconditions before performing a typed native or Prime operation, then observes the resulting state through its owning source.
 
 ---
 
@@ -826,7 +711,7 @@ Show the exact target and expected impact of disruptive or destructive operation
 
 # 49. Logs and history
 
-Structured Prime state/events are authority; logs are diagnostics. Queries are bounded and cursor-based, with explicit source, Host, observation time, revision and expiry. Expired snapshots resynchronize rather than combine different revisions. Persistent Host history is source-owned; release subscriptions when views close.
+Structured native or Prime source state/events are authority; logs are diagnostics. Queries are bounded and cursor-based, with explicit source, Host, observation time, revision and expiry. Expired snapshots resynchronize rather than combine different revisions. Persistent Host history is source-owned; release subscriptions when views close.
 
 ---
 
@@ -893,10 +778,10 @@ Map each feature to source owner, available or required capability, capability v
 
 # 56. PM0 exit gate
 
-PM0 closes only when the following functional requirements are satisfied. IDs retain the original gate numbering for traceability. Only the listed functional gates are active.
+The historical PM0 freeze remains evidence for the original functional models. The standalone scope amendment updates gates 2 and 23; their native implementation delta must be independently reviewed and proven before PM1 closes. No historical proof is promoted to native qualification. IDs retain their original numbering.
 
 1. all machine fields/actions have explicit source owners;
-2. Manager-facing typed capability interfaces are defined against available Prime interfaces;
+2. Manager-facing typed capability interfaces cover native host and Prime adapters;
 5. workload identity, supervision and lifecycle semantics are frozen;
 6. execution-path/domain semantics are frozen;
 7. stable target identity and revision checking are frozen;
@@ -911,7 +796,7 @@ PM0 closes only when the following functional requirements are satisfied. IDs re
 19. version/schema evolution is frozen;
 21. deterministic Manager presentation and replay fixtures exist;
 22. functional invalid-data and boundary tests exist;
-23. Manager consumes available platform interfaces without direct Host workarounds;
+23. Manager implements supported native host interfaces in standalone mode and consumes Prime-owned interfaces in Prime mode;
 24. relevant capability interfaces remain reusable by Terminal/Shell;
 25. Manager delivery boundary is resolved without owning Prime OS release implementation;
 26. owner freezes functional PM0;
@@ -922,7 +807,7 @@ PM0 closes only when the following functional requirements are satisfied. IDs re
 
 ## Goal
 
-Deliver the first genuinely useful Prime Manager backed entirely by live Prime capabilities.
+Deliver a genuinely useful standalone Manager on Ubuntu/Linux backed by live native system observations and supported controls. The Prime adapter is a separate integration target; it is not a milestone prerequisite.
 
 No static proof dashboard counts as completion.
 
@@ -934,15 +819,15 @@ Show at minimum:
 
 - Host identity and lineage/rebind state;
 - hardware model and architecture;
-- current generation/image digest/channel/source revision;
+- OS/kernel identity and version; Prime generation/image digest/channel/source revision in Prime mode;
 - kernel identity/version;
-- Prime Core build/revision;
+- Manager backend identity/revision; Prime Core build/revision in Prime mode;
 - Host uptime and boot/Core epoch;
 - capability compatibility, activation and health;
 - CPU, memory, GPU, storage, network, thermal and power/energy headlines where supported;
 - workload/process counts;
 - service health;
-- update/recovery summary;
+- platform update/recovery summary where supported;
 - important action failures.
 
 ---
@@ -971,7 +856,7 @@ Show:
 - quiescence;
 - action availability.
 
-Remote/guest metrics must remain visibly scoped and non-summable with local Host totals unless Prime explicitly says otherwise.
+Remote/guest metrics must remain visibly scoped and non-summable with local Host totals unless the selected source explicitly establishes disjoint accounting.
 
 ---
 
@@ -1034,7 +919,7 @@ Show:
 
 # 62. Hardware
 
-Consume Prime hardware truth:
+Consume hardware facts from the selected native or Prime backend:
 
 - system/board/firmware;
 - CPU;
@@ -1056,7 +941,7 @@ Manager does not reverse-parse presentation strings into quantitative authority 
 
 # 63. Storage
 
-Consume Prime Storage Intelligence:
+Consume native storage facts or Prime Storage Intelligence in Prime mode:
 
 - device/mount topology;
 - total/used/free/available/reserved;
@@ -1124,9 +1009,9 @@ Driver mutation is not PM1-required.
 
 ---
 
-# 68. Prime surface
+# 68. Prime integration surface
 
-Show:
+When running with the Prime adapter, show the following Prime-specific information. On standalone hosts, this surface is replaced by ordinary host/platform health and identity and does not gate PM1:
 
 - Host ID/lineage;
 - current/retained generation summary;
@@ -1175,7 +1060,7 @@ Require:
 
 # 71. PM1 exit gate
 
-PM1 exits only when required functional surfaces use live source facts, live workload supervision is available, optional capability loss degrades only affected surfaces, supported mutations produce typed results, unsupported operations remain unavailable, resource domains remain correctly scoped, no required panel is static proof UI, and distress, accessibility and operator mechanics pass.
+PM1 exits when the standalone Ubuntu/Linux application uses live native inventory, workload grouping/supervision, process and service state, performance sampling and histories, hardware/accessories, storage, network and power observations; supported typed operations produce observed results; resource domains remain scoped; absent optional capabilities degrade explicitly; operator mechanics, accessibility and distress requirements pass. Prove real disposable process and service operations, not just mock replies. Prime-only fields and missing Prime Core are not blockers. The native contract amendment must be reviewed and proven. Do not close on fixture data alone.
 
 ---
 
@@ -1183,7 +1068,7 @@ PM1 exits only when required functional surfaces use live source facts, live wor
 
 ## Goal
 
-Prove PM1 on KRATOS and deterministic provider/runtime fixtures under normal, high-load and failure conditions.
+Prove the standalone native PM1 application on KRATOS and deterministic provider/runtime fixtures under normal, high-load and failure conditions.
 
 No inferred PASS states.
 
@@ -1297,7 +1182,7 @@ If evidence disproves PM0 semantics, invoke the Contract Amendment Protocol.
 
 ## Goal
 
-Reach serious professional system-management depth without weakening Prime boundaries.
+Reach professional standalone system-management depth through native backends. Keep Prime-specific integration separate.
 
 ---
 
@@ -1333,7 +1218,7 @@ Add an operational sub-surface for boot/login/event/scheduled/on-demand activati
 
 # 84. Deep resource controls
 
-Where Prime has earned the backend:
+Implement supported native resource controls with effective readback; use Prime capabilities in Prime mode:
 
 - CPU weight/quota/cpuset;
 - memory/swap;
@@ -1349,11 +1234,17 @@ Where Prime has earned the backend:
 
 Add service dependency/failure graphs, richer event history and resource attribution.
 
-Use Prime Storage Intelligence for health, SMART/NVMe, wear, ownership and open-deleted storage.
+Use supported native storage/device facilities for health, SMART/NVMe, wear, ownership and open-deleted storage; use Prime Storage Intelligence in Prime mode.
 
 Add network connections/sockets/listeners/policy where supported; ordinary network configuration stays Settings/Shell.
 
-Add hardware operational facts such as negotiated USB/PCIe link, storage health, firmware, battery cycles, fan state, assignment/passthrough and throttle/constraint where Prime can mechanically support them.
+Add hardware operational facts such as negotiated USB/PCIe link, storage health, firmware, battery cycles, fan state, assignment/passthrough and throttle/constraint where the selected backend can mechanically support them.
+
+---
+
+## PM2 exit gate
+
+On standalone Linux, prove deep process/thread/file/map/socket/I/O inspection, startup and service management, applicable native resource constraints and observed readback, and supported storage/network/hardware detail. Prove applicable real effects on disposable controlled targets; optional unsupported hardware and operating-system capabilities have explicit limitations and evidence. Complete PM1 and PM1.5 proof before accepting PM2. The Prime adapter may remain pending without blocking standalone PM2. Other OS adapters have independent acceptance matrices.
 
 ---
 
@@ -1361,7 +1252,7 @@ Add hardware operational facts such as negotiated USB/PCIe link, storage health,
 
 ## Goal
 
-Make Manager the best local place to understand Prime itself.
+Integrate the complete standalone Manager with Prime-specific workload, component, generation and recovery intelligence. Keep ordinary host functionality available without Prime.
 
 ---
 
@@ -1441,9 +1332,9 @@ The report is an artifact assembled from Prime truth, not a new machine authorit
 
 ## Goal
 
-Manage multiple Prime Hosts while preserving local Host sovereignty.
+Manage multiple supported Hosts while preserving each Host's source ownership.
 
-PM5 remains design-only until Prime OS exposes an remote Host capability interface through the appropriate distributed-host milestone or deliberate amendment.
+Implement PM5 through supported remote provider interfaces for standalone and Prime hosts. No Prime-only transport prerequisite.
 
 ---
 
@@ -1469,7 +1360,7 @@ Results are per Host and may be PARTIAL.
 
 # 94. Remote retry, stale data and time
 
-Remote operations use the same source-provided action identity, target revision, idempotency and reconciliation semantics. Unreachable Host means mutation unavailable; no hidden destructive queue. Mark cached data stale and preserve Host-local ordering and clock quality. Non-Prime machines remain distinct Providers rather than fake Prime Hosts.
+Remote operations use the same source-provided action identity, target revision, idempotency and reconciliation semantics. Unreachable Host means mutation unavailable; no hidden destructive queue. Mark cached data stale and preserve Host-local ordering and clock quality. Standalone machines remain distinct native Providers rather than fake Prime Hosts.
 
 ---
 
@@ -1477,11 +1368,11 @@ Remote operations use the same source-provided action identity, target revision,
 
 # 95. Authority gate
 
-No Manager feature creates competing Host authority.
+Manager owns its native providers while respecting the host OS as underlying authority. Prime-owned capabilities remain Prime-owned.
 
 # 96. Identity gate
 
-Every mutable target has Core-owned or Core-verified Provider-supplied reuse-safe identity/fencing. Otherwise mutation is unavailable.
+Every mutable target has reuse-safe source identity and current-target checks in the responsible native or Prime backend. Otherwise mutation is unavailable.
 
 # 97. Truth gate
 
@@ -1493,7 +1384,7 @@ Measure Manager idle CPU/RAM, client adapter/renderer cost, baseline/detail tele
 
 # 100. Distress gate
 
-Manager satisfies PM0-defined survival properties under pressure without outranking Core/Recovery.
+Manager satisfies PM0-defined survival properties under pressure without outranking the host OS or recovery facilities.
 
 # 101. Observer gate
 
@@ -1501,7 +1392,7 @@ Manager does not materially activate dormant machinery merely by observing it.
 
 # 102. Compatibility gate
 
-Every release records supported Core envelope, transport, capability and schema ranges.
+Every release records supported OS/runtime/backend versions, transport, capability and schema ranges; include Core envelope ranges for Prime integration.
 
 # 104. Proof gate
 
@@ -1521,11 +1412,15 @@ When the source interface or required operation results are unavailable, Manager
 
 # 107. First delivery
 
-Preserve already-proven Prime P1 unless deliberately reopened. Manager enters a later supported generation.
+Deliver an independently usable standalone Manager through Builder after Linux PM1/PM1.5 qualification. Continue PM2 to complete deep native control. Preserve already-proven Prime P1; later integrate the same Manager application into an eligible Prime generation. No dependency on Prime package delivery for standalone release.
+
+---
 
 # 108. Manager release identity
 
-Record exact source revision, artifact digest, Application Profile revision, Workload Policy revision and compatible Core/transport/capability/schema ranges.
+Record exact source revision, artifact digest, supported OS/backend/runtime versions and capability/schema compatibility matrix. Prime delivery additionally records Application Profile/Workload Policy revisions and compatible Core interface versions.
+
+---
 
 # 109. P2+ component delivery
 
@@ -1539,22 +1434,22 @@ Prime Terminal also contains sequencing language around the first daily-usable P
 
 # First production baseline
 
-The functional roadmap and PM0 contracts are frozen; the required live platform interfaces exist; PM1 and PM1.5 pass; falsified contracts have been amended and re-proven; the exact Manager artifact and compatibility matrix are reproducible; supported mutations report truthful results and reconcile required failure boundaries; resource accounting, distress, accessibility and Host survival are proven. Unavailable optional capabilities remain explicit.
+The functional roadmap and native contract amendment are frozen; required live native capabilities are implemented and proven; PM1 and PM1.5 pass; falsified contracts have been amended and re-proven; the exact Manager artifact and compatibility matrix are reproducible; supported mutations report truthful results and reconcile required failure boundaries; resource accounting, distress, accessibility and Host survival are proven. Unavailable optional capabilities remain explicit.
 
 ---
 
 # Engineering execution sequence
 
 1. Freeze the functional Manager roadmap and reconcile the approved UI.
-2. Inventory existing platform interfaces, define Manager-facing functional semantics and record missing upstream dependencies.
+2. Inventory native host interfaces, recover existing shared components, define native provider mappings and keep Prime-specific dependencies separate.
 3. Build deterministic presentation and fake/replay fixtures.
 4. Review, freeze and prove functional PM0 requirements.
-5. Build the PM1 application and typed client adapter using available interfaces.
+5. Build and qualify the standalone PM1 application and native Linux backend; preserve the Prime adapter for later integration.
 6. Prove PM1 live behavior and operator controls.
 7. Run PM1.5 physical and functional failure/concurrency proofs on KRATOS.
 8. Amend, review, freeze and re-prove falsified contracts.
 9. Freeze and deliver the first production Manager baseline through Builder.
-10. Continue PM2 through PM5 as corresponding functional capabilities become available.
+10. Complete standalone PM2 using native APIs; qualify additional platform backends and integrate the complete application with Prime; progress PM3–PM5 by their own gates.
 
 Cookpit and Tenfold perform bounded Manager-local implementation and proof under the responsible session. Do not reassign fleet supervisor shifts or implement unrelated platform subsystems.
 
@@ -1568,9 +1463,9 @@ Review against the functional roadmap: source ownership, workload/process/servic
 
 # Permanent final rules
 
-> **Prime Manager never becomes Host authority.**
+> **Prime Manager is independently usable through its native providers; Prime integration is optional for standalone operation.**
 
-> **Prime workloads are the primary managed abstraction; processes remain available as mechanical truth.**
+> **Workloads are the preferred managed abstraction where supported; processes remain available as mechanical truth.**
 
 > **Execution can be nested and Provider-owned; mutation guarantees follow the authoritative layer, not Linux assumptions.**
 
@@ -1604,5 +1499,5 @@ Review against the functional roadmap: source ownership, workload/process/servic
 
 **Roadmap scope:** FUNCTIONAL MANAGER ONLY.
 **PM0 implementation:** CLOSED — functional baseline and receipt in docs/PM0_FREEZE.json.
-**Next engineering frontier:** PM1 Operator First Light — actual application, available live source integration and operator mechanics. Missing source interfaces remain explicitly unavailable; do not implement unrelated Prime OS subsystems.
+**Next engineering frontier:** PM1 standalone native Linux backend and live application, then PM1.5 and PM2 on KRATOS. Prime-specific integration follows independently. PM0 historical freeze retained; native contract delta requires review and proof. No Prime OS prerequisite.
 **Documentation rule:** update this roadmap when authority changes; do not create competing roadmap copies elsewhere.
