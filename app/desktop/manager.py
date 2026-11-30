@@ -19,6 +19,7 @@ class ManagerWindow:
         self.socket_path = socket_path or "/run/prime/core.sock"
         self.native_targets = set()
         self.job = None
+        self.job_context = None
         self.confirming = False
         self.instance = str(uuid.uuid4())
         self.process = None
@@ -93,7 +94,10 @@ class ManagerWindow:
                     args.append(operation)
                     if operation == "set-resource":
                         args.extend([property_name,value])
-                self.start_job(args, mode)
+                context = {"id": str(uuid.uuid4()), "target": target, "operation": operation} if mode == "action" else None
+                if context and operation in {"set-resource", "set-priority", "set-affinity"}:
+                    context.update(property=property_name, requested=value)
+                self.start_job(args, mode, context)
             except (ValueError, TypeError, AttributeError) as exc:
                 self.native_reply({"target": packet.get("target") if isinstance(packet, dict) else None, "result": "UNAVAILABLE", "reason": str(exc)})
             return
@@ -112,25 +116,28 @@ class ManagerWindow:
             script = "window.managerNativeReply(" + json.dumps(value, ensure_ascii=True) + ");"
             self.web.evaluate_javascript(script, -1, None, None, None, None, None)
 
-    def start_job(self, args, mode):
+    def start_job(self, args, mode, context=None):
         try:
             self.job = mode
+            self.job_context = context
             self.process = Gio.Subprocess.new(args,
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE)
             self.process.communicate_utf8_async(None, None, self.on_result, None)
         except Exception:
             self.process = None
             self.job = None
+            self.job_context = None
             if mode == "refresh":
                 self.native_targets.clear()
                 self.deliver(None)
             else:
-                self.native_reply({"result": "UNAVAILABLE", "reason": "Native helper launch failed"})
+                self.native_reply({**(context or {}), "result": "UNAVAILABLE", "reason": "Native helper launch failed"})
 
     def on_result(self, process, result, _data):
         if self.process != process:
             return
         mode, self.job = self.job, None
+        context, self.job_context = self.job_context, None
         self.process = None
         if self.closed:
             return
@@ -145,13 +152,15 @@ class ManagerWindow:
                                        for r in page["rows"] if isinstance(r.get("nativeTarget"), str)}
                 self.deliver(data)
             else:
-                self.native_reply(data)
+                if mode == "action" and (not isinstance(data, dict) or data.get("target") != context["target"] or data.get("operation") != context["operation"] or not isinstance(data.get("result"), str)):
+                    raise ValueError("Uncorrelated action result")
+                self.native_reply({**data, **({"id": context["id"]} if context else {})})
         except Exception:
             if mode == "refresh":
                 self.native_targets.clear()
                 self.deliver(None)
             else:
-                self.native_reply({"result": "UNKNOWN_FINAL_STATE" if mode == "action" else "UNAVAILABLE",
+                self.native_reply({**(context or {}), "result": "UNKNOWN_FINAL_STATE" if mode == "action" else "UNAVAILABLE",
                                    "reason": "Native helper did not return a usable result"})
 
     def close(self, *_args):
