@@ -18,6 +18,9 @@ spec.loader.exec_module(native)
 class ResourceContract(unittest.TestCase):
     def test_native_typed_values(self):
         self.assertEqual(native.resource_request("CPUQuota","25"),("25%",25))
+        self.assertEqual(native.resource_request("RuntimeMaxSec","90"),("90s",90))
+        self.assertTrue(native.resource_matches("RuntimeMaxSec",90,"1min 30s"))
+        self.assertFalse(native.resource_matches("RuntimeMaxSec",90,"1min 31s"))
         self.assertEqual(native.resource_request("MemoryMax","max"),("infinity","max"))
         self.assertEqual(native.resource_request("TasksMax","64"),("64",64))
         self.assertEqual(native.resource_request("AllowedCPUs","0-2,5"),("0-2,5",{0,1,2,5}))
@@ -66,7 +69,7 @@ def live_proof():
         ctl("daemon-reload")
         for op in ("enable-service","disable-service","start-service"):
             receipt["lifecycle"].append(action(op))
-        values={"CPUWeight":"137","CPUQuota":"25","MemoryHigh":str(96*1024*1024),"MemoryMax":str(128*1024*1024),
+        values={"RuntimeMaxSec":"90","CPUWeight":"137","CPUQuota":"25","MemoryHigh":str(96*1024*1024),"MemoryMax":str(128*1024*1024),
                 "MemorySwapMax":str(64*1024*1024),"TasksMax":"32"}
         # Controller availability differs by host and cgroup delegation.
         unit,token=current()
@@ -86,7 +89,7 @@ def live_proof():
             unit,token=current()
             result=native.resource_action(token,key,val)
             assert result["result"]=="SUCCESS",result
-            actual=native.read(native.group_path(unit)/native.RESOURCE_FIELDS[key][1])
+            actual=native.unit_records("user",[name])[name]["RuntimeMaxUSec"] if key=="RuntimeMaxSec" else native.read(native.group_path(unit)/native.RESOURCE_FIELDS[key][1])
             expected=native.resource_request(key,val)[1]
             assert native.resource_matches(key,expected,actual),result
             receipt["resource"].append({**result,"independent_readback":actual})
