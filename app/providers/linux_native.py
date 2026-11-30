@@ -5,6 +5,7 @@ All collection is bounded; unsupported or failed fields are not invented.
 """
 import argparse
 import datetime
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -130,6 +131,98 @@ def command(args, timeout=2):
     except (OSError, subprocess.TimeoutExpired):
         return None
 
+UNIT_FIELDS=("Id","LoadState","ActiveState","SubState","InvocationID","FragmentPath","DropInPaths",
+             "NeedDaemonReload","UnitFileState","MainPID","NRestarts","Result","Requires","Wants","After","Type")
+UNIT_NAME=re.compile(r"[A-Za-z0-9_.@:\\-]{1,240}\.service")
+
+def unit_prefix(scope):
+    if scope not in {"system","user"}:
+        raise ValueError("Unsupported service scope")
+    return ["systemctl",*(["--user"] if scope=="user" else []),"--no-pager","--no-ask-password"]
+
+def unit_records(scope,names):
+    if not names:
+        return {}
+    raw=command(unit_prefix(scope)+["show","--property="+",".join(UNIT_FIELDS),"--",*names],timeout=3)
+    result={}
+    for block in (raw or "").split("\n\n"):
+        values=dict(line.split("=",1) for line in block.splitlines() if "=" in line)
+        name=values.get("Id")
+        if name in names and name not in result:
+            result[name]=values
+    return result
+
+def unit_token(scope, values):
+    name=values.get("Id","")
+    if not UNIT_NAME.fullmatch(name) or values.get("LoadState")!="loaded" or values.get("NeedDaemonReload")!="no":
+        return None
+    # Definition-level operation; current activation is a precondition, not a
+    # promise that systemd exposes an atomic compare-and-swap activation API.
+    fields=("Id","LoadState","FragmentPath","DropInPaths","NeedDaemonReload","UnitFileState","ActiveState","InvocationID")
+    revision=hashlib.sha256(json.dumps([values.get(k) for k in fields],separators=(",",":")).encode()).hexdigest()
+    b=boot()
+    return f"service:{b}:{scope}:{name}:{revision}" if b else None
+
+def parse_unit(target):
+    if not isinstance(target,str) or len(target)>400:
+        raise ValueError("Invalid service target")
+    p=target.split(":",3)
+    if len(p)!=4 or p[0]!="service" or p[1]!=boot() or p[2] not in {"system","user"}:
+        raise ValueError("Service source changed")
+    name,sep,revision=p[3].rpartition(":")
+    if not sep or not UNIT_NAME.fullmatch(name) or not re.fullmatch(r"[0-9a-f]{64}",revision):
+        raise ValueError("Invalid unit identity")
+    return p[2],name
+
+def service_detail(target):
+    scope,name=parse_unit(target)
+    current=unit_records(scope,[name]).get(name,{})
+    if unit_token(scope,current)!=target:
+        return {"target":target,"state":"UNAVAILABLE","reason":"Service changed","sections":[]}
+    return {"target":target,"state":"PARTIAL","observed":utc(),"sections":[
+        {"title":"Service definition and activation","state":"PARTIAL","reason":"systemd reported properties","facts":current},
+        {"title":"Dependencies / failure graph","state":"PARTIAL","reason":"Reported dependencies, not inferred failure causality",
+         "facts":{k:current.get(k) for k in ("Requires","Wants","After","Result")}}]}
+
+def service_action(target,operation):
+    verbs={"start-service":"start","stop-service":"stop","restart-service":"restart",
+           "enable-service":"enable","disable-service":"disable"}
+    result={"id":str(uuid.uuid4()),"target":target,"operation":operation,"observed":utc(),"result":"UNAVAILABLE"}
+    try:
+        if operation not in verbs:
+            raise ValueError("Unsupported unit action")
+        scope,name=parse_unit(target)
+        before=unit_records(scope,[name]).get(name,{})
+        if unit_token(scope,before)!=target:
+            return {**result,"reason":"Service definition or activation changed"}
+        verb=verbs[operation]
+        if verb in {"enable","disable"} and before.get("UnitFileState") not in {"enabled","disabled"}:
+            return {**result,"reason":"Persistent activation change unsupported for this unit state"}
+        if verb=="start" and before.get("ActiveState")=="active":
+            return {**result,"result":"ALREADY_SATISFIED","reason":"Unit already active"}
+        if verb=="stop" and before.get("ActiveState")=="inactive":
+            return {**result,"result":"ALREADY_SATISFIED","reason":"Unit already inactive"}
+        try:
+            reply=subprocess.run(unit_prefix(scope)+[verb,"--",name],stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=12,check=False)
+        except subprocess.TimeoutExpired:
+            return {**result,"result":"UNKNOWN_FINAL_STATE","reason":"systemd job wait expired; refresh unit state"}
+        after=unit_records(scope,[name]).get(name,{})
+        if reply.returncode!=0:
+            return {**result,"result":"UNKNOWN_FINAL_STATE","reason":"systemd operation did not report success; inspect current unit","after":after}
+        if after.get("Id")!=name or after.get("FragmentPath")!=before.get("FragmentPath") or after.get("NeedDaemonReload")!="no":
+            return {**result,"result":"UNKNOWN_FINAL_STATE","reason":"Unit definition changed or readback unavailable","after":after}
+        observed=(verb=="start" and after.get("ActiveState")=="active" or
+                  verb=="stop" and after.get("ActiveState")=="inactive" or
+                  verb=="restart" and after.get("ActiveState")=="active" and bool(after.get("InvocationID")) and after["InvocationID"]!=before.get("InvocationID") or
+                  verb=="enable" and after.get("UnitFileState")=="enabled" or
+                  verb=="disable" and after.get("UnitFileState")=="disabled")
+        return {**result,"result":"SUCCESS" if observed else "UNKNOWN_FINAL_STATE",
+                "reason":"Systemd reported job completion and requested state observed" if observed else "Requested state not observed",
+                "after":after}
+    except (ValueError,OSError) as exc:
+        return {**result,"reason":str(exc)}
+
 def systemd_inventory():
     services, activation, coverage = [], [], {}
     for scope, flags in (("system", []), ("user", ["--user"])):
@@ -143,6 +236,14 @@ def systemd_inventory():
                 services.append(dict(id=f"service:{scope}:{name}", name=name, scope=scope,
                                      load=load, active=active, sub=sub,
                                      description=parts[4] if len(parts)>4 else None))
+        # Batched selected properties, not one systemctl subprocess per unit.
+        # Cap the detailed descriptors; omitted units remain read-only.
+        selected=[v for v in services if v["scope"]==scope and UNIT_NAME.fullmatch(v["name"])][:256]
+        descriptors=unit_records(scope,[v["name"] for v in selected])
+        for service in selected:
+            facts=descriptors.get(service["name"],{})
+            service["facts"]=facts
+            service["target"]=unit_token(scope,facts)
         raw = command(prefix + ["list-unit-files", "--type=service,timer,socket,path"])
         coverage[scope + "_startup"] = raw is not None
         for line in (raw or "").splitlines()[:MAX_DEVICES]:
@@ -385,9 +486,9 @@ def main():
     if args.mode=="snapshot":
         value=snapshot()
     elif args.mode=="detail":
-        value=deep_process(args.target)
+        value=service_detail(args.target) if (args.target or "").startswith("service:") else deep_process(args.target)
     else:
-        value=process_action(args.target,args.operation)
+        value=service_action(args.target,args.operation) if (args.target or "").startswith("service:") else process_action(args.target,args.operation)
     print(json.dumps(value,ensure_ascii=True,separators=(",",":")))
 
 if __name__=="__main__":
