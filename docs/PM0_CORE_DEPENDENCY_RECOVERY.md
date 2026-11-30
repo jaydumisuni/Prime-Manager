@@ -1,4 +1,6 @@
-# PM0 — Core dependency recovery (implementation frontier)
+# PM0 — Prime adapter dependency recovery (historical integration inventory)
+
+**Scope correction:** This inventory describes the Prime adapter only. It is not a standalone Manager backlog or an implementation blocker. Native Linux observations and typed controls belong to Manager under the current ROADMAP.md. The old PM0 proof remains historical; the standalone native-provider contract amendment is tracked in PM0_EXIT_LEDGER.json.
 
 Source reviewed: Prime-OS main c209d2178c83203626f0f9eda89682d796bd321d; Manager functional roadmap ddcbcee3e63b5e8d76e082334c755769dcd16c0c. This is a source inventory and dependency routing document, not a contract freeze. The historical 459-ID review packet is reference material only; do not use it as governing requirements.
 
@@ -20,11 +22,11 @@ Source reviewed: Prime-OS main c209d2178c83203626f0f9eda89682d796bd321d; Manager
 
 Source details: crates/primed/src/server.rs checks root or dedicated socket group for Shell/power, and UID 0 for native launch and storage preflight. GET routes negotiate prime.capability.v1 1.0; these facts do not establish Manager admission. crates/prime-contracts/src/lib.rs defines host, capability, health and hardware projections but lacks the full PM0 observation envelope. PRIME_SYSTEM_STATUS_V1 limits network observations to link/carrier and excludes raw addresses/SSIDs; its read-only status is not mutation authority. Do not bind the UI directly to the socket.
 
-First safe parallel construction: a renderer-only P1 fixture projection with explicit non-live/non-authorizing semantics; record upstream dependency requirements without modifying Prime OS. PM0 exits against the 20 functional requirements in current ROADMAP.md §56 and owner freeze. Historical security requirements are not part of that gate. PM1–PM5 remain the published dependency chain; PM5 remote integration must not introduce a Hosts tab into the approved local UI without owner review.
+First safe parallel construction: a renderer-only P1 fixture projection with explicit non-live/non-authorizing semantics; record upstream dependency requirements without modifying Prime OS. The original 20-gate PM0 freeze remains historical evidence; the native-provider delta in gates 2 and 23 is separately qualified. Historical security requirements are not part of that gate. PM1–PM5 remain the published dependency chain; PM5 remote integration must not introduce a Hosts tab into the approved local UI without owner review.
 
 ## Owner scope correction and withdrawal — 2026-11-29
 
-Prime Manager is the sole implementation scope of this work. The owner has a separate security design to be developed at its designated stage. Do not invent or implement that design, its authentication, authorization, key or trust-anchor infrastructure, sandbox, protected disclosure scheme, journal security, or release security in Manager or Prime OS. The current functional roadmap supersedes the removed clauses. Manager consumes only the eventual owner-approved interfaces. The Security page remains only in the historical approved visual reference, not the active implementation.
+Prime Manager is the sole implementation scope of this work. The owner has a separate security design to be developed at its designated stage. Do not invent or implement that design, its authentication, authorization, key or trust-anchor infrastructure, sandbox, protected disclosure scheme, journal security, or release security in Manager or Prime OS. The current functional roadmap supersedes the removed clauses. For Prime-owned capabilities, Manager consumes the eventual owner-approved interfaces. Standalone Manager independently uses supported native OS facilities. The Security page remains only in the historical approved visual reference, not the active implementation.
 
 The out-of-scope Core proposal was withdrawn. It must not be restored or treated as a source of design authority. Prime OS main is unchanged.
 
