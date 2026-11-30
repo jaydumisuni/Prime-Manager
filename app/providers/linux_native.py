@@ -350,6 +350,9 @@ def service_detail(target):
         return {"target":target,"state":"UNAVAILABLE","reason":"Service changed","sections":[]}
     local, choices=group_facts(current)
     return {"target":target,"state":"PARTIAL","observed":utc(),"sections":[
+        {"title":"Runtime duration","state":"PARTIAL" if current.get("RuntimeMaxUSec") else "UNAVAILABLE",
+         "reason":"Existing runtime duration is observable; live mutation is not supported by this systemd resource adapter",
+         "facts":{"Service runtime limit":current.get("RuntimeMaxUSec")}},
         {"title":"Local cgroup constraints","state":"PARTIAL" if local else "UNAVAILABLE","reason":"Local kernel values; ancestor constraints may be stronger","facts":local},
         {"title":"Service definition and activation","state":"PARTIAL","reason":"systemd reported properties","facts":current},
         {"title":"Dependencies / failure graph","state":"PARTIAL","reason":"Reported dependencies, not inferred failure causality",
