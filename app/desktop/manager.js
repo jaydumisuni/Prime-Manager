@@ -144,6 +144,18 @@ function updateNative(payload,previous){
    r.cells[3]=cell(n);r.detail['CPU denominator']='One logical CPU';
   }
  }
+ for(const r of payload.pages.Network.rows){
+  const rate=nativeRatePair(sample.network?.[r.id],compatiblePrior?.network?.[r.id]);
+  const c=x=>({value:x==null?null:x+' B/s',state:x==null?'UNAVAILABLE':'SOURCE_REPORTED'});
+  r.cells[4]=c(rate?.[0]);r.cells[5]=c(rate?.[1]);
+  r.detail['Receive rate']=r.cells[4].value;r.detail['Transmit rate']=r.cells[5].value;
+ }
+ for(const r of payload.pages.Hardware.rows){
+  if(!r.id.startsWith('Block:'))continue;
+  const name=r.id.slice(6),rate=nativeRatePair(sample.disk?.[name],compatiblePrior?.disk?.[name],512n);
+  r.detail['Read rate']=rate?rate[0]+' B/s':null;
+  r.detail['Write rate']=rate?rate[1]+' B/s':null;
+ }
  for(const [label,value] of [['CPU usage',cpuValue],['Memory usage',memPct]]){
   const h=nativeHistory.get(label)??[];h.push(value);if(h.length>120)h.shift();nativeHistory.set(label,h);
  }

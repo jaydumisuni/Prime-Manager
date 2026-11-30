@@ -73,7 +73,7 @@ export function nativeView(matrix,s){
  }))), 'Mountinfo topology; capacity sampled for root only; no remote or sleeping media probes');
  const root=s.mounts?.find(x=>x.path==='/')?.capacity;
  set('Storage',{'Capacity':bytes(root?.total),'Used':bytes(root?.used),'Available':bytes(root?.available)});
- fill('Network',['Interface','Wireless','Carrier','Link state'],(s.network??[]).map(x=>row(x.id,[x.label,x.wireless?'Yes':'No',x.facts?.Carrier,x.facts?.State],kv(x.facts))),
+ fill('Network',['Interface','Wireless','Carrier','Link state','Receive','Transmit'],(s.network??[]).map(x=>row(x.id,[x.label,x.wireless?'Yes':'No',x.facts?.Carrier,x.facts?.State,null,null],kv(x.facts))),
   'Native interface counters; link status does not establish internet reachability');
  fill('Power',['Control','Current value','Availability'],(s.power??[]).map(x=>row(x.id,[x.label,x.facts?.['Temperature (m°C)']??x.facts?.['Charge (%)']??x.facts?.Status,null],kv(x.facts))),
   'Source-reported thermal and power readings; no host power effects');
@@ -90,6 +90,6 @@ export function nativeView(matrix,s){
  // Exact decimal counters for client-side rates, bounded to observed entities.
  v.nativeSample={boot:s.boot,clock:s.monotonic_ns,cpu:s.cpu,memory:s.memory_kib,disk:s.disk_sectors,
   processes:Object.fromEntries(proc.map(x=>[x.id,String(x.ticks)])),processClocks:Object.fromEntries(proc.map(x=>[x.id,x.sampled_ns??null])),
-  network:Object.fromEntries((s.network??[]).map(x=>[x.id,[x.facts?.['RX bytes'],x.facts?.['TX bytes']]])),clockTicks:s.clock_ticks};
+  network:Object.fromEntries((s.network??[]).filter(x=>x.sample).map(x=>[x.id,x.sample])),clockTicks:s.clock_ticks};
  return v;
 }

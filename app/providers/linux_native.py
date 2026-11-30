@@ -488,6 +488,14 @@ def mounts():
                            device=a[2], root=unescape(a[3]), options=a[5], capacity=capacity))
     return result
 
+def device_identity(path, key):
+    try:
+        st=path.stat()
+        value=read(path/key,128)
+        return f"{st.st_dev}:{st.st_ino}:{value}" if value else None
+    except OSError:
+        return None
+
 def devices():
     hardware, accessories, power, network = [], [], [], []
     def item(name, kind, path, fields):
@@ -521,7 +529,13 @@ def devices():
     root=SYS/"class/net"
     names,_=entries(root,MAX_DEVICES)
     for name in sorted(names):
-        d=item(name,"Network",root/name,{"State":"operstate","Carrier":"carrier","RX bytes":"statistics/rx_bytes","TX bytes":"statistics/tx_bytes","RX packets":"statistics/rx_packets","TX packets":"statistics/tx_packets","RX errors":"statistics/rx_errors","TX errors":"statistics/tx_errors","RX drops":"statistics/rx_dropped","TX drops":"statistics/tx_dropped"})
+        path=root/name
+        identity_before=device_identity(path,"ifindex")
+        clock=str(time.monotonic_ns())
+        d=item(name,"Network",path,{"State":"operstate","Carrier":"carrier","RX bytes":"statistics/rx_bytes","TX bytes":"statistics/tx_bytes","RX packets":"statistics/rx_packets","TX packets":"statistics/tx_packets","RX errors":"statistics/rx_errors","TX errors":"statistics/tx_errors","RX drops":"statistics/rx_dropped","TX drops":"statistics/tx_dropped"})
+        identity_after=device_identity(path,"ifindex")
+        if identity_before and identity_before==identity_after:
+            d["sample"]={"identity":identity_before,"clock":clock,"counters":[d["facts"]["RX bytes"],d["facts"]["TX bytes"]]}
         d["wireless"]=(root/name/"wireless").is_dir()
         network.append(d)
     for relative,kind,fields in [
@@ -547,12 +561,20 @@ def snapshot():
     services,activation,service_coverage=systemd_inventory()
     hardware,accessories,network,power=devices()
     memory={k:numfield(v) for k,v in kv(PROC/"meminfo").items() if k in {"MemTotal","MemAvailable","SwapTotal","SwapFree"}}
+    # Read diskstats between identity observations. Disk sequence is required;
+    # devices without it are still visible but have no continuity claim.
+    block=SYS/"class/block"
+    block_names,_=entries(block,MAX_DEVICES)
+    before={n:device_identity(block/n,"diskseq") for n in block_names}
     disk={}
+    clock=str(time.monotonic_ns())
     for line in (read(PROC/"diskstats") or "").splitlines()[:MAX_DEVICES]:
         a=line.split()
-        if len(a)>=14:
-            # Per-device counters, never sum stacked devices.
-            disk[a[2]]=[a[5],a[9]]
+        if len(a)>=14 and a[2] in before and before[a[2]]:
+            identity=device_identity(block/a[2],"diskseq")
+            dev=read(block/a[2]/"dev",128)
+            if identity==before[a[2]] and dev==a[0]+":"+a[1]:
+                disk[a[2]]={"identity":identity+":"+dev,"clock":clock,"counters":[a[5],a[9]]}
     cpuinfo=kv(PROC/"cpuinfo")
     return dict(schema="manager.native.linux.v1",boot=b,hostname=socket.gethostname(),
                 os=platform.system(),kernel=platform.release(),architecture=platform.machine(),
