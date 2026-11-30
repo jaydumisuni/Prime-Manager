@@ -23,8 +23,8 @@ Recovered Prime OS main c209d2178c83203626f0f9eda89682d796bd321d, crates/primed/
 | 61 Performance | Source capacity, per-row normalized named metrics, unavailable histories | Live sampling, graph history and source availability remain unproven |
 | 62–65 Hardware/storage/network/power | Existing P1 hardware, mount, link, battery and thermal facts; source-provided device/mount detail and class groups | Isolated contract proof; physical P1 Core absent |
 | 66 Services | Source definition/activation semantics and dependency detail in view | Actual activation inventory, lifecycle and logs source required |
-| 67–69 Drivers, Prime and action evidence | Source hardware driver and capability facts available; pending operation interfaces unavailable | Live capability and action evidence integration remains |
-| 70 Operator mechanics | Native launch, theme, navigation, search, sorting, bounded page rendering, columns, pause, selection preservation | Full keyboard, virtualization, copy, distress and physical qualification outstanding |
+| 67–69 Drivers, Prime and action evidence | Source hardware driver and capability status plus scoped generation state; pending operation interfaces unavailable | Live capability and action evidence integration remains |
+| 70 Operator mechanics | Native launch, theme, navigation, search, sorting, bounded page rendering, columns, pause, selection preservation, historical selection, native clipboard and deep detail paging | Full keyboard, virtualization, distress and physical qualification outstanding |
 | 71 PM1 exit | Not met | Real source availability and live workload supervision are mandatory |
 
 ## PM1.5
@@ -41,3 +41,10 @@ The isolated application launch and source fixtures are not physical machine-con
 | 85 | Reported service dependencies; P1 USB speed, PCI identities/drivers, display modes, block properties, firmware and mount details | Live SMART/NVMe wear, sockets and richer event/accounting sources |
 
 The application uses the supplied normalized model when available, not an invented upstream transport. PM1 and PM2 remain open. PM3 is not entered. Actual application packaging will use the existing Builder after the required source and runtime qualification; no installer has been generated. The approved reference and frozen roadmap gate wording remain unchanged.
+
+
+## Follow-up qualification — 2026-11-30
+
+Codex finding 4733756675 corrected: the Network link projection now uses Interface, Wireless, Carrier and Link state columns. Link observations never populate socket endpoint fields. Capability status is shown as reported status rather than an inferred root cause; generation state is read only from the scoped existing generation descriptor. Native copy, bounded deep detail pagination and same-source historical selection preserve the original display receipt. A populated Unix-socket contract fixture now exercises the real read helper and native desktop, including 81 storage rows, generation/link presentation and actual clipboard contents.
+
+Recovered existing x86-64 primed binaries, including Prime-OS target/release/primed (SHA-256 5b44adcf3d011f21522bba6aebed2a4cb462eb664475507905d0ed08449911cf) and the P1 integration worktree binary (a41db8d1aae8ad7ea0ac4c8c3ba7caced9373659ddc0555947375823b322d3a8). These are existing artifacts, not independently release-admitted by Manager. The production startup path in c209d2178 requires a real bootc binding and generation seed; /usr/sbin/bootc, /usr/lib/prime/generation-seed.json and /run/prime/core.sock are absent on KRATOS. The previous physical UI harness from September used an isolated bootc fixture, and its input files are not present. No replacement production binding or direct Host collector was created. Existing candidate worktrees were searched for workload/process/service/telemetry/resource/action/thread read or mutation routes; none were found in the examined P1, P2 and W8 source heads. Live supervision and deep control remain unresolved upstream dependencies, not Manager implementation authority. No Prime OS change or activation performed.
