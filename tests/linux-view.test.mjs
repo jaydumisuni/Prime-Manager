@@ -34,3 +34,16 @@ test('native source does not treat empty optional hardware as a measurement',()=
  assert.equal(v.overview.find(x=>x.label==='Storage').value,null);
  assert.throws(()=>nativeView(matrix,{...input,boot:null}),/INVALID_NATIVE_SNAPSHOT/);
 });
+
+test('service-backed workloads expose only the supplied native unit and resource scope',()=>{
+ const input2=structuredClone(input);
+ input2.services[0].facts.ControlGroup='/test.scope';
+ input2.services[0].freezer=true;
+ input2.services[0].resource_choices=[{property:'TasksMax',label:'Tasks',current:'32'}];
+ const v=nativeView(matrix,input2);
+ const r=v.pages.Workloads.rows[0];
+ assert.equal(r.nativeKind,'workload');assert.equal(r.nativeTarget,input2.services[0].target);
+ assert.equal(r.freezer,true);assert.equal(r.resourceChoices[0].property,'TasksMax');
+ input2.services.push({...input2.services[0],id:'different'});
+ assert.equal(nativeView(matrix,input2).pages.Workloads.rows[0].nativeTarget,null);
+});
