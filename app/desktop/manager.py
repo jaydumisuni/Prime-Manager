@@ -69,7 +69,7 @@ class ManagerWindow:
                 args = ["/usr/bin/python3", str(ROOT.parent / "providers/linux_native.py"), mode, target]
                 if mode == "action":
                     operation = packet.get("operation")
-                    allowed = {"start-service", "stop-service", "restart-service", "enable-service", "disable-service", "set-resource"} if target.startswith("service:") else {"terminate", "force-stop", "suspend", "resume"}
+                    allowed = {"start-service", "stop-service", "restart-service", "enable-service", "disable-service", "set-resource", "freeze-service", "thaw-service"} if target.startswith("service:") else {"terminate", "force-stop", "suspend", "resume"}
                     if operation not in allowed:
                         raise ValueError("Unsupported action")
                     property_name, value = packet.get("property"), packet.get("value")

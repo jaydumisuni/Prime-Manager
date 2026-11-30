@@ -63,14 +63,14 @@ function inspector(d){
  const r=d.rows.find(r=>r.id===selected);
  const tombstone=!r&&selected&&selectionSnapshot;
  const props=r?Object.entries(r.detail):tombstone?Object.entries(selectionSnapshot.detail):d.inspector.map(name=>[name,null]);
- const rowDeep=[...(r?.deep??[]),...(r?.nativeTarget?nativeDetails.get(r.nativeTarget)??[]:[])];
+ const rowDeep=[...new Map([...(r?.deep??[]),...(r?.nativeTarget?nativeDetails.get(r.nativeTarget)??[]:[])].map(x=>[x.title,x])).values()];
  const deep=[...d.deep.filter(x=>!rowDeep.some(y=>y.title===x.title)),...rowDeep];
  $('#inspect').innerHTML='<h3><span class="muted">INSPECT / </span>'+esc(r?show(r.cells[0]?.value??r.id):selected?'Target no longer reported':'Select an entry')+'</h3>'+
  (tombstone?'<p class="warn">Historical selection — no current source observation</p>':'')+
  '<dl class="properties">'+props.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl>'+
  '<div class="actions">'+d.actions.map(a=>'<button disabled title="'+esc(a.reason)+'">'+esc(a.label)+'</button>').join('')+'</div>'+
  '<p class="notice">'+(nativeMode()?'Native typed operations; OS restrictions apply.':'Only source-supported operations may be enabled. No machine action route is connected.')+'</p>'+
- (nativeMode()&&r?.nativeTarget?'<div class="actions">'+(r.nativeKind==='service'?[['detail','Inspect service'],['start-service','Start'],['stop-service','Stop'],['restart-service','Restart'],['enable-service','Enable startup'],['disable-service','Disable startup']]:[['detail','Deep inspection'],['terminate','End task'],['force-stop','Force stop'],['suspend','Suspend'],['resume','Resume']]).map(([op,label])=>'<button data-native="'+op+'" '+(paused||pending||nativePending?'disabled':'')+'>'+label+'</button>').join('')+'</div><p role="status">'+esc(nativeReply&&(nativeReply.target===r.nativeTarget||!nativeReply.target)?(nativeReply.result??nativeReply.state??'')+' · '+(nativeReply.reason??'')+(nativeReply.readback!=null?' · Readback: '+nativeReply.readback:''):'')+'</p>':'')+
+ (nativeMode()&&r?.nativeTarget?'<div class="actions">'+(r.nativeKind==='workload'?[['detail','Inspect workload'],['stop-service','Stop workload'],['restart-service','Restart workload'],...(r.freezer?[['freeze-service','Suspend workload'],['thaw-service','Resume workload']]:[])]:r.nativeKind==='service'?[['detail','Inspect service'],['start-service','Start'],['stop-service','Stop'],['restart-service','Restart'],['enable-service','Enable startup'],['disable-service','Disable startup'],...(r.freezer?[['freeze-service','Suspend workload'],['thaw-service','Resume workload']]:[])]:[['detail','Deep inspection'],['terminate','End task'],['force-stop','Force stop'],['suspend','Suspend'],['resume','Resume']]).map(([op,label])=>'<button data-native="'+op+'" '+(paused||pending||nativePending?'disabled':'')+'>'+label+'</button>').join('')+'</div><p role="status">'+esc(nativeReply&&(nativeReply.target===r.nativeTarget||!nativeReply.target)?(nativeReply.result??nativeReply.state??'')+' · '+(nativeReply.reason??'')+(nativeReply.readback!=null?' · Readback: '+nativeReply.readback:''):'')+'</p>':'')+
  (nativeMode()&&r?.nativeTarget&&r.resourceChoices?.length?'<div class="deep-list"><h3>Runtime resource controls</h3><label for="resource-property">Property</label><select id="resource-property">'+r.resourceChoices.map(x=>'<option value="'+esc(x.property)+'">'+esc(x.label)+'</option>').join('')+'</select><label for="resource-value">New value</label><input id="resource-value" maxlength="256" placeholder="Enter requested value"><button data-native="set-resource" '+(paused||pending||nativePending?'disabled':'')+'>Apply runtime limit</button><p class="notice">Affects the selected service cgroup, not an individual process. Local constraint readback is shown separately from ancestor limits.</p></div>':'')+
  (r||tombstone?'<button id="copy-detail">Copy details</button><span id="copy-status" class="muted" role="status"></span>':'')+
  (deep.length?'<div class="deep-list"><h3>Deep inspection &amp; control</h3>'+deep.map((x,i)=>'<details><summary>'+esc(x.title)+' — '+esc(x.state)+'</summary><span>'+esc(x.reason)+'</span>'+
@@ -170,7 +170,7 @@ function render(){
  $('#main').innerHTML=(page==='Overview'?'':'<div class="page-title"><h1>'+esc(page)+'</h1><span class="muted">'+esc(d.state)+'</span></div>')+
  '<div class="'+(page==='Overview'?'metrics':'subgrid')+'">'+all.map(metric).join('')+'</div>'+
  (page==='Overview'?'<div class="graphs">'+view.history.map(g=>'<div class="glass graph"><div class="panel-title">'+esc(g.label)+'</div>'+historyGraph(g)+'</div>').join('')+'</div>':'')+
- '<div class="glass" id="notice" role="status">'+esc(paused?'Display paused · ': '')+esc(d.note)+'</div>'+
+ '<div class="glass" id="notice" role="status">'+esc(paused?'Display paused · ': '')+esc(d.note)+(nativeMode()&&nativeReply?.operation?'<p>Last operation: '+esc(nativeReply.operation)+' · '+esc(nativeReply.result)+' · '+esc(nativeReply.reason)+(nativeReply.readback!=null?' · '+esc(nativeReply.readback):'')+'</p>':'')+'</div>'+
  '<div class="split"><section class="glass panel"><div class="toolbar"><span class="panel-title">'+esc(page==='Overview'?'Workload inventory':page+' inventory')+'</span><span class="spacer"></span><input id="search" type="search" placeholder="Search inventory…" aria-label="Search inventory"><details class="column-picker"><summary>Columns</summary>'+d.columns.map((n,i)=>'<label><input type="checkbox" data-column="'+i+'" '+(hidden().has(i)?'':'checked')+'>'+esc(n)+'</label>').join('')+'</details></div><div id="inventory" class="table-scroll"></div><div class="pagination"><button id="prev" aria-label="Previous rows">Previous</button><span id="count" class="muted"></span><button id="next" aria-label="Next rows">Next</button></div></section><section id="inspect" class="glass panel inspector"></section></div>'+
  (page==='Overview'?'<div class="bottom">'+sourcePanel()+'<div class="glass panel"><div class="panel-title">Services &amp; automation</div><p class="muted">'+esc(nativeMode()?view.pages.Services.rows.length+' reported services':'Live supervision unavailable')+'</p></div><div class="glass panel"><div class="panel-title">Resource consumers</div><p class="muted">'+esc(nativeMode()?view.pages.Processes.rows.length+' reported process instances':'No workload accounting source')+'</p></div></div>':'')+
  '<footer class="glass footer"><span>'+esc(s.host?.architecture)+'</span><span>'+esc(nativeMode()?'Native Linux '+s.version:'Prime Core '+s.version)+'</span><span class="spacer"></span><span>'+esc(paused?'Paused · '+view.receivedAt:'Receipt '+view.receivedAt)+'</span></footer>';
@@ -196,6 +196,10 @@ window.managerReceive=function(payload){
  if(selected){const current=payload.pages[page]?.rows.find(r=>r.id===selected);if(current)selectionSnapshot={...current,receipt:payload.receivedAt};}
  // Preserve keyboard focus and ongoing search while refreshing.
  const active=document.activeElement;
+ const oldTarget=view?.pages[page]?.rows.find(r=>r.id===selected)?.nativeTarget;
+ const nextTarget=payload.pages[page]?.rows.find(r=>r.id===selected)?.nativeTarget;
+ const resourceDraft=oldTarget&&oldTarget===nextTarget&&$('#resource-property')?{
+  property:$('#resource-property').value,value:$('#resource-value').value}:null;
  const id=active?.id,navPage=active?.dataset?.page,sortKey=active?.dataset?.sort,column=active?.dataset?.column;
  const rowFocused=active?.classList.contains('row-select');
  const openDeep=[...document.querySelectorAll('.deep-list details[open] summary')].map(x=>x.textContent);
@@ -203,6 +207,10 @@ window.managerReceive=function(payload){
  const scroll=$('#inventory')?.scrollTop??0;
  const start=id==='search'?active.selectionStart:null;
  view=payload;render();
+ if(resourceDraft&&$('#resource-property')&&[...$('#resource-property').options].some(x=>x.value===resourceDraft.property)){
+  $('#resource-property').value=resourceDraft.property;$('#resource-value').value=resourceDraft.value;
+  if(id==='resource-value'||id==='resource-property')$('#'+id).focus();
+ }
  if(id==='search'){$('#search')?.focus();if(start!==null)try{$('#search').setSelectionRange(start,start);}catch{}}
  else if(navPage)$('#nav button.active')?.focus();
  else if(sortKey!==undefined)$('#inventory [data-sort="'+sortKey+'"]')?.focus();

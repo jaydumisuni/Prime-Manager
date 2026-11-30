@@ -96,6 +96,10 @@ def live_proof():
         # Required baseline for a Linux cgroup-v2 host.
         assert {"CPUWeight","CPUQuota","MemoryMax","TasksMax"}<={r["property"] for r in receipt["resource"]},receipt
         unit,token=current()
+        if (native.group_path(unit)/"cgroup.freeze").exists():
+            for op in ("freeze-service","thaw-service"):
+                receipt["lifecycle"].append(action(op))
+        unit,token=current()
         assert native.resource_action(token,"ExecStart","/bin/false")["result"]=="UNAVAILABLE"
         stale=token
         receipt["lifecycle"].append(action("restart-service"))

@@ -224,7 +224,7 @@ def group_facts(unit):
         # but do not promise it will successfully do so on every host.
         if controller in parent_controllers or controller in active_controllers:
             choices.append({"property":key,"label":label,"current":current})
-    for file in ("cpuset.cpus.effective","memory.current","pids.current","cpu.stat","io.stat"):
+    for file in ("cpuset.cpus.effective","memory.current","pids.current","cpu.stat","io.stat","cgroup.events"):
         if (v:=read(group/file,16384)) is not None:
             local[file]=v
     return local, choices
@@ -274,6 +274,8 @@ def resource_request(key,value):
             raise ValueError("Value outside 1–10000")
     elif n>2**63-1 or (key=="TasksMax" and n<1):
         raise ValueError("Value outside native range")
+    if key.startswith("Memory") and n % PAGE:
+        raise ValueError(f"Use a byte value divisible by the native page size ({PAGE})")
     return (value+"%" if key=="CPUQuota" else value),n
 
 def resource_matches(key,expected,raw):
@@ -296,12 +298,11 @@ def resource_matches(key,expected,raw):
                     values=dict(x.split("=",1) for x in words[1:] if "=" in x)
                     return values.get(field,"max")==rate
             return rate=="max"
-        # Memory is kernel page-rounded. Report the actual value; allow only
-        # the documented rounding to the next page, never a broad tolerance.
+        # Memory requests are page-aligned, so require exact kernel readback.
         if expected=="max":
             return raw=="max"
         if key.startswith("Memory"):
-            return int(raw)==((expected+PAGE-1)//PAGE)*PAGE
+            return int(raw)==expected
         return int(raw)==expected
     except (ValueError,TypeError):
         return False
@@ -356,7 +357,7 @@ def service_detail(target):
 
 def service_action(target,operation):
     verbs={"start-service":"start","stop-service":"stop","restart-service":"restart",
-           "enable-service":"enable","disable-service":"disable"}
+           "enable-service":"enable","disable-service":"disable","freeze-service":"freeze","thaw-service":"thaw"}
     result={"id":str(uuid.uuid4()),"target":target,"operation":operation,"observed":utc(),"result":"UNAVAILABLE"}
     try:
         if operation not in verbs:
@@ -366,6 +367,22 @@ def service_action(target,operation):
         if unit_token(scope,before)!=target:
             return {**result,"reason":"Service definition or activation changed"}
         verb=verbs[operation]
+        if verb in {"freeze","thaw"}:
+            group=group_path(before)
+            if before.get("ActiveState")!="active" or group is None or not (group/"cgroup.freeze").exists():
+                return {**result,"reason":"Cgroup freezer unavailable"}
+            expected="1" if verb=="freeze" else "0"
+            group_identity=(group.stat().st_dev,group.stat().st_ino)
+            reply=subprocess.run(unit_prefix(scope)+[verb,"--",name],stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=12,check=False)
+            after=unit_records(scope,[name]).get(name,{})
+            if after.get("InvocationID")!=before.get("InvocationID") or group_path(after)!=group or (group.stat().st_dev,group.stat().st_ino)!=group_identity:
+                return {**result,"result":"UNKNOWN_FINAL_STATE","reason":"Workload changed after freezer request"}
+            events=dict(line.split(None,1) for line in (read(group/"cgroup.events",4096) or "").splitlines())
+            observed=reply.returncode==0 and events.get("frozen")==expected
+            return {**result,"result":"SUCCESS" if observed else "UNKNOWN_FINAL_STATE",
+                    "reason":"Workload freezer state observed" if observed else "Freezer result not confirmed",
+                    "readback":events.get("frozen")}
         if verb in {"enable","disable"} and before.get("UnitFileState") not in {"enabled","disabled"}:
             return {**result,"reason":"Persistent activation change unsupported for this unit state"}
         if verb=="start" and before.get("ActiveState")=="active":
@@ -390,6 +407,8 @@ def service_action(target,operation):
         return {**result,"result":"SUCCESS" if observed else "UNKNOWN_FINAL_STATE",
                 "reason":"Systemd reported job completion and requested state observed" if observed else "Requested state not observed",
                 "after":after}
+    except subprocess.TimeoutExpired:
+        return {**result,"result":"UNKNOWN_FINAL_STATE","reason":"Systemd operation timed out"}
     except (ValueError,OSError) as exc:
         return {**result,"reason":str(exc)}
 
@@ -418,6 +437,7 @@ def systemd_inventory():
                 local, choices=group_facts(facts)
                 service["resource_choices"]=choices
                 service["resource_local"]=local
+                service["freezer"]=bool(group_path(facts) and (group_path(facts)/"cgroup.freeze").exists())
         raw = command(prefix + ["list-unit-files", "--type=service,timer,socket,path"])
         coverage[scope + "_startup"] = raw is not None
         for line in (raw or "").splitlines()[:MAX_DEVICES]:

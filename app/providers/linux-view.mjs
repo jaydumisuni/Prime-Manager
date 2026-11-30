@@ -24,23 +24,33 @@ export function nativeView(matrix,s){
    'Cgroup':x.cgroup,'Thread count':x.threads,'Nice':x.nice,'Affinity':x.affinity,'Start ticks':String(x.start),'CPU ticks':String(x.ticks),
    'Virtual memory':bytes(x.virtual),'Swap':kib(x.swap)})),nativeTarget:x.id,nativeKind:'process'
  })), 'Linux procfs; PID plus boot and start ticks identify an instance',s.process_coverage);
+ const services=s.services??[],activation=s.activation??[];
+ const managedGroups=new Map();
+ for(const service of services)if(service.target&&service.facts?.ControlGroup){
+  const group=service.facts.ControlGroup;
+  managedGroups.set(group,managedGroups.has(group)?null:service);
+ }
  const groups=new Map();
  for(const x of proc)if(x.cgroup){
   if(!groups.has(x.cgroup))groups.set(x.cgroup,[]);
   groups.get(x.cgroup).push(x);
  }
- const workloads=[...groups].map(([name,members])=>row('cgroup:'+name,[name,'Linux cgroup',null,members.length+' visible processes'],
+ const workloads=[...groups].map(([name,members])=>({...row('cgroup:'+name,[name,'Linux cgroup',null,members.length+' visible processes'],
   {'Native cgroup':name,'Visible members':members.length,'Member PIDs':members.slice(0,128).map(x=>x.pid).join(', '),
-   'Accounting':'Shared resident pages may overlap; no aggregate RSS inferred'}));
- fill('Workloads',['Workload hierarchy','Runtime','PID','State'],workloads,'Native cgroup membership; visibility bounded; workload mutations not yet implemented');
+   'Accounting':'Shared resident pages may overlap; no aggregate RSS inferred',
+   'Supervision':managedGroups.get(name)?.name??'No matching service descriptor'}),
+   nativeTarget:managedGroups.get(name)?.target??null,nativeKind:'workload',freezer:managedGroups.get(name)?.freezer??false,
+   resourceChoices:managedGroups.get(name)?.resource_choices??[],
+   deep:managedGroups.get(name)?.resource_local?[{title:'Local cgroup constraints',state:'PARTIAL',reason:'Source-reported local kernel constraints',facts:managedGroups.get(name).resource_local}]:[]}));
+
+ fill('Workloads',['Workload hierarchy','Runtime','PID','State'],workloads,'Native cgroup membership; service-backed workloads support typed lifecycle and resource controls');
  fill('Overview',['Workload / process','PID','Owner','CPU','RAM','I/O','Type','State'],proc.map(x=>({
   ...row(x.id,[x.name,x.pid,x.owner,null,bytes(x.rss),null,'Process',x.state],kv({'Executable':x.executable,'Cgroup':x.cgroup,'Owner':x.owner,'PID':x.pid,'Threads':x.threads})),nativeTarget:x.id
  })), 'Live native process inventory; rates require successive samples',s.process_coverage);
- const services=s.services??[],activation=s.activation??[];
  fill('Services',['Service','Scope','Load','State'],services.map(x=>({...row(x.id,[x.name,x.scope,x.load,x.active+'/'+x.sub],
-  kv({Description:x.description,Scope:x.scope,'Native active state':x.active,'Native substate':x.sub,...x.facts})),nativeTarget:x.target??null,nativeKind:'service',resourceChoices:x.resource_choices??[],deep:x.resource_local?[{title:'Local cgroup constraints',state:'PARTIAL',reason:'Local kernel constraints; ancestor constraints may be stronger',facts:x.resource_local}]:[]})), 'Loaded systemd services; system and user scopes are independent');
+  kv({Description:x.description,Scope:x.scope,'Native active state':x.active,'Native substate':x.sub,...x.facts})),nativeTarget:x.target??null,nativeKind:'service',freezer:x.freezer??false,resourceChoices:x.resource_choices??[],deep:x.resource_local?[{title:'Local cgroup constraints',state:'PARTIAL',reason:'Local kernel constraints; ancestor constraints may be stronger',facts:x.resource_local}]:[]})), 'Loaded systemd services; system and user scopes are independent');
  fill('Automation',['Automation','Scope','Activation policy'],activation.map(x=>row(x.id,[x.name,x.scope,x.state],{'Unit file state':x.state})),
-  'Native systemd unit-file state; timers, cron and desktop startup sources not yet integrated');
+  'Native systemd service, timer, socket and path unit-file state; cron and desktop startup sources not yet integrated');
  set('Services',{'User running':s.service_coverage?.user?services.filter(x=>x.scope==='user'&&x.active==='active').length:null,
  'System running':s.service_coverage?.system?services.filter(x=>x.scope==='system'&&x.active==='active').length:null,
  'Failed workers':s.service_coverage?.system&&s.service_coverage?.user?services.filter(x=>x.active==='failed').length:null});
