@@ -96,6 +96,7 @@ def link(path):
 
 def process(pid, b, accounts):
     a = proc_stat(pid)
+    sampled = str(time.monotonic_ns())
     if a is None:
         return None
     path = PROC / str(pid)
@@ -112,7 +113,7 @@ def process(pid, b, accounts):
     last = proc_stat(pid)
     if not last or last["start"] != a["start"]:
         return None
-    a.update(id=identity(b, a), uid=uid, owner=accounts.get(uid), cgroup=unified,
+    a.update(id=identity(b, a), sampled_ns=sampled, uid=uid, owner=accounts.get(uid), cgroup=unified,
              executable=exe, swap=numfield(status.get("VmSwap")),
              affinity=(status.get("Cpus_allowed_list") or "").strip() or None)
     for field in ("ticks","start","virtual","rss"):
