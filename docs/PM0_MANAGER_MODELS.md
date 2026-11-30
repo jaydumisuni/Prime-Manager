@@ -1,6 +1,6 @@
 # PM0 Manager-local functional models
 
-Authority: functional ROADMAP.md §§11–26, 31, 36–44, 53–56. These modules define the client's normalized presentation model, not a Prime OS wire protocol, machine authority, or live source adapter. They are exercised by deterministic fixtures. The approved HTML remains unchanged.
+Authority: functional ROADMAP.md §§11–26, 31, 36–44, 53–56. These modules define the client's normalized presentation model, not a Prime OS wire protocol, machine authority, or live source adapter. They are exercised by deterministic fixtures. The standalone backend amendment reuses these models through native providers. Prime-specific source bindings are adapter-specific, not universal runtime dependencies. The approved HTML remains unchanged.
 
 | Model | Implemented behavior | Remaining integration |
 |---|---|---|
@@ -36,4 +36,4 @@ Inventory observations retain the supplied source observation timestamp, source 
 
 The client metric vocabulary defines 28 normalized meanings across CPU, memory, swap, pressure, storage/I/O, network, GPU, thermals, power/energy and task count. Units and sample kinds must match; ratios require the supplied denominator identity. Metrics are non-summable by default, shared/unattributed values cannot enter a disjoint partition, and changes in partition break a graph series. These are local presentation meanings, not new platform collectors. Uncertain/conflicting operation results require an explicit source reconciliation response before a terminal result is shown.
 
-PM0 freezes these Manager-local meanings and dependency boundaries. PM1 connects the available source interfaces and renders the actual application; unavailable source features remain unavailable. Physical proof, actual artifact delivery and missing upstream implementations are not claimed. Do not advance or declare a final freeze from a passing fixture campaign alone.
+The historical PM0 freezes these Manager-local meanings. PM1 implements and connects the native Linux backend to the actual application. Prime adapter integration is separate; native observations and effects require real native source qualification. Physical proof and actual artifact delivery are not claimed by PM0. Do not advance or declare a final freeze from a passing fixture campaign alone.
