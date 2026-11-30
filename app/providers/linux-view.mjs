@@ -79,7 +79,7 @@ export function nativeView(matrix,s){
  metric('Overview','GPU',null,'No native GPU utilization source'),metric('Overview','Temperature',null,'See individual Power sensors')];
  // Exact decimal counters for client-side rates, bounded to observed entities.
  v.nativeSample={boot:s.boot,clock:s.monotonic_ns,cpu:s.cpu,memory:s.memory_kib,disk:s.disk_sectors,
-  processes:Object.fromEntries(proc.map(x=>[x.id,String(x.ticks)])),
+  processes:Object.fromEntries(proc.map(x=>[x.id,String(x.ticks)])),processClocks:Object.fromEntries(proc.map(x=>[x.id,x.sampled_ns??null])),
   network:Object.fromEntries((s.network??[]).map(x=>[x.id,[x.facts?.['RX bytes'],x.facts?.['TX bytes']]])),clockTicks:s.clock_ticks};
  return v;
 }
