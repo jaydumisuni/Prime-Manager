@@ -42,9 +42,16 @@ function table(d){
  const entries=groups?groups.flatMap(g=>[{group:g},...(!collapsed.has(g)?rows.filter(r=>r.group===g):[])]):rows;
  offset=Math.min(offset,Math.max(0,Math.floor((entries.length-1)/PAGE_SIZE)*PAGE_SIZE));
  const slice=entries.slice(offset,offset+PAGE_SIZE);
+ const focusEntry=i=>{
+  if(i<0||i>=entries.length)return;
+  offset=Math.floor(i/PAGE_SIZE)*PAGE_SIZE;
+  table(d);
+  const button=$('#inventory [data-row="'+(i-offset)+'"], #inventory [data-group="'+(i-offset)+'"]');
+  button?.focus();button?.scrollIntoView({block:'nearest'});
+ };
  const header=cols.map(c=>'<th scope="col" aria-sort="'+(sort===c.index?(ascending?'ascending':'descending'):'none')+'"><button data-sort="'+c.index+'">'+esc(c.name)+'</button></th>').join('');
- const body=slice.map((r,i)=>r.cells?'<tr class="'+(selected===r.id?'selected':'')+'">'+cols.map((c,j)=>'<td>'+(!j?'<button class="row-select" data-row="'+i+'">'+esc(show(r.cells[c.index]?.value))+'</button>':esc(show(r.cells[c.index]?.value)))+'</td>').join('')+'</tr>':'<tr class="device-class"><td colspan="'+cols.length+'"><button class="tree-toggle" data-group="'+i+'" aria-expanded="'+!collapsed.has(r.group)+'">'+(collapsed.has(r.group)?'▸':'▾')+' '+esc(r.group)+'</button></td></tr>').join('');
- $('#inventory').innerHTML='<table><thead><tr>'+header+'</tr></thead><tbody>'+(body||'<tr><td colspan="'+cols.length+'">'+esc(d.state==='UNAVAILABLE'?'Source inventory unavailable':query?'No matching reported entries':'No entries reported; coverage may be partial')+'</td></tr>')+'</tbody></table>';
+ const body=slice.map((r,i)=>r.cells?'<tr data-identity="'+esc(r.id)+'" aria-rowindex="'+(offset+i+2)+'" class="'+(selected===r.id?'selected':'')+'">'+cols.map((c,j)=>'<td>'+(!j?'<button class="row-select" aria-pressed="'+(selected===r.id)+'" data-row="'+i+'">'+esc(show(r.cells[c.index]?.value))+'</button>':esc(show(r.cells[c.index]?.value)))+'</td>').join('')+'</tr>':'<tr aria-rowindex="'+(offset+i+2)+'" class="device-class"><td colspan="'+cols.length+'"><button class="tree-toggle" data-group="'+i+'" aria-expanded="'+!collapsed.has(r.group)+'">'+(collapsed.has(r.group)?'▸':'▾')+' '+esc(r.group)+'</button></td></tr>').join('');
+ $('#inventory').innerHTML='<table aria-label="'+esc(page+' inventory')+'" aria-rowcount="'+(entries.length+1)+'"><thead><tr>'+header+'</tr></thead><tbody>'+(body||'<tr><td colspan="'+cols.length+'">'+esc(d.state==='UNAVAILABLE'?'Source inventory unavailable':query?'No matching reported entries':'No entries reported; coverage may be partial')+'</td></tr>')+'</tbody></table>';
  $('#count').textContent=(entries.length?offset+1:0)+'–'+Math.min(offset+PAGE_SIZE,entries.length)+' of '+entries.length+' reported entries';
  $('#prev').disabled=offset===0;$('#next').disabled=offset+PAGE_SIZE>=entries.length;
  $('#prev').onclick=()=>{offset=Math.max(0,offset-PAGE_SIZE);table(d);};
@@ -52,6 +59,16 @@ function table(d){
  $('#inventory').querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.sort);ascending=sort===i?!ascending:true;sort=i;offset=0;table(d);$('#inventory [data-sort="'+i+'"]')?.focus();});
  $('#inventory').querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>{selected=slice[Number(b.dataset.row)].id;selectionSnapshot={...slice[Number(b.dataset.row)],receipt:view.receivedAt};deepOffsets.clear();table(d);inspector(d);$('#inventory [data-row="'+b.dataset.row+'"]')?.focus();});
  $('#inventory').querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{const group=slice[Number(b.dataset.group)].group;collapsed.has(group)?collapsed.delete(group):collapsed.add(group);table(d);$('#inventory [data-group="'+b.dataset.group+'"]')?.focus();});
+ // Page-window virtualization: at most PAGE_SIZE rows exist in the DOM.
+ // All entries are reachable with arrows, PageUp/Down and Home/End.
+ $('#inventory').onkeydown=e=>{
+  const index=e.target.dataset.row??e.target.dataset.group;
+  if(index===undefined||e.altKey||e.ctrlKey||e.metaKey)return;
+  const i=offset+Number(index),moves={ArrowUp:i-1,ArrowDown:i+1,PageUp:i-PAGE_SIZE,PageDown:i+PAGE_SIZE,Home:0,End:entries.length-1};
+  if(!Object.hasOwn(moves,e.key))return;
+  e.preventDefault();focusEntry(Math.max(0,Math.min(entries.length-1,moves[e.key])));
+ };
+
 }
 function deepTable(x,i){
  const offset=Math.min(deepOffsets.get(x.title)??0,Math.max(0,Math.floor((x.rows.length-1)/PAGE_SIZE)*PAGE_SIZE));
@@ -192,7 +209,7 @@ function render(){
  '<div class="'+(page==='Overview'?'metrics':'subgrid')+'">'+all.map(metric).join('')+'</div>'+
  (page==='Overview'?'<div class="graphs">'+view.history.map(g=>'<div class="glass graph"><div class="panel-title">'+esc(g.label)+'</div>'+historyGraph(g)+'</div>').join('')+'</div>':'')+
  '<div class="glass" id="notice" role="status">'+esc(paused?'Display paused · ': '')+esc(d.note)+(nativeMode()&&nativeReply?.operation?'<p>Last operation: '+esc(nativeReply.operation)+' · '+esc(nativeReply.result)+' · '+esc(nativeReply.reason)+(nativeReply.readback!=null?' · '+esc(nativeReply.readback):'')+'</p>':'')+'</div>'+
- '<div class="split"><section class="glass panel"><div class="toolbar"><span class="panel-title">'+esc(page==='Overview'?'Workload inventory':page+' inventory')+'</span><span class="spacer"></span><input id="search" type="search" placeholder="Search inventory…" aria-label="Search inventory"><details class="column-picker"><summary>Columns</summary>'+d.columns.map((n,i)=>'<label><input type="checkbox" data-column="'+i+'" '+(hidden().has(i)?'':'checked')+'>'+esc(n)+'</label>').join('')+'</details></div><div id="inventory" class="table-scroll"></div><div class="pagination"><button id="prev" aria-label="Previous rows">Previous</button><span id="count" class="muted"></span><button id="next" aria-label="Next rows">Next</button></div></section><section id="inspect" class="glass panel inspector"></section></div>'+
+ '<div class="split"><section class="glass panel"><div class="toolbar"><span class="panel-title">'+esc(page==='Overview'?'Workload inventory':page+' inventory')+'</span><span class="spacer"></span><input id="search" type="search" placeholder="Search inventory…" aria-label="Search inventory"><details class="column-picker"><summary>Columns</summary>'+d.columns.map((n,i)=>'<label><input type="checkbox" data-column="'+i+'" '+(hidden().has(i)?'':'checked')+'>'+esc(n)+'</label>').join('')+'</details></div><div id="inventory" class="table-scroll"></div><div class="pagination"><button id="prev" aria-label="Previous rows">Previous</button><span id="count" class="muted" aria-live="polite"></span><button id="next" aria-label="Next rows">Next</button></div></section><section id="inspect" class="glass panel inspector"></section></div>'+
  (page==='Overview'?'<div class="bottom">'+sourcePanel()+'<div class="glass panel"><div class="panel-title">Services &amp; automation</div><p class="muted">'+esc(nativeMode()?view.pages.Services.rows.length+' reported services':'Live supervision unavailable')+'</p></div><div class="glass panel"><div class="panel-title">Resource consumers</div><p class="muted">'+esc(nativeMode()?view.pages.Processes.rows.length+' reported process instances':'No workload accounting source')+'</p></div></div>':'')+
  '<footer class="glass footer"><span>'+esc(s.host?.architecture)+'</span><span>'+esc(nativeMode()?'Native Linux '+s.version:'Prime Core '+s.version)+'</span><span class="spacer"></span><span>'+esc(paused?'Paused · '+view.receivedAt:'Receipt '+view.receivedAt)+'</span></footer>';
  $('#search').value=query;$('#search').oninput=e=>{query=e.target.value;offset=0;table(d);};
@@ -221,8 +238,10 @@ window.managerReceive=function(payload){
  const nextTarget=payload.pages[page]?.rows.find(r=>r.id===selected)?.nativeTarget;
  const resourceDraft=oldTarget&&oldTarget===nextTarget&&$('#resource-property')?{
   property:$('#resource-property').value,value:$('#resource-value').value}:null;
+ const schedulingDraft=oldTarget&&oldTarget===nextTarget&&$('#process-nice')?{nice:$('#process-nice').value,cpus:$('#process-cpus').value}:null;
  const id=active?.id,navPage=active?.dataset?.page,sortKey=active?.dataset?.sort,column=active?.dataset?.column;
  const rowFocused=active?.classList.contains('row-select');
+ const focusId=rowFocused?active.closest('tr')?.dataset?.identity:null;
  const openDeep=[...document.querySelectorAll('.deep-list details[open] summary')].map(x=>x.textContent);
  const columnsOpen=$('.column-picker')?.open??false;
  const scroll=$('#inventory')?.scrollTop??0;
@@ -232,11 +251,13 @@ window.managerReceive=function(payload){
   $('#resource-property').value=resourceDraft.property;$('#resource-value').value=resourceDraft.value;
   if(id==='resource-value'||id==='resource-property')$('#'+id).focus();
  }
+ if(schedulingDraft&&$('#process-nice')){$('#process-nice').value=schedulingDraft.nice;$('#process-cpus').value=schedulingDraft.cpus;if(id==='process-nice'||id==='process-cpus')$('#'+id).focus();}
  if(id==='search'){$('#search')?.focus();if(start!==null)try{$('#search').setSelectionRange(start,start);}catch{}}
  else if(navPage)$('#nav button.active')?.focus();
+ else if(id&&['prev','next','refresh','pause','theme','copy-detail'].includes(id))$('#'+id)?.focus();
  else if(sortKey!==undefined)$('#inventory [data-sort="'+sortKey+'"]')?.focus();
  else if(column!==undefined){$('.column-picker').open=true;$('.column-picker [data-column="'+column+'"]')?.focus();}
- else if(rowFocused)$('#inventory tr.selected .row-select')?.focus();
+ else if(rowFocused){const target=[...document.querySelectorAll('#inventory tr[data-identity]')].find(x=>x.dataset.identity===focusId);(target?.querySelector('.row-select')??$('#inventory tr.selected .row-select')??$('#search'))?.focus();}
  if(columnsOpen&&$('.column-picker'))$('.column-picker').open=true;
  for(const el of document.querySelectorAll('.deep-list details'))if(openDeep.includes(el.querySelector('summary').textContent))el.open=true;
  if($('#inventory'))$('#inventory').scrollTop=scroll;
