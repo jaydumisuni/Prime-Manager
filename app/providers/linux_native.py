@@ -54,7 +54,7 @@ def entries(path, maximum):
 
 def kv(path):
     raw = read(path)
-    return dict(line.split(":", 1) for line in (raw or "").splitlines() if ":" in line)
+    return {k.strip():v.strip() for k,v in (line.split(":",1) for line in (raw or "").splitlines() if ":" in line)}
 
 def numfield(value):
     return integer(value.split()[0]) if value and value.split() else None
@@ -114,6 +114,8 @@ def process(pid, b, accounts):
     a.update(id=identity(b, a), uid=uid, owner=accounts.get(uid), cgroup=unified,
              executable=exe, swap=numfield(status.get("VmSwap")),
              affinity=(status.get("Cpus_allowed_list") or "").strip() or None)
+    for field in ("ticks","start","virtual","rss"):
+        a[field] = str(a[field])
     return a
 
 def command(args, timeout=2):
@@ -141,11 +143,11 @@ def systemd_inventory():
                 services.append(dict(id=f"service:{scope}:{name}", name=name, scope=scope,
                                      load=load, active=active, sub=sub,
                                      description=parts[4] if len(parts)>4 else None))
-        raw = command(prefix + ["list-unit-files", "--type=service"])
+        raw = command(prefix + ["list-unit-files", "--type=service,timer,socket,path"])
         coverage[scope + "_startup"] = raw is not None
         for line in (raw or "").splitlines()[:MAX_DEVICES]:
             parts = line.split()
-            if len(parts) >= 2 and parts[0].endswith(".service"):
+            if len(parts) >= 2 and parts[0].endswith((".service",".timer",".socket",".path")):
                 activation.append(dict(id=f"startup:{scope}:{parts[0]}",name=parts[0],scope=scope,state=parts[1]))
     return services, activation, coverage
 
@@ -321,6 +323,8 @@ def deep_process(target):
         return {"target":target,"state":"UNAVAILABLE","sections":[]}
     path=PROC/str(pid)
     sections=[]
+    # Match process-owned socket inodes against the process network namespace.
+    # Namespace-wide socket rows without ownership are never attributed.
     def table(title, columns, records, complete=False):
         sections.append(dict(title=title,state="PARTIAL" if records or complete else "UNAVAILABLE",
                              reason="Native source; bounded observation",columns=columns,
@@ -333,9 +337,32 @@ def deep_process(target):
     table("Threads",["TID","Instance","Name","State","CPU_ticks"],threads,complete)
     names,complete=entries(path/"fd",1024)
     table("Open files / deleted-open files",["FD","Path"],[{"FD":n,"Path":v} for n in names if (v:=link(path/"fd"/n)) is not None],complete)
+    sockets=set()
+    for n in names:
+        value=link(path/"fd"/n)
+        match=re.fullmatch(r"socket:\[([0-9]+)\]",value or "")
+        if match:
+            sockets.add(match[1])
+    connections=[]
+    for proto in ("tcp","tcp6","udp","udp6"):
+        raw=read(path/"net"/proto)
+        for line in (raw or "").splitlines()[1:]:
+            parts=line.split()
+            if len(parts)>9 and parts[9] in sockets and len(connections)<1024:
+                connections.append({"Protocol":proto,"Local (kernel hex)":parts[1],
+                                    "Remote (kernel hex)":parts[2],"State (kernel hex)":parts[3],"Inode":parts[9]})
+    table("Sockets / listeners",["Protocol","Local (kernel hex)","Remote (kernel hex)","State (kernel hex)","Inode"],connections)
     maps=read(path/"maps",MAX_TEXT)
     table("Memory maps",["Mapping"],[{"Mapping":line} for line in (maps or "").splitlines()[:1024]],maps is not None)
+    cgroup=read(path/"cgroup",16384)
+    unified=next((line[3:] for line in (cgroup or "").splitlines() if line.startswith("0::")),None)
+    controls={}
+    if unified and unified.startswith("/") and ".." not in Path(unified).parts:
+        cg=SYS/"fs/cgroup"/unified.lstrip("/")
+        for filename in ("cpu.max","cpu.weight","cpuset.cpus.effective","memory.current","memory.max","memory.high","memory.swap.max","pids.current","pids.max","io.max","io.weight"):
+            controls[filename]=read(cg/filename,8192)
     for title,facts in [
+        ("Effective cgroup limits",controls),
         ("Working directory",{"Path":link(path/"cwd")}),
         ("Detailed I/O",kv(path/"io")),
         ("Page faults / context switches",{"Minor faults":str(before["minor"]),"Major faults":str(before["major"]),
@@ -347,7 +374,7 @@ def deep_process(target):
     after=proc_stat(pid)
     if not after or after["start"]!=start:
         return {"target":target,"state":"UNAVAILABLE","sections":[]}
-    return {"target":target,"state":"PARTIAL","sections":sections}
+    return {"target":target,"state":"PARTIAL","observed":utc(),"sections":sections}
 
 def main():
     parser=argparse.ArgumentParser()
