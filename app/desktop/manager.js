@@ -185,8 +185,10 @@ function updateNative(payload,previous){
  }
  payload.history=payload.history.map(g=>({...g,values:nativeHistory.get(g.label)??[],state:nativeHistory.has(g.label)?'PARTIAL':'UNAVAILABLE'}));
  payload.pages['Logs & Audit'].columns=['Source','Event','Result'];
- payload.pages['Logs & Audit'].rows=operationLog.map(x=>({id:x.id,cells:[{value:'Native Linux backend'},{value:x.operation},{value:x.result}],detail:x}));
- payload.pages['Logs & Audit'].state='PARTIAL';payload.pages['Logs & Audit'].note='Session-local typed operation results; not persistent machine logs';
+ const receipts=new Map((payload.nativeReceipts??[]).map(x=>[x.id,x]));
+ for(const x of operationLog)receipts.set(x.id,x);
+ payload.pages['Logs & Audit'].rows=[...receipts.values()].map(x=>({id:x.id,cells:[{value:x.historical?'Local historical receipt':'Native Linux backend'},{value:x.operation},{value:x.result}],detail:x}));
+ payload.pages['Logs & Audit'].state='PARTIAL';payload.pages['Logs & Audit'].note='Local operation receipts; historical outcomes are not current machine state. '+(payload.nativeReceiptError??'Unresolved outcomes are not automatically replayed.');
 }
 function historyGraph(g){
  const values=g.values??[];
@@ -226,7 +228,7 @@ function render(){
 window.managerReceive=function(payload){
  pending=false;$('#refresh').disabled=paused;
  if(paused)return;
- if(!payload||payload.schema!=='manager.desktop.view.v1'){nativeDetails.clear();nativeHistory.clear();selected=null;selectionSnapshot=null;deepOffsets.clear();$('#online').textContent='READER ERROR';$('#online').classList.add('off');view=null;$('#main').innerHTML='<div class="glass panel" role="status">Platform reader unavailable. Refresh to retry. Session operation receipts are retained.</div>';return;}
+ if(!payload||payload.schema!=='manager.desktop.view.v1'){nativeDetails.clear();nativeHistory.clear();selected=null;selectionSnapshot=null;deepOffsets.clear();$('#online').textContent='READER ERROR';$('#online').classList.add('off');view=null;$('#main').innerHTML='<div class="glass panel" role="status">Platform reader unavailable. Refresh to retry. Recorded operation receipts are retained.</div>';return;}
  updateNative(payload,view);
  if(view)for(const n of pages){
   if(JSON.stringify(view.pages[n]?.columns)!==JSON.stringify(payload.pages[n]?.columns)){
