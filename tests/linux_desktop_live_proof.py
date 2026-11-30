@@ -69,13 +69,17 @@ try:
         if(nativePending||pending||nativeReply?.operation!=='set-resource')return JSON.stringify({ready:false});
         if(nativeReply.result!=='SUCCESS'||nativeReply.readback!=='48')throw Error(JSON.stringify(nativeReply));
         if(!view.history.some(g=>g.label==='CPU usage'&&g.values?.some(x=>Number.isFinite(x))))return JSON.stringify({ready:false});
+        const net=view.pages.Network.rows.find(r=>r.id==='Network:lo');
+        if(!net||!/^\d+ B\/s$/.test(net.cells[4]?.value??''))throw Error('live interface rate missing');
+        const disk=view.pages.Hardware.rows.find(r=>r.id.startsWith('Block:')&&r.detail['Read rate']!=null);
+        if(!disk||!/^\d+ B\/s$/.test(disk.detail['Read rate']))throw Error('live block rate missing');
         q('[data-page="Processes"]').click();
         q('#search').value=pid;q('#search').dispatchEvent(new Event('input'));
         const row=[...document.querySelectorAll('#inventory tbody tr')].find(x=>x.cells[1]?.textContent===pid);
         if(!row)throw Error('live process missing');
         row.querySelector('.row-select').click();
         q('[data-native="detail"]').click();
-        return JSON.stringify({ready:true,kernelReadback:nativeReply?.readback??'48',cpuHistory:true,liveProcess:true});
+        return JSON.stringify({ready:true,kernelReadback:nativeReply?.readback??'48',cpuHistory:true,liveProcess:true,networkRate:net.cells[4].value,blockRate:disk.detail['Read rate'],blockDevice:disk.id});
       }
       if(nativePending||pending||!nativeReply?.sections)return JSON.stringify({ready:false});
       if(!nativeReply.sections.some(x=>x.title==='Threads'&&x.rows?.length))throw Error('thread observation absent');

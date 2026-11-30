@@ -52,6 +52,19 @@ class NativeProof(unittest.TestCase):
                 child.kill()
                 child.wait(timeout=3)
 
+    @unittest.skipUnless(hasattr(os,"pidfd_open") and hasattr(native.signal,"pidfd_send_signal"),"pidfd support required")
+    def test_disposable_child_force_stop(self):
+        child=subprocess.Popen(["sleep","30"],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        try:
+            target=native.identity(native.boot(),native.proc_stat(child.pid))
+            self.assertEqual(native.process_action(target,"force-stop")["result"],"SUCCESS")
+            self.assertEqual(child.wait(timeout=3),-native.signal.SIGKILL)
+            self.assertNotEqual(native.process_action(target,"force-stop")["result"],"SUCCESS")
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait(timeout=3)
+
     def test_systemd_descriptor_rejects_changed_activation(self):
         before={"Id":"proof.service","LoadState":"loaded","NeedDaemonReload":"no","FragmentPath":"/fixture/proof.service",
                 "DropInPaths":"","UnitFileState":"disabled","ActiveState":"active","InvocationID":"old"}
