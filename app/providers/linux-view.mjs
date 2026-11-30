@@ -1,0 +1,85 @@
+import {desktopProjection} from '../desktop/view.mjs';
+const cell=value=>({value:value??null,state:value==null?'UNAVAILABLE':'SOURCE_REPORTED'});
+const row=(id,values,detail={},group=null)=>({id,cells:values.map(cell),detail,group});
+const bytes=n=>n==null?null:String(n)+' B';
+const kib=n=>Number.isSafeInteger(n)&&n>=0?bytes(n*1024):null;
+const kv=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!=null));
+export function nativeView(matrix,s){
+ if(s?.schema!=='manager.native.linux.v1'||!s.boot||!Array.isArray(s.processes))throw Error('INVALID_NATIVE_SNAPSHOT');
+ const v=desktopProjection(matrix,null,{kind:'LINUX_NATIVE'});
+ v.source={state:'CONNECTED',version:'linux-native.v1',health:null,host:{id:s.machine_id??s.hostname,generation:s.boot,architecture:s.architecture},
+  hostname:s.hostname,os:s.os,kernel:s.kernel,uptime:s.uptime?.[0]??null,reason:'Native Linux sources; independent observations',transport:{kind:'LINUX_NATIVE'}};
+ const p=v.pages;
+ const fill=(name,columns,rows,note,state='PARTIAL')=>Object.assign(p[name],{columns,rows,note,state});
+ const metric=(name,label,value,note)=>({label,...cell(value),note});
+ const set=(name,values)=>{p[name].metrics=p[name].metrics.map(m=>({...m,...cell(values[m.label])}));};
+ for(const page of Object.values(p)){
+  page.note='Native source capability not yet supplied';
+  page.deep=page.deep.map(x=>({...x,reason:'Native detail unavailable until supplied'}));
+  page.actions=page.actions.map(x=>({...x,reason:'Native typed operation not implemented'}));
+ }
+ const proc=s.processes;
+ fill('Processes',['Process','PID','Parent PID','RSS','State'],proc.map(x=>({
+  ...row(x.id,[x.name,x.pid,x.ppid,bytes(x.rss),x.state],kv({'Process instance':x.id,'Executable':x.executable,'Owner':x.owner,'UID':x.uid,
+   'Cgroup':x.cgroup,'Thread count':x.threads,'Nice':x.nice,'Affinity':x.affinity,'Start ticks':String(x.start),'CPU ticks':String(x.ticks),
+   'Virtual memory':bytes(x.virtual),'Swap':kib(x.swap)})),nativeTarget:x.id
+ })), 'Linux procfs; PID plus boot and start ticks identify an instance',s.process_coverage);
+ const groups=new Map();
+ for(const x of proc)if(x.cgroup){
+  if(!groups.has(x.cgroup))groups.set(x.cgroup,[]);
+  groups.get(x.cgroup).push(x);
+ }
+ const workloads=[...groups].map(([name,members])=>row('cgroup:'+name,[name,'Linux cgroup',null,members.length+' visible processes'],
+  {'Native cgroup':name,'Visible members':members.length,'Member PIDs':members.slice(0,128).map(x=>x.pid).join(', '),
+   'Accounting':'Shared resident pages may overlap; no aggregate RSS inferred'}));
+ fill('Workloads',['Workload hierarchy','Runtime','PID','State'],workloads,'Native cgroup membership; visibility bounded; workload mutations not yet implemented');
+ fill('Overview',['Workload / process','PID','Owner','CPU','RAM','I/O','Type','State'],proc.map(x=>({
+  ...row(x.id,[x.name,x.pid,x.owner,null,bytes(x.rss),null,'Process',x.state],kv({'Executable':x.executable,'Cgroup':x.cgroup,'Owner':x.owner,'PID':x.pid,'Threads':x.threads})),nativeTarget:x.id
+ })), 'Live native process inventory; rates require successive samples',s.process_coverage);
+ const services=s.services??[],activation=s.activation??[];
+ fill('Services',['Service','Scope','Load','State'],services.map(x=>row(x.id,[x.name,x.scope,x.load,x.active+'/'+x.sub],
+  {Description:x.description,Scope:x.scope,'Native active state':x.active,'Native substate':x.sub})), 'Loaded systemd services; system and user scopes are independent');
+ fill('Automation',['Automation','Scope','Activation policy'],activation.map(x=>row(x.id,[x.name,x.scope,x.state],{'Unit file state':x.state})),
+  'Native systemd unit-file state; timers, cron and desktop startup sources not yet integrated');
+ set('Services',{'User running':s.service_coverage?.user?services.filter(x=>x.scope==='user'&&x.active==='active').length:null,
+ 'System running':s.service_coverage?.system?services.filter(x=>x.scope==='system'&&x.active==='active').length:null,
+ 'Failed workers':s.service_coverage?.system&&s.service_coverage?.user?services.filter(x=>x.active==='failed').length:null});
+ set('Processes',{'Processes':proc.length,'Zombie processes':proc.filter(x=>x.state==='Z').length,'Logical CPUs':s.logical_cpus});
+ fill('Compute',['Resource','Capacity','Utilization'],[
+ row('cpu',['CPU',s.logical_cpus==null?null:s.logical_cpus+' logical CPUs',null],{Processor:s.cpu_model}),
+ row('memory',['Physical RAM',kib(s.memory_kib?.MemTotal),null],{'Available':kib(s.memory_kib?.MemAvailable)}),
+ row('swap',['Swap',kib(s.memory_kib?.SwapTotal),null],{'Free':kib(s.memory_kib?.SwapFree)})
+ ],'CPU utilization requires two samples; physical RAM uses MemAvailable');
+ set('Compute',{'Processor':s.cpu_model,'Logical CPUs':s.logical_cpus,'RAM available':kib(s.memory_kib?.MemAvailable)});
+ fill('Hardware',['Component','Identity','Driver / capability'],(s.hardware??[]).map(x=>row(x.id,[x.kind,x.label,x.driver],kv(x.facts))), 'Native sysfs observations');
+ set('Hardware',{'Platform':s.os,'Architecture':s.architecture});
+ const classes={USB:'Universal Serial Bus devices',Input:'Input devices (unclassified)'};
+ fill('Accessories',['Device / class','Interface','Driver','State'],(s.accessories??[]).map(x=>row(x.id,[x.label,x.kind,x.driver,null],kv(x.facts),classes[x.kind]??x.kind)),
+  'Native USB and input enumeration; logical input classes not inferred');
+ p.Accessories.groups=[...new Set(p.Accessories.rows.map(r=>r.group))];
+ set('Accessories',{'Devices':p.Accessories.rows.length,'USB':p.Accessories.rows.filter(r=>r.group===classes.USB).length});
+ fill('Storage',['Storage object','Type','Usage / state'],(s.mounts??[]).map(x=>row(x.id,[x.path,x.filesystem,bytes(x.capacity?.used)],kv({
+  'Mount source':x.source,'Device':x.device,'Mount root':x.root,'Options':x.options,'Capacity':bytes(x.capacity?.total),'Used':bytes(x.capacity?.used),'Free':bytes(x.capacity?.free),'Available':bytes(x.capacity?.available)
+ }))), 'Mountinfo topology; capacity sampled for root only; no remote or sleeping media probes');
+ const root=s.mounts?.find(x=>x.path==='/')?.capacity;
+ set('Storage',{'Capacity':bytes(root?.total),'Used':bytes(root?.used),'Available':bytes(root?.available)});
+ fill('Network',['Interface','Wireless','Carrier','Link state'],(s.network??[]).map(x=>row(x.id,[x.label,x.wireless?'Yes':'No',x.facts?.Carrier,x.facts?.State],kv(x.facts))),
+  'Native interface counters; link status does not establish internet reachability');
+ fill('Power',['Control','Current value','Availability'],(s.power??[]).map(x=>row(x.id,[x.label,x.facts?.['Temperature (m°C)']??x.facts?.['Charge (%)']??x.facts?.Status,null],kv(x.facts))),
+  'Source-reported thermal and power readings; no host power effects');
+ fill('Diagnostics',['Finding','Severity','Evidence'],[
+ ...services.filter(x=>x.active==='failed').map(x=>row('failed:'+x.id,[x.name,'Failed service',x.sub],{Scope:x.scope})),
+ ...proc.filter(x=>x.state==='Z').map(x=>row('zombie:'+x.id,[x.name,'Zombie process',String(x.pid)],{'Process identity':x.id}))
+ ],'Reported states, not inferred causes');
+ set('Diagnostics',{'Failed workers':s.service_coverage?.system&&s.service_coverage?.user?services.filter(x=>x.active==='failed').length:null,'Disk usage':bytes(root?.used),'Zombies':proc.filter(x=>x.state==='Z').length});
+ const used=s.memory_kib?.MemTotal!=null&&s.memory_kib?.MemAvailable!=null?Math.max(0,s.memory_kib.MemTotal-s.memory_kib.MemAvailable):null;
+ const swap=s.memory_kib?.SwapTotal!=null&&s.memory_kib?.SwapFree!=null?s.memory_kib.SwapTotal-s.memory_kib.SwapFree:null;
+ v.overview=[metric('Overview','CPU',null,'Requires two native counter samples'),metric('Overview','Memory',kib(used),'Total minus MemAvailable'),
+ metric('Overview','Storage',bytes(root?.used),'Root filesystem only'),metric('Overview','Swap',kib(swap),'Native swap counters'),
+ metric('Overview','GPU',null,'No native GPU utilization source'),metric('Overview','Temperature',null,'See individual Power sensors')];
+ // Exact decimal counters for client-side rates, bounded to observed entities.
+ v.nativeSample={boot:s.boot,clock:s.monotonic_ns,cpu:s.cpu,memory:s.memory_kib,disk:s.disk_sectors,
+  processes:Object.fromEntries(proc.map(x=>[x.id,String(x.ticks)])),
+  network:Object.fromEntries((s.network??[]).map(x=>[x.id,[x.facts?.['RX bytes'],x.facts?.['TX bytes']]])),clockTicks:s.clock_ticks};
+ return v;
+}
