@@ -1,0 +1,176 @@
+{
+  "schema": "prime.manager.native-contract-amendment.v1",
+  "status": "ACCEPTED",
+  "scope": "Native Linux and Prime adapter functional boundary only; not PM1/PM1.5/PM2 closure",
+  "source": "7c0274c6d9405fb512fad5ef2dc269ff490a7fc6",
+  "merged_source": "10d63d5ef4a668fea639a51951bd4bf6daae6a38",
+  "app_tree": "135db459bef84ec5dcd96e4f0c2030cee608395d",
+  "active_roadmap_blob_sha": "8850243bad11ba58a0464151348e447117ba2d48",
+  "review": {
+    "state": {
+      "commit_sha": "7c0274c6d9405fb512fad5ef2dc269ff490a7fc6",
+      "has_any_findings": false,
+      "has_unresolved_findings": false,
+      "status": "completed"
+    },
+    "url": "https://github.com/jaydumisuni/Prime-Manager/pull/4#issuecomment-7281643224"
+  },
+  "proofs": {
+    "micro": {
+      "source": "7c0274c6d9405fb512fad5ef2dc269ff490a7fc6",
+      "status": "PASS",
+      "sha256": "b65171cfef48db62c57b885d32304e92d6bf02ee43ce231dcda0db6bf06af298",
+      "local_path": ".workspace/recovery/2026-11-30/pm1-close-candidate-micro.json",
+      "functional_tests": 86
+    },
+    "heavy": {
+      "source": "7c0274c6d9405fb512fad5ef2dc269ff490a7fc6",
+      "status": "PASS",
+      "sha256": "e6fd68da4604d5d91b0f251467983b640dc4084d852f99d6a3d9c327bc04518d",
+      "local_path": ".workspace/recovery/2026-11-30/pm1-close-candidate-heavy.json",
+      "functional_tests": 86,
+      "tenfold_jobs": [
+        "accessories",
+        "desktop-read",
+        "detail-operation",
+        "exit-ledger",
+        "functional-view",
+        "inventory-model",
+        "managed-view",
+        "native-bridge",
+        "native-linux-proof",
+        "native-linux-view",
+        "native-rates",
+        "native-resource-contract",
+        "native-snapshot",
+        "operation-model",
+        "p1-client",
+        "p1-deep-detail",
+        "p1-fixture",
+        "p1-read-adapter",
+        "resource-model",
+        "telemetry-model",
+        "ui-authority",
+        "ui-reference"
+      ]
+    },
+    "portable": {
+      "source": "7c0274c6d9405fb512fad5ef2dc269ff490a7fc6",
+      "sha256": "69af65aa4fd7bc27cb49a509bef6d055dcbad447eeae85910cf41e403bf0d4b3",
+      "local_path": ".workspace/recovery/2026-11-30/pm1-close-portable.json",
+      "evidence": {
+        "artifact": "/home/kratos/projects/Prime-Manager/dist/runtime/prime-manager-linux-0.1.0-dev-runtime.tar.gz",
+        "cleanup": true,
+        "files": 29,
+        "installed_view": {
+          "pages": 13,
+          "processes": 475,
+          "ready": true
+        },
+        "kind": "BUILDER_PORTABLE_RUNTIME_EXTRACTION",
+        "launcher_help": true,
+        "sha256": "4f4ebf2ae408eba716843dc6c4ae6be8c71f6d147b0f80afc47e24321a640b08",
+        "status": "PASS",
+        "system_wide_install": false
+      }
+    },
+    "native-desktop": {
+      "source": "7c0274c6d9405fb512fad5ef2dc269ff490a7fc6",
+      "sha256": "ae20b8d27d20b0eab8d775bc2e1cfad37416ef9fff21953fb9e8fef9ad2f297b",
+      "local_path": ".workspace/recovery/2026-11-30/pm1-close-native-desktop.json",
+      "evidence": {
+        "cleanup": true,
+        "host": "kratos-HP-290-G4-Microtower-PC",
+        "independent_readback": "48",
+        "mode": "LIVE_NATIVE_LINUX_ISOLATED_DISPLAY",
+        "stage_0": {
+          "liveService": true,
+          "pages": 13,
+          "ready": true,
+          "resourceControl": true
+        },
+        "stage_1": {
+          "blockDevice": "Block:loop0",
+          "blockRate": "0 B/s",
+          "cpuHistory": true,
+          "kernelReadback": "48",
+          "liveProcess": true,
+          "networkRate": "328 B/s",
+          "ready": true
+        },
+        "stage_2": {
+          "deepInspection": true,
+          "operationReceipt": true,
+          "readerFailureInjected": true,
+          "ready": true
+        },
+        "stage_3": {
+          "ready": true,
+          "receiptSurvivedReaderFailure": true
+        },
+        "status": "PASS",
+        "unit": "ttg-prime-manager-ui-proof-22dec537ad4245929d9b74ae4e469e38.service"
+      }
+    },
+    "process-ui": {
+      "source": "7c0274c6d9405fb512fad5ef2dc269ff490a7fc6",
+      "sha256": "bd08114396bdaef79fae224c85b6fb091a0962846e54899597d2c9e5bf0b719a",
+      "local_path": ".workspace/recovery/2026-11-30/pm1-close-process-ui.json",
+      "evidence": {
+        "cleanup": true,
+        "mode": "LIVE_NATIVE_LINUX_ISOLATED_DISPLAY",
+        "source": "7c0274c6d9405fb512fad5ef2dc269ff490a7fc6",
+        "stage_0": {
+          "prioritySubmitted": true,
+          "ready": true
+        },
+        "stage_1": {
+          "priorityReadback": "2",
+          "ready": true
+        },
+        "stage_2": {
+          "affinityReadback": "0",
+          "ready": true
+        },
+        "stage_3": {
+          "captured": 2,
+          "coverage": "CAPTURED_TREE_ONLY",
+          "ready": true
+        },
+        "status": "PASS"
+      }
+    }
+  },
+  "gates": [
+    {
+      "gate": 2,
+      "state": "ACCEPTED",
+      "evidence": [
+        "Bounded native snapshot v1 schema and typed operations; shared desktop view v1; separate Prime P1 read adapter",
+        "native-snapshot",
+        "native-linux-view",
+        "native-bridge",
+        "desktop-read",
+        "p1-client"
+      ]
+    },
+    {
+      "gate": 23,
+      "state": "ACCEPTED",
+      "evidence": [
+        "Live KRATOS standalone application, native typed process and service effects, Builder portable launch, Prime adapter conformance",
+        "native-linux-proof",
+        "native-resource-contract",
+        "native-bridge",
+        "desktop-read",
+        "p1-read-adapter"
+      ]
+    }
+  ],
+  "limitations": [
+    "Only the native-provider contract amendment is accepted. Individual native capability and platform qualification remains governed by PM1, PM1.5 and PM2.",
+    "Captured tree operations do not atomically contain concurrent fork/reparent. Numeric leader-thread scheduling setters are not atomic with PID identity validation.",
+    "Physical USB/network/display hotplug, full external client race/fault matrix, full accessibility and distress qualification remain open.",
+    "Portable package extraction and launch is proven; system-wide distribution installer is not proven."
+  ]
+}

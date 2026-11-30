@@ -42,6 +42,27 @@ if amendment:
         active[g["gate"]] = g["requirement"]
     assert "native host and Prime adapters" in active[2]
     assert "standalone mode" in active[23]
+    if amendment["status"] == "ACCEPTED":
+        receipt_path = root / amendment["receipt"]
+        native = json.loads(receipt_path.read_text())
+        assert native["schema"] == "prime.manager.native-contract-amendment.v1"
+        assert native["status"] == "ACCEPTED"
+        assert native["active_roadmap_blob_sha"] == amendment["active_roadmap_blob_sha"]
+        assert {g["gate"] for g in native["gates"] if g["state"]=="ACCEPTED"} == {2,23}
+        review = native["review"]["state"]
+        assert review["commit_sha"] == native["source"]
+        assert review["status"] == "completed"
+        assert review["has_any_findings"] is False and review["has_unresolved_findings"] is False
+        for mode in ("micro","heavy"):
+            proof = native["proofs"][mode]
+            assert proof["source"] == native["source"] and proof["status"] == "PASS"
+            assert proof["functional_tests"] == 86 and re.fullmatch(r"[0-9a-f]{64}",proof["sha256"])
+        assert len(native["proofs"]["heavy"]["tenfold_jobs"]) == 22
+        for name in ("portable","native-desktop","process-ui"):
+            proof=native["proofs"][name]
+            assert proof["source"] == native["source"] and proof["evidence"]["status"]=="PASS"
+            assert proof["evidence"]["cleanup"] is True
+
 assert list(active.items()) == requirements
 if ledger["status"] == "OPEN":
     assert all(g["state"] in {"OPEN","CANDIDATE"} and g["remaining"] for g in ledger["gates"])
