@@ -69,8 +69,8 @@ function inspector(d){
  (tombstone?'<p class="warn">Historical selection — no current source observation</p>':'')+
  '<dl class="properties">'+props.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl>'+
  '<div class="actions">'+d.actions.map(a=>'<button disabled title="'+esc(a.reason)+'">'+esc(a.label)+'</button>').join('')+'</div>'+
- '<p class="notice">'+(nativeMode()?'Native typed process operations; OS restrictions apply.':'Only source-supported operations may be enabled. No machine action route is connected.')+'</p>'+
- (nativeMode()&&r?.nativeTarget?'<div class="actions">'+[['detail','Deep inspection'],['terminate','End task'],['force-stop','Force stop'],['suspend','Suspend'],['resume','Resume']].map(([op,label])=>'<button data-native="'+op+'" '+(paused||pending||nativePending?'disabled':'')+'>'+label+'</button>').join('')+'</div><p role="status">'+esc(nativeReply?.target===r.nativeTarget?nativeReply.reason??nativeReply.result:'')+'</p>':'')+
+ '<p class="notice">'+(nativeMode()?'Native typed operations; OS restrictions apply.':'Only source-supported operations may be enabled. No machine action route is connected.')+'</p>'+
+ (nativeMode()&&r?.nativeTarget?'<div class="actions">'+(r.nativeKind==='service'?[['detail','Inspect service'],['start-service','Start'],['stop-service','Stop'],['restart-service','Restart'],['enable-service','Enable startup'],['disable-service','Disable startup']]:[['detail','Deep inspection'],['terminate','End task'],['force-stop','Force stop'],['suspend','Suspend'],['resume','Resume']]).map(([op,label])=>'<button data-native="'+op+'" '+(paused||pending||nativePending?'disabled':'')+'>'+label+'</button>').join('')+'</div><p role="status">'+esc(nativeReply?.target===r.nativeTarget?nativeReply.reason??nativeReply.result:'')+'</p>':'')+
  (r||tombstone?'<button id="copy-detail">Copy details</button><span id="copy-status" class="muted" role="status"></span>':'')+
  (deep.length?'<div class="deep-list"><h3>Deep inspection &amp; control</h3>'+deep.map((x,i)=>'<details><summary>'+esc(x.title)+' — '+esc(x.state)+'</summary><span>'+esc(x.reason)+'</span>'+
  (x.facts?'<dl class="properties">'+Object.entries(x.facts).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl>':'')+
@@ -138,7 +138,7 @@ function updateNative(payload,previous){
  }
  payload.history=payload.history.map(g=>({...g,values:nativeHistory.get(g.label)??[],state:nativeHistory.has(g.label)?'PARTIAL':'UNAVAILABLE'}));
  payload.pages['Logs & Audit'].columns=['Source','Event','Result'];
- payload.pages['Logs & Audit'].rows=operationLog.map(x=>({id:x.id,cells:[{value:'Native process backend'},{value:x.operation},{value:x.result}],detail:x}));
+ payload.pages['Logs & Audit'].rows=operationLog.map(x=>({id:x.id,cells:[{value:'Native Linux backend'},{value:x.operation},{value:x.result}],detail:x}));
  payload.pages['Logs & Audit'].state='PARTIAL';payload.pages['Logs & Audit'].note='Session-local typed operation results; not persistent machine logs';
 }
 function historyGraph(g){
