@@ -901,6 +901,29 @@ def deep_process(target):
         match=re.fullmatch(r"socket:\[([0-9]+)\]",value or "")
         if match:
             sockets.add(match[1])
+    # Explicit deep inspection only. Existing DRM client fdinfo is read
+    # without opening a GPU device. Duplicated descriptors share a client.
+    gpu_clients={}
+    for n in names:
+        value=link(path/"fd"/n)
+        if not re.fullmatch(r"/dev/dri/(?:card|renderD)[0-9]+",value or ""):
+            continue
+        raw=kv(path/"fdinfo"/n)
+        client=raw.get("drm-client-id")
+        driver=raw.get("drm-driver")
+        device=raw.get("drm-pdev")
+        if not client or not driver or not device:
+            continue
+        key=(driver,device,client)
+        for field,counter in raw.items():
+            if field.startswith("drm-engine-") and re.fullmatch(r"[0-9]+ ns",counter):
+                engine=field.removeprefix("drm-engine-")
+                k=(*key,engine)
+                old=gpu_clients.get(k)
+                value=counter.split()[0]
+                if old is None or int(value)>int(old["Engine time (ns)"]):
+                    gpu_clients[k]={"Driver":driver,"Device":device,"Client":client,"Engine":engine,"Engine time (ns)":value}
+    table("GPU client engine time",["Driver","Device","Client","Engine","Engine time (ns)"],list(gpu_clients.values()))
     connections=[]
     for proto in ("tcp","tcp6","udp","udp6"):
         raw=read(path/"net"/proto)
