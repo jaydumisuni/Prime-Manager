@@ -18,9 +18,15 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"app/providers"))
 import linux_native as native
 
 def target(child):
-    row=native.process(child.pid,native.boot(),{})
-    assert row and row["action_revision"],row
-    return row
+    b=native.boot()
+    def stable():
+        if child.poll() is not None:
+            raise AssertionError("Disposable target exited before observation")
+        row=native.process(child.pid,b,{})
+        if row and row["action_revision"] and native.action_revision(child.pid,int(row["start"]))==row["action_revision"]:
+            return row
+        return None
+    return wait_for(stable)
 
 def wait_for(predicate,seconds=5):
     deadline=time.monotonic()+seconds
