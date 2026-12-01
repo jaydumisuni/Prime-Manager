@@ -13,6 +13,17 @@ from manager import ManagerWindow, decode_helper_output
 from gi.repository import Gio, GLib
 from native_receipts import ReceiptJournal
 
+def stable_revision(native,child):
+    deadline=time.monotonic()+5
+    while time.monotonic()<deadline:
+        if child.poll() is not None:
+            raise AssertionError("Disposable process exited")
+        row=native.process(child.pid,native.boot(),{})
+        if row and row["action_revision"] and native.action_revision(child.pid,int(row["start"]))==row["action_revision"]:
+            return row["id"],row["action_revision"]
+        time.sleep(.025)
+    raise AssertionError("Disposable process revision did not stabilize")
+
 class FakeProcess:
     def __init__(self,output,success=True):
         self.output=output
@@ -51,7 +62,7 @@ class BridgeProof(unittest.TestCase):
         import linux_native as native
         child=subprocess.Popen(["sleep","30"])
         try:
-            target=native.identity(native.boot(),native.proc_stat(child.pid))
+            target,revision=stable_revision(native,child)
             context={"id":"lost-response","target":target,"operation":"suspend"}
             wrapper="import subprocess,sys; subprocess.run(sys.argv[1:],stdout=subprocess.DEVNULL,check=True); sys.exit(7)"
             w=ManagerWindow.__new__(ManagerWindow)
@@ -59,7 +70,7 @@ class BridgeProof(unittest.TestCase):
             results=[]
             loop=GLib.MainLoop()
             w.native_reply=lambda value:(results.append(value),loop.quit())
-            w.start_job([sys.executable,"-c",wrapper,sys.executable,str(provider),"action",target,"suspend","--revision",native.action_revision(child.pid,native.proc_stat(child.pid)["start"])],"action",context)
+            w.start_job([sys.executable,"-c",wrapper,sys.executable,str(provider),"action",target,"suspend","--revision",revision],"action",context)
             timer=GLib.timeout_add_seconds(5,lambda:(loop.quit(),False)[1])
             loop.run()
             GLib.source_remove(timer)
@@ -80,7 +91,7 @@ class BridgeProof(unittest.TestCase):
         import linux_native as native
         child=subprocess.Popen(["sleep","30"])
         try:
-            target=native.identity(native.boot(),native.proc_stat(child.pid))
+            target,revision=stable_revision(native,child)
             context={"id":"closed-client","target":target,"operation":"suspend"}
             wrapper="import subprocess,sys,time; subprocess.run(sys.argv[1:],stdout=subprocess.DEVNULL,check=True); time.sleep(20)"
             with tempfile.TemporaryDirectory() as d:
@@ -89,7 +100,7 @@ class BridgeProof(unittest.TestCase):
                 w.closed=False;w.process=None;w.job=None;w.job_context=None
                 w.receipts=ReceiptJournal(path)
                 w.native_reply=lambda value:None
-                w.start_job([sys.executable,"-c",wrapper,sys.executable,str(provider),"action",target,"suspend","--revision",native.action_revision(child.pid,native.proc_stat(child.pid)["start"])],"action",context)
+                w.start_job([sys.executable,"-c",wrapper,sys.executable,str(provider),"action",target,"suspend","--revision",revision],"action",context)
                 deadline=time.monotonic()+5
                 while time.monotonic()<deadline and native.proc_stat(child.pid)["state"] not in {"T","t"}:
                     time.sleep(.02)
