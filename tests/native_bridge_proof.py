@@ -7,6 +7,7 @@ import sqlite3
 import time
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"app/desktop"))
 from manager import ManagerWindow, decode_helper_output
@@ -34,6 +35,12 @@ class FakeProcess:
         return self.success
 
 class BridgeProof(unittest.TestCase):
+    def setUp(self):
+        # Keep fixtures independent of the operator's login session and
+        # prevent disposable actions from contending with live Manager use.
+        runtime=self.enterContext(tempfile.TemporaryDirectory(prefix="manager-proof-runtime-"))
+        self.enterContext(patch.dict(os.environ,{"XDG_RUNTIME_DIR":runtime}))
+
     def test_helper_parser_rejects_ambiguous_and_oversized_payloads(self):
         for raw in ('{"a":1,"a":2}','{"n":NaN}','{"n":1e999}','{"n":9007199254740993}','{"n":9007199254740993.0}', '['*33+'0'+']'*33, '"'+'a'*65537+'"'):
             with self.subTest(size=len(raw)):

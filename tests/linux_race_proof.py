@@ -37,6 +37,12 @@ def wait_for(predicate,seconds=5):
     raise AssertionError("Timed out waiting for disposable target")
 
 class RaceProof(unittest.TestCase):
+    def setUp(self):
+        # Keep fixtures independent of the operator's login session and
+        # prevent disposable actions from contending with live Manager use.
+        runtime=self.enterContext(tempfile.TemporaryDirectory(prefix="manager-proof-runtime-"))
+        self.enterContext(patch.dict(os.environ,{"XDG_RUNTIME_DIR":runtime}))
+
     def test_real_exec_rejects_old_observation(self):
         with tempfile.TemporaryDirectory(prefix="manager-exec-proof-") as directory:
             go=Path(directory)/"go"
