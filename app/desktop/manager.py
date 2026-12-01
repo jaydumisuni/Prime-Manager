@@ -9,7 +9,7 @@ import uuid
 import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("WebKit2", "4.1")
-from gi.repository import Gtk, WebKit2, Gio, Gdk
+from gi.repository import Gtk, WebKit2, Gio, Gdk, GLib
 from native_receipts import ReceiptJournal
 import sqlite3
 
@@ -55,6 +55,7 @@ class ManagerWindow:
         self.receipts = ReceiptJournal()
         self.job = None
         self.job_context = None
+        self.job_timer = None
         self.confirming = False
         self.instance = str(uuid.uuid4())
         self.process = None
@@ -184,6 +185,31 @@ class ManagerWindow:
             script = "window.managerNativeReply(" + json.dumps(value, ensure_ascii=True) + ");"
             self.web.evaluate_javascript(script, -1, None, None, None, None, None)
 
+    def clear_job_timer(self):
+        timer=getattr(self,"job_timer",None)
+        self.job_timer=None
+        if timer is not None:
+            GLib.source_remove(timer)
+
+    def job_deadline(self, process):
+        if self.process != process:
+            return False
+        self.job_timer=None
+        mode,self.job=self.job,None
+        context,self.job_context=self.job_context,None
+        self.process=None
+        process.force_exit()
+        if not self.closed:
+            if mode=="refresh":
+                self.native_targets.clear()
+                self.native_revisions.clear()
+                self.deliver(None)
+            else:
+                value={**(context or {}),"result":"UNKNOWN_FINAL_STATE" if mode=="action" else "UNAVAILABLE",
+                       "reason":"Native helper deadline exceeded; no automatic replay"}
+                self.native_reply(self.record_result(context,value))
+        return False
+
     def start_job(self, args, mode, context=None):
         launched=False
         journal=getattr(self,"receipts",None)
@@ -199,8 +225,10 @@ class ManagerWindow:
             self.process = Gio.Subprocess.new(args,
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE)
             launched=True
+            self.job_timer=GLib.timeout_add(getattr(self,"job_deadline_ms",35000),self.job_deadline,self.process)
             self.process.communicate_utf8_async(None, None, self.on_result, None)
         except Exception:
+            self.clear_job_timer()
             if self.process is not None:
                 self.process.force_exit()
             self.process = None
@@ -216,6 +244,7 @@ class ManagerWindow:
     def on_result(self, process, result, _data):
         if self.process != process:
             return
+        self.clear_job_timer()
         mode, self.job = self.job, None
         context, self.job_context = self.job_context, None
         self.process = None
@@ -253,6 +282,7 @@ class ManagerWindow:
 
     def close(self, *_args):
         self.closed = True
+        self.clear_job_timer()
         if self.process is not None:
             self.process.force_exit()
             self.process = None

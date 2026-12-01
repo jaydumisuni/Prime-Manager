@@ -177,6 +177,33 @@ class BridgeProof(unittest.TestCase):
                     self.assertEqual(results[0]["result"],"UNAVAILABLE")
                     self.assertEqual(normal.list(),[])
 
+    def test_helper_deadline_keeps_uncertain_receipt_without_replay(self):
+        with tempfile.TemporaryDirectory() as d:
+            w=ManagerWindow.__new__(ManagerWindow)
+            w.closed=False;w.process=None;w.job=None;w.job_context=None
+            w.job_deadline_ms=250
+            w.receipts=ReceiptJournal(Path(d)/"receipts.sqlite3")
+            context={"id":"deadline","target":"unit-a","operation":"stop"}
+            loop=GLib.MainLoop()
+            results=[]
+            w.native_reply=lambda value:(results.append(value),loop.quit())
+            # Disposable helper only; no operating-system mutation.
+            w.start_job([sys.executable,"-c","import time;time.sleep(30)"],"action",context)
+            helper=w.process
+            timer=GLib.timeout_add_seconds(4,lambda:(loop.quit(),False)[1])
+            loop.run()
+            GLib.source_remove(timer)
+            helper.wait(None)
+            self.assertIsNone(w.process)
+            self.assertEqual(len(results),1)
+            self.assertEqual(results[0]["result"],"UNKNOWN_FINAL_STATE")
+            self.assertEqual(results[0]["id"],context["id"])
+            self.assertIn("deadline",results[0]["reason"])
+            self.assertEqual(w.receipts.list()[0]["result"],"UNKNOWN_FINAL_STATE")
+            # A late completion must not replace or replay the timed-out action.
+            w.on_result(helper,None,None)
+            self.assertEqual(len(results),1)
+
     def test_duplicate_request_and_conflicting_terminal_result(self):
         with tempfile.TemporaryDirectory() as d:
             j=ReceiptJournal(Path(d)/"receipts.sqlite3")
