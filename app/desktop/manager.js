@@ -10,7 +10,7 @@ let view=null,page='Overview',query='',selected=null,sort=null,ascending=true,of
 const PAGE_SIZE=80,columnsByPage=new Map(),collapsed=new Set(),deepOffsets=new Map();
 let selectionSnapshot=null,nativePending=false,nativeReply=null,nativeDetails=new Map(),operationLog=[];
 const nativeHistory=new Map();
-let nativeSourceIdentity=null;
+let nativeSourceIdentity=null,nativeLastClock=null;
 const nativeMode=()=>view?.source.transport?.kind==="LINUX_NATIVE";
 const hidden=()=>columnsByPage.get(page)??new Set();
 function request(){
@@ -95,7 +95,7 @@ function inspector(d){
  (nativeMode()&&r?.nativeTarget?.startsWith('process:')&&!r.nativeRevision?'<p class="notice">Process action preconditions unavailable; live observation remains available.</p>':'')+
  (nativeMode()&&r?.nativeTarget?.startsWith('process:')&&r.nativeRevision?'<div class="deep-list"><h3>Process scheduling (leader thread)</h3><label for="process-nice">Nice (-20 to 19)</label><input id="process-nice" maxlength="3"><button data-native="set-priority" '+(paused||pending||nativePending?'disabled':'')+'>Apply priority</button><label for="process-cpus">CPU list or ranges</label><input id="process-cpus" maxlength="256"><button data-native="set-affinity" '+(paused||pending||nativePending?'disabled':'')+'>Apply affinity</button><p class="notice">Linux numeric thread setters cannot atomically fence PID reuse. Captured tree termination does not guarantee concurrent descendant coverage.</p></div>':'')+
  (nativeMode()&&r?.nativeTarget&&r.resourceChoices?.length?'<div class="deep-list"><h3>Runtime resource controls</h3><label for="resource-property">Property</label><select id="resource-property">'+r.resourceChoices.map(x=>'<option value="'+esc(x.property)+'">'+esc(x.label)+'</option>').join('')+'</select><label for="resource-value">New value</label><input id="resource-value" maxlength="256" placeholder="Enter requested value"><button data-native="set-resource" '+(paused||pending||nativePending?'disabled':'')+'>Apply runtime limit</button><p class="notice">Affects the selected service cgroup, not an individual process. Local constraint readback is shown separately from ancestor limits.</p></div>':'')+
- (r||tombstone?'<button id="copy-detail">Copy details</button><span id="copy-status" class="muted" role="status"></span>':'')+
+ (r||tombstone?'<button id="copy-detail">Copy details</button><button id="copy-report">Copy report (JSON)</button><span id="copy-status" class="muted" role="status"></span>':'')+
  (deep.length?'<div class="deep-list"><h3>Deep inspection &amp; control</h3>'+deep.map((x,i)=>'<details><summary>'+esc(x.title)+' — '+esc(x.state)+'</summary><span>'+esc(x.reason)+'</span>'+
  (x.facts?'<dl class="properties">'+Object.entries(x.facts).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(show(v))+'</dd>').join('')+'</dl>':'')+
  (x.rows?deepTable(x,i):'')+'</details>').join('')+'</div>':'');
@@ -117,8 +117,12 @@ function inspector(d){
  };
  if($('#copy-detail'))$('#copy-detail').onclick=()=>{
   const text=['Prime Manager '+(tombstone?'historical selection':'source-reported selection'), 'Host: '+show(view.source.host?.id),
-   'Generation: '+show(view.source.host?.generation),'Display receipt: '+(tombstone?selectionSnapshot.receipt:view.receivedAt),...props.map(([k,v])=>k+': '+show(v))].join('\n');
+   'Generation: '+show(view.source.host?.generation),'Transport: '+show(view.source.transport?.kind),'Display receipt: '+(tombstone?selectionSnapshot.receipt:view.receivedAt),'Observation: '+(tombstone?'HISTORICAL':paused?'PAUSED DISPLAY — NOT CURRENT':'DISPLAYED SOURCE OBSERVATION'),...props.map(([k,v])=>k+': '+show(v))].join('\n');
   try{window.webkit.messageHandlers.manager.postMessage('copy:'+text);}catch{window.managerCopyResult(false);}
+ };
+ if($('#copy-report'))$('#copy-report').onclick=()=>{
+  const report=nativeSelectionReport(view.source,tombstone?selectionSnapshot.receipt:view.receivedAt,props,Boolean(tombstone||paused));
+  try{window.webkit.messageHandlers.manager.postMessage('copy:'+report);}catch{window.managerCopyResult(false);}
  };
  for(const b of $('#inspect').querySelectorAll('[data-deep-prev],[data-deep-next]'))b.onclick=()=>{
   const i=Number(b.dataset.deepPrev??b.dataset.deepNext),x=deep[i],delta=b.dataset.deepPrev!==undefined?-PAGE_SIZE:PAGE_SIZE;
@@ -142,9 +146,11 @@ function updateNative(payload,previous){
  if(!sample)return;
  const identity=JSON.stringify([payload.source.host?.id,sample.boot,payload.source.transport?.kind]);
  const sameSource=nativeSourceIdentity===identity;
- if(!sameSource){nativeHistory.clear();nativeDetails.clear();operationLog=[];}
- nativeSourceIdentity=identity;
- const compatiblePrior=sameSource&&prior?.boot===sample.boot?prior:null;
+ if(!sameSource){nativeHistory.clear();nativeDetails.clear();operationLog=[];nativeLastClock=null;}
+ const transition=nativeClockTransition(sample.clock,nativeLastClock);
+ if(transition==='STALE'||transition==='INVALID')return false;
+ nativeSourceIdentity=identity;nativeLastClock=sample.clock;
+ const compatiblePrior=sameSource&&transition==='CONTIGUOUS'&&prior?.boot===sample.boot?prior:null;
  const delta=(a,b)=>{try{if(a==null||b==null)return null;const n=BigInt(a)-BigInt(b);return n>=0n?n:null;}catch{return null;}};
  const cpu=id=>{
   const a=sample.cpu?.[id],b=compatiblePrior?.cpu?.[id];
@@ -182,7 +188,7 @@ function updateNative(payload,previous){
   r.detail['Write rate']=rate?rate[1]+' B/s':null;
  }
  for(const [label,value] of [['CPU usage',cpuValue],['Memory usage',memPct]]){
-  const h=nativeHistory.get(label)??[];h.push(value);if(h.length>120)h.shift();nativeHistory.set(label,h);
+  nativeHistory.set(label,nativeHistoryAppend(nativeHistory.get(label)??[],value,transition==='GAP'));
  }
  payload.history=payload.history.map(g=>({...g,values:nativeHistory.get(g.label)??[],state:nativeHistory.has(g.label)?'PARTIAL':'UNAVAILABLE'}));
  payload.pages['Logs & Audit'].columns=['Source','Event','Result'];
@@ -190,6 +196,7 @@ function updateNative(payload,previous){
  for(const x of operationLog)receipts.set(x.id,x);
  payload.pages['Logs & Audit'].rows=[...receipts.values()].map(x=>({id:x.id,cells:[{value:x.historical?'Local historical receipt':'Native Linux backend'},{value:x.operation},{value:x.result}],detail:x}));
  payload.pages['Logs & Audit'].state='PARTIAL';payload.pages['Logs & Audit'].note='Local operation receipts; historical outcomes are not current machine state. '+(payload.nativeReceiptError??'Unresolved outcomes are not automatically replayed.');
+ return true;
 }
 function historyGraph(g){
  const values=g.values??[];
@@ -230,7 +237,7 @@ window.managerReceive=function(payload){
  pending=false;$('#refresh').disabled=paused;
  if(paused)return;
  if(!payload||payload.schema!=='manager.desktop.view.v1'){nativeDetails.clear();nativeHistory.clear();selected=null;selectionSnapshot=null;deepOffsets.clear();$('#online').textContent='READER ERROR';$('#online').classList.add('off');view=null;$('#main').innerHTML='<div class="glass panel" role="status">Platform reader unavailable. Refresh to retry. Recorded operation receipts are retained.</div>';return;}
- updateNative(payload,view);
+ if(updateNative(payload,view)===false)return;
  if(view)for(const n of pages){
   if(JSON.stringify(view.pages[n]?.columns)!==JSON.stringify(payload.pages[n]?.columns)){
    columnsByPage.delete(n);if(page===n){sort=null;offset=0;selected=null;selectionSnapshot=null;deepOffsets.clear();}
@@ -272,7 +279,7 @@ window.managerReceive=function(payload){
  if(schedulingDraft&&$('#process-nice')){$('#process-nice').value=schedulingDraft.nice;$('#process-cpus').value=schedulingDraft.cpus;if(id==='process-nice'||id==='process-cpus')$('#'+id).focus();}
  if(id==='search'){$('#search')?.focus();if(start!==null)try{$('#search').setSelectionRange(start,start);}catch{}}
  else if(navPage)$('#nav button.active')?.focus();
- else if(id&&['prev','next','refresh','pause','theme','copy-detail'].includes(id))$('#'+id)?.focus();
+ else if(id&&['prev','next','refresh','pause','theme','copy-detail','copy-report'].includes(id))$('#'+id)?.focus();
  else if(sortKey!==undefined)$('#inventory [data-sort="'+sortKey+'"]')?.focus();
  else if(column!==undefined){$('.column-picker').open=true;$('.column-picker [data-column="'+column+'"]')?.focus();}
  else if(rowFocused){const target=[...document.querySelectorAll('#inventory tr[data-identity]')].find(x=>x.dataset.identity===focusId);(target?.querySelector('.row-select')??$('#inventory tr.selected .row-select')??$('#search'))?.focus();}
