@@ -35,7 +35,7 @@ class FakeProcess:
 
 class BridgeProof(unittest.TestCase):
     def test_helper_parser_rejects_ambiguous_and_oversized_payloads(self):
-        for raw in ('{"a":1,"a":2}','{"n":NaN}', '['*33+'0'+']'*33, '"'+'a'*65537+'"'):
+        for raw in ('{"a":1,"a":2}','{"n":NaN}','{"n":1e999}','{"n":9007199254740993}', '['*33+'0'+']'*33, '"'+'a'*65537+'"'):
             with self.subTest(size=len(raw)):
                 with self.assertRaises(ValueError):
                     decode_helper_output(raw)
@@ -43,7 +43,7 @@ class BridgeProof(unittest.TestCase):
 
     def test_failed_helper_retains_receipt(self):
         context={"id":"request-1","target":"process:fixture:123:1","operation":"set-priority","requested":"5"}
-        for output,success in [("bad json",True),("{}",True),('{"target":"wrong","operation":"set-priority","result":"SUCCESS"}',True),("{}",False)]:
+        for output,success in [("bad json",True),("{}",True),('{"target":"wrong","operation":"set-priority","result":"SUCCESS"}',True),("{}",False),('{"target":"process:fixture:123:1","operation":"set-priority","result":"FUTURE_ENUM"}',True)]:
             with self.subTest(output=output,success=success):
                 w=ManagerWindow.__new__(ManagerWindow)
                 p=FakeProcess(output,success)
@@ -203,6 +203,20 @@ class BridgeProof(unittest.TestCase):
             # A late completion must not replace or replay the timed-out action.
             w.on_result(helper,None,None)
             self.assertEqual(len(results),1)
+
+    def test_final_receipt_precedes_client_delivery(self):
+        with tempfile.TemporaryDirectory() as d:
+            w=ManagerWindow.__new__(ManagerWindow)
+            context={"id":"delivery-loss","target":"unit-a","operation":"stop"}
+            w.receipts=ReceiptJournal(Path(d)/"receipts.sqlite3")
+            w.receipts.begin(context)
+            value={**context,"result":"SUCCESS","reason":"Observed"}
+            result=w.record_result(context,value)
+            self.assertEqual(result,value)
+            # Simulate client delivery loss by never invoking native_reply.
+            reopened=ReceiptJournal(w.receipts.path)
+            self.assertEqual(reopened.list()[0]["result"],"SUCCESS")
+            with self.assertRaises(ValueError):reopened.begin(context)
 
     def test_duplicate_request_and_conflicting_terminal_result(self):
         with tempfile.TemporaryDirectory() as d:

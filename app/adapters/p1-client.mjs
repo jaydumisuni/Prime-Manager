@@ -52,6 +52,12 @@ export function decodeP1Response(bytes,{maxBytes=MAX_RESPONSE,maxNodes=MAX_NODES
   }
   if(raw[pos]==='"'){string();return;}
   primitive.lastIndex=pos;const m=primitive.exec(raw);if(!m)invalid();pos=primitive.lastIndex;
+  if(/^-?[0-9]/.test(m[0])){
+   const n=Number(m[0]);
+   if(!Number.isFinite(n))throw Error('NONFINITE_NUMBER');
+   // Integral values outside the exact JS range must use decimal strings.
+   if(Number.isInteger(n)&&!Number.isSafeInteger(n))throw Error('INEXACT_INTEGER');
+  }
  }
  scan(0);ws();if(pos!==raw.length)invalid();
  return JSON.parse(raw);

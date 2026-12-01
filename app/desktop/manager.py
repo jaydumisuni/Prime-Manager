@@ -2,6 +2,7 @@
 """Native Manager window with standalone Linux and explicit Prime backends."""
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -14,6 +15,7 @@ from native_receipts import ReceiptJournal
 import sqlite3
 
 ROOT = Path(__file__).resolve().parent
+NATIVE_RESULTS = frozenset({"SUCCESS","FAILED","DENIED","ALREADY_SATISFIED","NO_CHANGE","PARTIAL","UNKNOWN_FINAL_STATE","UNAVAILABLE","CANCELLED"})
 
 def decode_helper_output(stdout):
     if not isinstance(stdout,str) or len(stdout)>16*1024*1024:
@@ -44,6 +46,10 @@ def decode_helper_output(stdout):
             stack.extend((child,depth+1) for child in children)
         elif isinstance(value,str) and len(value)>65536:
             raise ValueError("Native helper string limit")
+        elif isinstance(value,float) and not math.isfinite(value):
+            raise ValueError("Non-finite native helper number")
+        elif type(value) is int and abs(value)>9007199254740991:
+            raise ValueError("Native helper integer must use exact decimal string")
     return data
 
 class ManagerWindow:
@@ -268,7 +274,7 @@ class ManagerWindow:
                         data["nativeReceiptError"]="Local receipt history unavailable"
                 self.deliver(data)
             else:
-                if mode == "action" and (not isinstance(data, dict) or data.get("target") != context["target"] or data.get("operation") != context["operation"] or not isinstance(data.get("result"), str)):
+                if mode == "action" and (not isinstance(data, dict) or data.get("target") != context["target"] or data.get("operation") != context["operation"] or not isinstance(data.get("result"), str) or data["result"] not in NATIVE_RESULTS):
                     raise ValueError("Uncorrelated action result")
                 self.native_reply(self.record_result(context,{**data, **({"id": context["id"]} if context else {})}))
         except Exception:
