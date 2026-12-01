@@ -118,7 +118,7 @@ class NativeProof(unittest.TestCase):
                 path=Path(root)/"prime-manager-native-actions.lock"
                 with path.open("x") as lock:
                     fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-                    cmd=[sys.executable,str(Path(native.__file__)),"action",target,"suspend"]
+                    cmd=[sys.executable,str(Path(native.__file__)),"action",target,"suspend","--revision",native.action_revision(child.pid,native.proc_stat(child.pid)["start"])]
                     blocked=json.loads(subprocess.check_output(cmd,env=env,text=True,timeout=5))
                     self.assertEqual(blocked["result"],"UNAVAILABLE")
                     self.assertIn("Another Manager",blocked["reason"])

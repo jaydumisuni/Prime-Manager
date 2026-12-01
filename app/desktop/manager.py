@@ -51,6 +51,7 @@ class ManagerWindow:
         self.backend = backend or ("prime" if socket_path else "linux")
         self.socket_path = socket_path or "/run/prime/core.sock"
         self.native_targets = set()
+        self.native_revisions = {}
         self.receipts = ReceiptJournal()
         self.job = None
         self.job_context = None
@@ -121,6 +122,9 @@ class ManagerWindow:
                 args = ["/usr/bin/python3", str(ROOT.parent / "providers/linux_native.py"), mode, target]
                 if mode == "action":
                     operation = packet.get("operation")
+                    revision=packet.get("revision")
+                    if target.startswith("process:") and (not isinstance(revision,str) or self.native_revisions.get(target)!=revision):
+                        raise ValueError("Process action preconditions unavailable or changed; refresh selection")
                     allowed = {"start-service", "stop-service", "restart-service", "enable-service", "disable-service", "set-resource", "freeze-service", "thaw-service"} if target.startswith("service:") else {"terminate", "force-stop", "suspend", "resume", "terminate-tree", "set-priority", "set-affinity"}
                     if operation not in allowed:
                         raise ValueError("Unsupported action")
@@ -145,7 +149,11 @@ class ManagerWindow:
                     args.append(operation)
                     if operation in {"set-resource", "set-priority", "set-affinity"}:
                         args.extend([property_name,value])
+                    if target.startswith("process:"):
+                        args.extend(["--revision",revision])
                 context = {"id": str(uuid.uuid4()), "target": target, "operation": operation} if mode == "action" else None
+                if context and target.startswith("process:"):
+                    context["revision"]=revision
                 if context and operation in {"set-resource", "set-priority", "set-affinity"}:
                     context.update(property=property_name, requested=value)
                 self.start_job(args, mode, context)
@@ -200,6 +208,7 @@ class ManagerWindow:
             self.job_context = None
             if mode == "refresh":
                 self.native_targets.clear()
+                self.native_revisions.clear()
                 self.deliver(None)
             else:
                 self.native_reply(self.record_result(context,{**(context or {}), "result": "UNKNOWN_FINAL_STATE" if launched and mode=="action" else "UNAVAILABLE", "reason": "Native helper start or response registration failed"}))
@@ -221,6 +230,8 @@ class ManagerWindow:
                 data["clientInstance"] = self.instance
                 self.native_targets = {r["nativeTarget"] for page in data["pages"].values()
                                        for r in page["rows"] if isinstance(r.get("nativeTarget"), str)}
+                self.native_revisions = {r["nativeTarget"]:r.get("nativeRevision") for page in data["pages"].values()
+                                         for r in page["rows"] if isinstance(r.get("nativeTarget"),str)}
                 if self.backend=="linux" and getattr(self,"receipts",None) is not None:
                     try:
                         data["nativeReceipts"]=self.receipts.list()
@@ -234,6 +245,7 @@ class ManagerWindow:
         except Exception:
             if mode == "refresh":
                 self.native_targets.clear()
+                self.native_revisions.clear()
                 self.deliver(None)
             else:
                 self.native_reply(self.record_result(context,{**(context or {}), "result": "UNKNOWN_FINAL_STATE" if mode == "action" else "UNAVAILABLE",

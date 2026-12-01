@@ -58,7 +58,7 @@ class BridgeProof(unittest.TestCase):
             results=[]
             loop=GLib.MainLoop()
             w.native_reply=lambda value:(results.append(value),loop.quit())
-            w.start_job([sys.executable,"-c",wrapper,sys.executable,str(provider),"action",target,"suspend"],"action",context)
+            w.start_job([sys.executable,"-c",wrapper,sys.executable,str(provider),"action",target,"suspend","--revision",native.action_revision(child.pid,native.proc_stat(child.pid)["start"])],"action",context)
             timer=GLib.timeout_add_seconds(5,lambda:(loop.quit(),False)[1])
             loop.run()
             GLib.source_remove(timer)
@@ -88,7 +88,7 @@ class BridgeProof(unittest.TestCase):
                 w.closed=False;w.process=None;w.job=None;w.job_context=None
                 w.receipts=ReceiptJournal(path)
                 w.native_reply=lambda value:None
-                w.start_job([sys.executable,"-c",wrapper,sys.executable,str(provider),"action",target,"suspend"],"action",context)
+                w.start_job([sys.executable,"-c",wrapper,sys.executable,str(provider),"action",target,"suspend","--revision",native.action_revision(child.pid,native.proc_stat(child.pid)["start"])],"action",context)
                 deadline=time.monotonic()+5
                 while time.monotonic()<deadline and native.proc_stat(child.pid)["state"] not in {"T","t"}:
                     time.sleep(.02)
