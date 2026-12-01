@@ -3,6 +3,7 @@ import sys
 import subprocess
 import os
 import tempfile
+import sqlite3
 import time
 from pathlib import Path
 import unittest
@@ -131,5 +132,51 @@ class BridgeProof(unittest.TestCase):
             self.assertIsNone(w.process)
             self.assertEqual(results[0]["result"],"UNAVAILABLE")
             self.assertEqual(results[0]["id"],a["id"])
+
+    def test_read_only_and_database_full_never_launch_effect(self):
+        class ReadOnly(ReceiptJournal):
+            def connect(self):
+                return sqlite3.connect(self.path.as_uri()+"?mode=ro",uri=True,timeout=1)
+        class Full(ReceiptJournal):
+            def connect(self):
+                c=super().connect()
+                pages=c.execute("PRAGMA page_count").fetchone()[0]
+                c.execute("PRAGMA max_page_count="+str(pages))
+                return c
+        with tempfile.TemporaryDirectory() as d:
+            for cls,error in ((ReadOnly,sqlite3.SQLITE_READONLY),(Full,sqlite3.SQLITE_FULL)):
+                with self.subTest(database=cls.__name__):
+                    path=Path(d)/(cls.__name__+".sqlite3")
+                    normal=ReceiptJournal(path)
+                    self.assertEqual(normal.list(),[])
+                    journal=cls(path)
+                    context={"id":"storage-failure","operation":"stop","target":"unit-a","requested":"x"*6500}
+                    with self.assertRaises(sqlite3.Error) as raised:
+                        journal.begin(context)
+                    self.assertEqual(raised.exception.sqlite_errorcode & 255,error)
+                    self.assertEqual(normal.list(),[])
+                    w=ManagerWindow.__new__(ManagerWindow)
+                    w.closed=False;w.process=None;w.job=None;w.job_context=None
+                    w.receipts=journal
+                    results=[];w.native_reply=results.append
+                    marker=Path(d)/"should-not-launch"
+                    w.start_job([sys.executable,"-c","from pathlib import Path;Path("+repr(str(marker))+").touch()"],"action",context)
+                    self.assertIsNone(w.process)
+                    self.assertFalse(marker.exists())
+                    self.assertEqual(results[0]["result"],"UNAVAILABLE")
+                    self.assertEqual(normal.list(),[])
+
+    def test_duplicate_request_and_conflicting_terminal_result(self):
+        with tempfile.TemporaryDirectory() as d:
+            j=ReceiptJournal(Path(d)/"receipts.sqlite3")
+            c={"id":"request","target":"unit-a","operation":"stop"}
+            j.begin(c)
+            with self.assertRaises(ValueError):j.begin({**c,"operation":"start"})
+            with self.assertRaises(ValueError):j.finish({**c,"target":"unit-b"},{"result":"SUCCESS"})
+            observed={"result":"SUCCESS","observed":"fixture-time","reason":"Observed"}
+            j.finish(c,observed)
+            j.finish(c,observed)
+            with self.assertRaises(ValueError):j.finish(c,{**observed,"result":"FAILED"})
+            self.assertEqual(j.list()[0]["result"],"SUCCESS")
 
 if __name__=="__main__":unittest.main()
