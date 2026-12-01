@@ -133,7 +133,7 @@ class NativeProof(unittest.TestCase):
     def test_systemd_descriptor_rejects_changed_activation(self):
         before={"Id":"proof.service","LoadState":"loaded","NeedDaemonReload":"no","FragmentPath":"/fixture/proof.service",
                 "DropInPaths":"","UnitFileState":"disabled","ActiveState":"active","InvocationID":"old"}
-        with patch.object(native,"boot",return_value="fixture-boot"):
+        with patch.object(native,"boot",return_value="fixture-boot"),patch.object(native,"unit_definition_revision",return_value="fixture-definition"):
             target=native.unit_token("user",before)
             after={**before,"InvocationID":"new"}
             self.assertNotEqual(target,native.unit_token("user",after))

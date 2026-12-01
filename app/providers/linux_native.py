@@ -191,6 +191,29 @@ def unit_records(scope,names):
             result[name]=values
     return result
 
+def unit_definition_revision(values):
+    """Observed unit-file metadata; not an atomic systemd definition fence.
+
+    Only stat the manager-reported fragment/drop-ins, never read their contents
+    or execute them. Refuse mutations if a regular definition cannot be observed.
+    """
+    fragment=values.get("FragmentPath","")
+    dropins=values.get("DropInPaths","").split()
+    if not fragment or len(dropins)>64:
+        return None
+    facts=[]
+    try:
+        for name in [fragment,*dropins]:
+            if not name.startswith("/") or len(name)>4096:
+                return None
+            st=Path(name).stat()
+            if not stat.S_ISREG(st.st_mode):
+                return None
+            facts.append([name,st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns])
+    except OSError:
+        return None
+    return hashlib.sha256(json.dumps(facts,separators=(",",":")).encode()).hexdigest()
+
 def unit_token(scope, values):
     name=values.get("Id","")
     if not UNIT_NAME.fullmatch(name) or values.get("LoadState")!="loaded" or values.get("NeedDaemonReload")!="no":
@@ -198,7 +221,10 @@ def unit_token(scope, values):
     # Definition-level operation; current activation is a precondition, not a
     # promise that systemd exposes an atomic compare-and-swap activation API.
     fields=("Id","LoadState","FragmentPath","DropInPaths","NeedDaemonReload","UnitFileState","ActiveState","InvocationID","ControlGroup")
-    revision=hashlib.sha256(json.dumps([values.get(k) for k in fields],separators=(",",":")).encode()).hexdigest()
+    definition=unit_definition_revision(values)
+    if definition is None:
+        return None
+    revision=hashlib.sha256(json.dumps([definition,*[values.get(k) for k in fields]],separators=(",",":")).encode()).hexdigest()
     b=boot()
     return f"service:{b}:{scope}:{name}:{revision}" if b else None
 
@@ -405,6 +431,9 @@ def service_action(target,operation):
         before=unit_records(scope,[name]).get(name,{})
         if unit_token(scope,before)!=target:
             return {**result,"reason":"Service definition or activation changed"}
+        definition=unit_definition_revision(before)
+        if definition is None or unit_token(scope,before)!=target:
+            return {**result,"reason":"Service definition changed or is unavailable"}
         verb=verbs[operation]
         if verb in {"freeze","thaw"}:
             group=group_path(before)
@@ -416,7 +445,7 @@ def service_action(target,operation):
             reply=subprocess.run(unit_prefix(scope)+[verb,"--",name],stdin=subprocess.DEVNULL,
                                  stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=12,check=False)
             after=unit_records(scope,[name]).get(name,{})
-            if after.get("InvocationID")!=before.get("InvocationID") or group_path(after)!=group or (group.stat().st_dev,group.stat().st_ino)!=group_identity:
+            if after.get("InvocationID")!=before.get("InvocationID") or unit_definition_revision(after)!=definition or group_path(after)!=group or (group.stat().st_dev,group.stat().st_ino)!=group_identity:
                 return {**result,"result":"UNKNOWN_FINAL_STATE","reason":"Workload changed after freezer request"}
             events=dict(line.split(None,1) for line in (read(group/"cgroup.events",4096) or "").splitlines())
             observed=reply.returncode==0 and events.get("frozen")==expected
@@ -438,7 +467,7 @@ def service_action(target,operation):
         after=unit_records(scope,[name]).get(name,{})
         if reply.returncode!=0:
             return {**result,"result":"UNKNOWN_FINAL_STATE","reason":"systemd operation did not report success; inspect current unit","after":after}
-        if after.get("Id")!=name or after.get("FragmentPath")!=before.get("FragmentPath") or after.get("NeedDaemonReload")!="no":
+        if after.get("Id")!=name or unit_definition_revision(after)!=definition or after.get("NeedDaemonReload")!="no":
             return {**result,"result":"UNKNOWN_FINAL_STATE","reason":"Unit definition changed or readback unavailable","after":after}
         observed=(verb=="start" and after.get("ActiveState")=="active" or
                   verb=="stop" and after.get("ActiveState")=="inactive" or
