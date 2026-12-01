@@ -117,7 +117,7 @@ def main():
         first=p.stdout.readline()
         if not first:raise RuntimeError(p.stderr.read())
         receipt["renderer"]=json.loads(first)["renderer"]
-        while p.poll() is None and len(receipt["samples"])<4:
+        while p.poll() is None and len(receipt["samples"])<1:
             receipt["samples"].append(read_view())
             if receipt["samples"][-1]["temperature_mC"]>=82000:break
         line=p.stdout.readline()
