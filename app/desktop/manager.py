@@ -2,6 +2,7 @@
 """Native Manager window with standalone Linux and explicit Prime backends."""
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -9,11 +10,12 @@ import uuid
 import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("WebKit2", "4.1")
-from gi.repository import Gtk, WebKit2, Gio, Gdk
+from gi.repository import Gtk, WebKit2, Gio, Gdk, GLib
 from native_receipts import ReceiptJournal
 import sqlite3
 
 ROOT = Path(__file__).resolve().parent
+NATIVE_RESULTS = frozenset({"SUCCESS","FAILED","DENIED","ALREADY_SATISFIED","NO_CHANGE","PARTIAL","UNKNOWN_FINAL_STATE","UNAVAILABLE","CANCELLED"})
 
 def decode_helper_output(stdout):
     if not isinstance(stdout,str) or len(stdout)>16*1024*1024:
@@ -44,6 +46,10 @@ def decode_helper_output(stdout):
             stack.extend((child,depth+1) for child in children)
         elif isinstance(value,str) and len(value)>65536:
             raise ValueError("Native helper string limit")
+        elif isinstance(value,float) and (not math.isfinite(value) or (value.is_integer() and abs(value)>9007199254740991)):
+            raise ValueError("Non-finite or inexact native helper number")
+        elif type(value) is int and abs(value)>9007199254740991:
+            raise ValueError("Native helper integer must use exact decimal string")
     return data
 
 class ManagerWindow:
@@ -51,9 +57,11 @@ class ManagerWindow:
         self.backend = backend or ("prime" if socket_path else "linux")
         self.socket_path = socket_path or "/run/prime/core.sock"
         self.native_targets = set()
+        self.native_revisions = {}
         self.receipts = ReceiptJournal()
         self.job = None
         self.job_context = None
+        self.job_timer = None
         self.confirming = False
         self.instance = str(uuid.uuid4())
         self.process = None
@@ -121,6 +129,9 @@ class ManagerWindow:
                 args = ["/usr/bin/python3", str(ROOT.parent / "providers/linux_native.py"), mode, target]
                 if mode == "action":
                     operation = packet.get("operation")
+                    revision=packet.get("revision")
+                    if target.startswith("process:") and (not isinstance(revision,str) or self.native_revisions.get(target)!=revision):
+                        raise ValueError("Process action preconditions unavailable or changed; refresh selection")
                     allowed = {"start-service", "stop-service", "restart-service", "enable-service", "disable-service", "set-resource", "freeze-service", "thaw-service"} if target.startswith("service:") else {"terminate", "force-stop", "suspend", "resume", "terminate-tree", "set-priority", "set-affinity"}
                     if operation not in allowed:
                         raise ValueError("Unsupported action")
@@ -145,7 +156,11 @@ class ManagerWindow:
                     args.append(operation)
                     if operation in {"set-resource", "set-priority", "set-affinity"}:
                         args.extend([property_name,value])
+                    if target.startswith("process:"):
+                        args.extend(["--revision",revision])
                 context = {"id": str(uuid.uuid4()), "target": target, "operation": operation} if mode == "action" else None
+                if context and target.startswith("process:"):
+                    context["revision"]=revision
                 if context and operation in {"set-resource", "set-priority", "set-affinity"}:
                     context.update(property=property_name, requested=value)
                 self.start_job(args, mode, context)
@@ -176,6 +191,31 @@ class ManagerWindow:
             script = "window.managerNativeReply(" + json.dumps(value, ensure_ascii=True) + ");"
             self.web.evaluate_javascript(script, -1, None, None, None, None, None)
 
+    def clear_job_timer(self):
+        timer=getattr(self,"job_timer",None)
+        self.job_timer=None
+        if timer is not None:
+            GLib.source_remove(timer)
+
+    def job_deadline(self, process):
+        if self.process != process:
+            return False
+        self.job_timer=None
+        mode,self.job=self.job,None
+        context,self.job_context=self.job_context,None
+        self.process=None
+        process.force_exit()
+        if not self.closed:
+            if mode=="refresh":
+                self.native_targets.clear()
+                self.native_revisions.clear()
+                self.deliver(None)
+            else:
+                value={**(context or {}),"result":"UNKNOWN_FINAL_STATE" if mode=="action" else "UNAVAILABLE",
+                       "reason":"Native helper deadline exceeded; no automatic replay"}
+                self.native_reply(self.record_result(context,value))
+        return False
+
     def start_job(self, args, mode, context=None):
         launched=False
         journal=getattr(self,"receipts",None)
@@ -191,8 +231,10 @@ class ManagerWindow:
             self.process = Gio.Subprocess.new(args,
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE)
             launched=True
+            self.job_timer=GLib.timeout_add(getattr(self,"job_deadline_ms",35000),self.job_deadline,self.process)
             self.process.communicate_utf8_async(None, None, self.on_result, None)
         except Exception:
+            self.clear_job_timer()
             if self.process is not None:
                 self.process.force_exit()
             self.process = None
@@ -200,6 +242,7 @@ class ManagerWindow:
             self.job_context = None
             if mode == "refresh":
                 self.native_targets.clear()
+                self.native_revisions.clear()
                 self.deliver(None)
             else:
                 self.native_reply(self.record_result(context,{**(context or {}), "result": "UNKNOWN_FINAL_STATE" if launched and mode=="action" else "UNAVAILABLE", "reason": "Native helper start or response registration failed"}))
@@ -207,6 +250,7 @@ class ManagerWindow:
     def on_result(self, process, result, _data):
         if self.process != process:
             return
+        self.clear_job_timer()
         mode, self.job = self.job, None
         context, self.job_context = self.job_context, None
         self.process = None
@@ -221,6 +265,8 @@ class ManagerWindow:
                 data["clientInstance"] = self.instance
                 self.native_targets = {r["nativeTarget"] for page in data["pages"].values()
                                        for r in page["rows"] if isinstance(r.get("nativeTarget"), str)}
+                self.native_revisions = {r["nativeTarget"]:r.get("nativeRevision") for page in data["pages"].values()
+                                         for r in page["rows"] if isinstance(r.get("nativeTarget"),str)}
                 if self.backend=="linux" and getattr(self,"receipts",None) is not None:
                     try:
                         data["nativeReceipts"]=self.receipts.list()
@@ -228,12 +274,13 @@ class ManagerWindow:
                         data["nativeReceiptError"]="Local receipt history unavailable"
                 self.deliver(data)
             else:
-                if mode == "action" and (not isinstance(data, dict) or data.get("target") != context["target"] or data.get("operation") != context["operation"] or not isinstance(data.get("result"), str)):
+                if mode == "action" and (not isinstance(data, dict) or data.get("target") != context["target"] or data.get("operation") != context["operation"] or not isinstance(data.get("result"), str) or data["result"] not in NATIVE_RESULTS):
                     raise ValueError("Uncorrelated action result")
                 self.native_reply(self.record_result(context,{**data, **({"id": context["id"]} if context else {})}))
         except Exception:
             if mode == "refresh":
                 self.native_targets.clear()
+                self.native_revisions.clear()
                 self.deliver(None)
             else:
                 self.native_reply(self.record_result(context,{**(context or {}), "result": "UNKNOWN_FINAL_STATE" if mode == "action" else "UNAVAILABLE",
@@ -241,6 +288,7 @@ class ManagerWindow:
 
     def close(self, *_args):
         self.closed = True
+        self.clear_job_timer()
         if self.process is not None:
             self.process.force_exit()
             self.process = None

@@ -23,7 +23,7 @@ export function nativeView(matrix,s){
  fill('Processes',['Process','PID','Parent PID','RSS','State'],proc.map(x=>({
   ...row(x.id,[x.name,x.pid,x.ppid,bytes(x.rss),x.state],kv({'Process instance':x.id,'Executable':x.executable,'Owner':x.owner,'UID':x.uid,
    'Cgroup':x.cgroup,'Thread count':x.threads,'Nice':x.nice,'Affinity':x.affinity,'Start ticks':String(x.start),'CPU ticks':String(x.ticks),
-   'Virtual memory':bytes(x.virtual),'Swap':kib(x.swap)})),nativeTarget:x.id,nativeKind:'process'
+   'Virtual memory':bytes(x.virtual),'Swap':kib(x.swap)})),nativeTarget:x.id,nativeRevision:x.action_revision??null,nativeKind:'process'
  })), 'Linux procfs; PID plus boot and start ticks identify an instance',s.process_coverage);
  const services=s.services??[],activation=s.activation??[];
  const managedGroups=new Map();
@@ -46,7 +46,7 @@ export function nativeView(matrix,s){
 
  fill('Workloads',['Workload hierarchy','Runtime','PID','State'],workloads,'Native cgroup membership; service-backed workloads support typed lifecycle and resource controls');
  fill('Overview',['Workload / process','PID','Owner','CPU','RAM','I/O','Type','State'],proc.map(x=>({
-  ...row(x.id,[x.name,x.pid,x.owner,null,bytes(x.rss),null,'Process',x.state],kv({'Executable':x.executable,'Cgroup':x.cgroup,'Owner':x.owner,'PID':x.pid,'Threads':x.threads})),nativeTarget:x.id
+  ...row(x.id,[x.name,x.pid,x.owner,null,bytes(x.rss),null,'Process',x.state],kv({'Executable':x.executable,'Cgroup':x.cgroup,'Owner':x.owner,'PID':x.pid,'Threads':x.threads})),nativeTarget:x.id,nativeRevision:x.action_revision??null,nativeKind:'process'
  })), 'Live native process inventory; rates require successive samples',s.process_coverage);
  fill('Services',['Service','Scope','Load','State'],services.map(x=>({...row(x.id,[x.name,x.scope,x.load,x.active+'/'+x.sub],
   kv({Description:x.description,Scope:x.scope,'Native active state':x.active,'Native substate':x.sub,...x.facts})),nativeTarget:x.target??null,nativeKind:'service',freezer:x.freezer??false,resourceChoices:x.resource_choices??[],deep:x.resource_local?[{title:'Local cgroup constraints',state:'PARTIAL',reason:'Local kernel constraints; ancestor constraints may be stronger',facts:x.resource_local}]:[]})), 'Loaded systemd services; system and user scopes are independent');

@@ -20,6 +20,7 @@ export function decodeNativeSnapshot(bytes){
   if(!positive(r.pid)||!decimal(r.start)||!decimal(r.ticks)||!decimal(r.rss)||!decimal(r.virtual)||
      !decimal(r.sampled_ns)||r.id!=='process:'+s.boot+':'+r.pid+':'+r.start||typeof r.name!=='string')
    throw Error('NATIVE_PROCESS_IDENTITY');
+  if(r.action_revision!=null&&(typeof r.action_revision!=='string'||!/^([0-9a-f]{64})$/.test(r.action_revision)))throw Error('NATIVE_PROCESS_REVISION');
  }
  for(const [name,limit] of [['services',2048],['activation',2048],['hardware',3072],['accessories',2048],['network',1024],['power',2048],['mounts',1024]])
   rows(s[name],limit);

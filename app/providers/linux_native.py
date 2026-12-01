@@ -83,7 +83,7 @@ def proc_stat(pid, task=None):
                     ppid=int(p[1]), minor=int(p[7]), major=int(p[9]),
                     ticks=int(p[11])+int(p[12]), nice=int(p[16]),
                     threads=int(p[17]), start=int(p[19]), virtual=int(p[20]),
-                    rss=max(0,int(p[21]))*PAGE)
+                    rss=max(0,int(p[21]))*PAGE, image_layout=p[23:26])
     except (ValueError, IndexError):
         return None
 
@@ -95,6 +95,36 @@ def link(path):
         return os.readlink(path)
     except OSError:
         return None
+
+def revision_facts(pid, current, status, cgroup):
+    """Observable action-relevant state, not an atomic Linux exec generation."""
+    if not current or not cgroup or not all(status.get(k) for k in ("Uid","Gid")):
+        return None
+    layout=current.get("image_layout",[])
+    if len(layout)!=3 or not any(x not in {"0","1"} for x in layout):
+        return None
+    try:
+        exe=(PROC/str(pid)/"exe").stat()
+        return [current["start"],current["ppid"],exe.st_dev,exe.st_ino,layout,
+                status["Uid"],status["Gid"],cgroup]
+    except OSError:
+        return None
+
+def action_revision(pid,start):
+    path=PROC/str(pid)
+    def sample():
+        current=proc_stat(pid)
+        if not current or current["start"]!=start:
+            return None
+        return revision_facts(pid,current,kv(path/"status"),read(path/"cgroup",16384))
+    first=sample()
+    second=sample()
+    if first is None or first!=second:
+        return None
+    return hashlib.sha256(json.dumps(first,separators=(",",":")).encode()).hexdigest()
+
+def revision_matches(pid,start,revision):
+    return revision is None or (isinstance(revision,str) and re.fullmatch(r"[0-9a-f]{64}",revision) is not None and action_revision(pid,start)==revision)
 
 def process(pid, b, accounts):
     a = proc_stat(pid)
@@ -112,12 +142,16 @@ def process(pid, b, accounts):
     cg = read(path / "cgroup", 16384)
     unified = next((line[3:] for line in (cg or "").splitlines() if line.startswith("0::")), None)
     exe = link(path / "exe")
+    first_revision=revision_facts(pid,a,status,cg)
     last = proc_stat(pid)
     if not last or last["start"] != a["start"]:
         return None
-    a.update(id=identity(b, a), sampled_ns=sampled, uid=uid, owner=accounts.get(uid), cgroup=unified,
+    second_revision=revision_facts(pid,last,kv(path/"status"),read(path/"cgroup",16384))
+    revision=hashlib.sha256(json.dumps(first_revision,separators=(",",":")).encode()).hexdigest() if first_revision is not None and first_revision==second_revision and exe==link(path/"exe") else None
+    a.update(id=identity(b, a), action_revision=revision, sampled_ns=sampled, uid=uid, owner=accounts.get(uid), cgroup=unified,
              executable=exe, swap=numfield(status.get("VmSwap")),
              affinity=(status.get("Cpus_allowed_list") or "").strip() or None)
+    a.pop("image_layout",None)
     for field in ("ticks","start","virtual","rss"):
         a[field] = str(a[field])
     return a
@@ -157,6 +191,29 @@ def unit_records(scope,names):
             result[name]=values
     return result
 
+def unit_definition_revision(values):
+    """Observed unit-file metadata; not an atomic systemd definition fence.
+
+    Only stat the manager-reported fragment/drop-ins, never read their contents
+    or execute them. Refuse mutations if a regular definition cannot be observed.
+    """
+    fragment=values.get("FragmentPath","")
+    dropins=values.get("DropInPaths","").split()
+    if not fragment or len(dropins)>64:
+        return None
+    facts=[]
+    try:
+        for name in [fragment,*dropins]:
+            if not name.startswith("/") or len(name)>4096:
+                return None
+            st=Path(name).stat()
+            if not stat.S_ISREG(st.st_mode):
+                return None
+            facts.append([name,st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns])
+    except OSError:
+        return None
+    return hashlib.sha256(json.dumps(facts,separators=(",",":")).encode()).hexdigest()
+
 def unit_token(scope, values):
     name=values.get("Id","")
     if not UNIT_NAME.fullmatch(name) or values.get("LoadState")!="loaded" or values.get("NeedDaemonReload")!="no":
@@ -164,7 +221,10 @@ def unit_token(scope, values):
     # Definition-level operation; current activation is a precondition, not a
     # promise that systemd exposes an atomic compare-and-swap activation API.
     fields=("Id","LoadState","FragmentPath","DropInPaths","NeedDaemonReload","UnitFileState","ActiveState","InvocationID","ControlGroup")
-    revision=hashlib.sha256(json.dumps([values.get(k) for k in fields],separators=(",",":")).encode()).hexdigest()
+    definition=unit_definition_revision(values)
+    if definition is None:
+        return None
+    revision=hashlib.sha256(json.dumps([definition,*[values.get(k) for k in fields]],separators=(",",":")).encode()).hexdigest()
     b=boot()
     return f"service:{b}:{scope}:{name}:{revision}" if b else None
 
@@ -371,6 +431,9 @@ def service_action(target,operation):
         before=unit_records(scope,[name]).get(name,{})
         if unit_token(scope,before)!=target:
             return {**result,"reason":"Service definition or activation changed"}
+        definition=unit_definition_revision(before)
+        if definition is None or unit_token(scope,before)!=target:
+            return {**result,"reason":"Service definition changed or is unavailable"}
         verb=verbs[operation]
         if verb in {"freeze","thaw"}:
             group=group_path(before)
@@ -382,7 +445,7 @@ def service_action(target,operation):
             reply=subprocess.run(unit_prefix(scope)+[verb,"--",name],stdin=subprocess.DEVNULL,
                                  stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=12,check=False)
             after=unit_records(scope,[name]).get(name,{})
-            if after.get("InvocationID")!=before.get("InvocationID") or group_path(after)!=group or (group.stat().st_dev,group.stat().st_ino)!=group_identity:
+            if after.get("InvocationID")!=before.get("InvocationID") or unit_definition_revision(after)!=definition or group_path(after)!=group or (group.stat().st_dev,group.stat().st_ino)!=group_identity:
                 return {**result,"result":"UNKNOWN_FINAL_STATE","reason":"Workload changed after freezer request"}
             events=dict(line.split(None,1) for line in (read(group/"cgroup.events",4096) or "").splitlines())
             observed=reply.returncode==0 and events.get("frozen")==expected
@@ -404,7 +467,7 @@ def service_action(target,operation):
         after=unit_records(scope,[name]).get(name,{})
         if reply.returncode!=0:
             return {**result,"result":"UNKNOWN_FINAL_STATE","reason":"systemd operation did not report success; inspect current unit","after":after}
-        if after.get("Id")!=name or after.get("FragmentPath")!=before.get("FragmentPath") or after.get("NeedDaemonReload")!="no":
+        if after.get("Id")!=name or unit_definition_revision(after)!=definition or after.get("NeedDaemonReload")!="no":
             return {**result,"result":"UNKNOWN_FINAL_STATE","reason":"Unit definition changed or readback unavailable","after":after}
         observed=(verb=="start" and after.get("ActiveState")=="active" or
                   verb=="stop" and after.get("ActiveState")=="inactive" or
@@ -603,7 +666,7 @@ def parse_target(target):
         raise ValueError("Process source changed")
     return int(m[2]),int(m[3])
 
-def process_action(target, operation):
+def process_action(target, operation, revision=None):
     """Signal only the exact selected process instance using a pidfd.
     No PID-only fallback, privilege escalation, process-tree sweep or shell."""
     signals={"terminate":signal.SIGTERM,"force-stop":signal.SIGKILL,
@@ -621,6 +684,8 @@ def process_action(target, operation):
         current=proc_stat(pid)
         if not current or current["start"]!=start:
             return {**result,"reason":"Selected process instance changed"}
+        if not revision_matches(pid,start,revision):
+            return {**result,"reason":"Process image, ownership or placement changed; refresh selection"}
         signal.pidfd_send_signal(fd,signals[operation])
         submitted=True
         poll=select.poll()
@@ -661,7 +726,7 @@ def pin_process(pid,start):
         raise ValueError("Process instance changed")
     return fd
 
-def process_tree_action(target):
+def process_tree_action(target,revision=None):
     """Terminate a bounded, captured descendant set via instance-pinned FDs.
 
     Linux parentage is not an atomic containment boundary. This action never
@@ -698,6 +763,8 @@ def process_tree_action(target):
             current=proc_stat(child)
             if not current or current["start"]!=stamp or pidfd_exited(fd) or (child!=pid and current["ppid"]!=records[child]["ppid"]):
                 return {**result,"reason":"Tree changed before submission"}
+        if not revision_matches(pid,start,revision):
+            return {**result,"reason":"Root image, ownership or placement changed; refresh selection"}
         failed=[]
         for child,stamp,fd in reversed(handles):
             try:
@@ -719,7 +786,7 @@ def process_tree_action(target):
         for _,_,fd in handles:
             os.close(fd)
 
-def scheduling_action(target,operation,value):
+def scheduling_action(target,operation,value,revision=None):
     """Apply a leader-thread scheduling property through Linux numeric TID APIs.
     No pidfd-native setter exists. Pre/post checks narrow, but cannot eliminate,
     PID reuse between validation and syscall. Never report an unverified result.
@@ -749,6 +816,8 @@ def scheduling_action(target,operation,value):
         current=proc_stat(pid)
         if not current or current["start"]!=start or pidfd_exited(fd):
             raise ValueError("Process instance changed")
+        if not revision_matches(pid,start,revision):
+            return {**result,"reason":"Process image, ownership or placement changed; refresh selection"}
         submitted=True
         if operation=="set-priority":
             os.setpriority(os.PRIO_PROCESS,pid,desired)
@@ -763,7 +832,7 @@ def scheduling_action(target,operation,value):
                 "readback":str(actual) if isinstance(actual,int) else ",".join(map(str,sorted(actual))),
                 "scope":"LEADER_THREAD","observed":utc()}
     except PermissionError:
-        return {**result,"result":"DENIED","reason":"Host OS denied scheduling request"}
+        return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "DENIED","reason":"Host OS denied scheduling request or observation"}
     except (ValueError,OSError) as exc:
         return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "UNAVAILABLE","reason":str(exc)}
     finally:
@@ -835,8 +904,10 @@ def native_action_lock_path():
     # effect helpers across application instances, not external OS clients.
     return Path(os.environ.get("XDG_RUNTIME_DIR",f"/run/user/{os.getuid()}"))/"prime-manager-native-actions.lock"
 
-def dispatch_action(target,operation,property_name=None,value=None):
+def dispatch_action(target,operation,property_name=None,value=None,revision=None):
     context={"id":str(uuid.uuid4()),"target":target,"operation":operation,"observed":utc(),"result":"UNAVAILABLE"}
+    if (target or "").startswith("process:") and not (isinstance(revision,str) and re.fullmatch(r"[0-9a-f]{64}",revision)):
+        return {**context,"reason":"Current process action revision required"}
     fd=None
     try:
         fd=os.open(native_action_lock_path(),os.O_CREAT|os.O_RDWR|os.O_CLOEXEC|os.O_NOFOLLOW,0o600)
@@ -849,12 +920,12 @@ def dispatch_action(target,operation,property_name=None,value=None):
         return {**context,"reason":"Native action serialization unavailable: "+str(exc)}
     try:
         if operation=="terminate-tree":
-            return process_tree_action(target)
+            return process_tree_action(target,revision)
         if operation in {"set-priority","set-affinity"}:
-            return scheduling_action(target,operation,value)
+            return scheduling_action(target,operation,value,revision)
         if operation=="set-resource":
             return resource_action(target,property_name,value)
-        return service_action(target,operation) if (target or "").startswith("service:") else process_action(target,operation)
+        return service_action(target,operation) if (target or "").startswith("service:") else process_action(target,operation,revision)
     finally:
         os.close(fd)
 
@@ -865,13 +936,14 @@ def main():
     parser.add_argument("operation",nargs="?")
     parser.add_argument("property_name",nargs="?")
     parser.add_argument("value",nargs="?")
+    parser.add_argument("--revision")
     args=parser.parse_args()
     if args.mode=="snapshot":
         value=snapshot()
     elif args.mode=="detail":
         value=service_detail(args.target) if (args.target or "").startswith("service:") else deep_process(args.target)
     else:
-        value=dispatch_action(args.target,args.operation,args.property_name,args.value)
+        value=dispatch_action(args.target,args.operation,args.property_name,args.value,args.revision)
     print(json.dumps(value,ensure_ascii=True,separators=(",",":")))
 
 if __name__=="__main__":

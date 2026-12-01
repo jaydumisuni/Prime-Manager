@@ -54,3 +54,15 @@ test('one timed-out optional read does not suppress independent health response'
  const v=await c.refresh();
  assert.equal(v.capabilityState,'UNAVAILABLE');assert.equal(v.health.state,'OBSERVED');
 });
+
+test('numeric boundary and deterministic malformed framing corpus',()=>{
+ for(const n of ['1e999','-1e999','9007199254740993','-9007199254740993','9.007199254740993e15']){
+  assert.throws(()=>decodeP1Response(new TextEncoder().encode('{"n":'+n+'}')));
+ }
+ assert.equal(decodeP1Response(json({n:'9007199254740993'})).n,'9007199254740993');
+ // Prefix-truncation corpus: no incomplete document is accepted.
+ const complete=JSON.stringify({source:'fixture',rows:[{id:'x',nested:['a',true,null,12]}]});
+ for(let i=0;i<complete.length;i++)assert.throws(()=>decodeP1Response(new TextEncoder().encode(complete.slice(0,i))));
+ for(const suffix of ['x','{}','0','\u0000'])assert.throws(()=>decodeP1Response(new TextEncoder().encode(complete+suffix)));
+ assert.equal(decodeP1Response(new TextEncoder().encode(complete)).source,'fixture');
+});
