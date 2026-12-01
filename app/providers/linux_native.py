@@ -583,6 +583,26 @@ def devices():
         names,_=entries(root,MAX_DEVICES)
         for name in sorted(names):
             hardware.append(item(name,kind,root/name,fields))
+    # DRM card topology is already enumerated. Read optional frequency only
+    # for devices observed active; no render node open, probe or wake request.
+    for d in hardware:
+        if d["kind"]!="Display" or not re.fullmatch(r"card[0-9]+",d["label"]):
+            continue
+        path=SYS/"class/drm"/d["label"]
+        runtime=read(path/"device/power/runtime_status",128)
+        driver=link(path/"device/driver")
+        d["facts"]["GPU driver"]=Path(driver).name if driver else None
+        d["facts"]["Runtime power state"]=runtime
+        d["facts"]["Actual GPU frequency (MHz)"]=None
+        d["facts"]["Requested GPU frequency (MHz)"]=None
+        d["facts"]["GPU utilization (%)"]=None
+        if runtime=="active" and d["facts"]["GPU driver"]=="i915":
+            actual=read(path/"gt_act_freq_mhz",128)
+            requested=read(path/"gt_cur_freq_mhz",128)
+            if read(path/"device/power/runtime_status",128)=="active":
+                d["facts"]["Actual GPU frequency (MHz)"]=actual if actual and actual.isdecimal() else None
+                d["facts"]["Requested GPU frequency (MHz)"]=requested if requested and requested.isdecimal() else None
+        # Frequency is not utilization; unsupported counters remain absent.
     root=SYS/"bus/usb/devices"
     names,_=entries(root,MAX_DEVICES)
     for name in sorted(names):
@@ -621,6 +641,21 @@ def devices():
             power.append(item(name,kind,root/name,fields))
     return hardware,accessories,network,power
 
+def pressure_samples():
+    result={}
+    for name in ("cpu","memory","io"):
+        raw=read(PROC/"pressure"/name,4096)
+        observations={}
+        for line in (raw or "").splitlines():
+            fields=line.split()
+            if not fields or fields[0] not in {"some","full"}:
+                continue
+            values=dict(x.split("=",1) for x in fields[1:] if "=" in x)
+            if all(re.fullmatch(r"[0-9]+(?:\.[0-9]+)?",values.get(k,"")) for k in ("avg10","avg60","avg300")) and re.fullmatch(r"[0-9]+",values.get("total","")):
+                observations[fields[0]]=values
+        if observations:result[name]=observations
+    return result
+
 def snapshot():
     b=boot()
     if not b:
@@ -652,7 +687,7 @@ def snapshot():
                 machine_id=read("/etc/machine-id",128),uptime=(read(PROC/"uptime",128) or "").split()[:1],
                 cpu_model=cpuinfo.get("model name", "").strip() or None,logical_cpus=os.cpu_count(),
                 observed=utc(),monotonic_ns=str(time.monotonic_ns()),clock_ticks=CLK,
-                cpu=cpu_samples(),memory_kib=memory,processes=processes,
+                cpu=cpu_samples(),memory_kib=memory,pressure=pressure_samples(),processes=processes,
                 process_coverage="PARTIAL" if not complete or len(pids)!=len(processes) or len(pids)==MAX_PROCESSES else "COMPLETE_FOR_VISIBLE_PROC",
                 services=services,activation=activation,service_coverage=service_coverage,
                 hardware=hardware,accessories=accessories,network=network,power=power,
