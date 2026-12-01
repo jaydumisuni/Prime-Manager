@@ -35,7 +35,7 @@ class FakeProcess:
 
 class BridgeProof(unittest.TestCase):
     def test_helper_parser_rejects_ambiguous_and_oversized_payloads(self):
-        for raw in ('{"a":1,"a":2}','{"n":NaN}','{"n":1e999}','{"n":9007199254740993}', '['*33+'0'+']'*33, '"'+'a'*65537+'"'):
+        for raw in ('{"a":1,"a":2}','{"n":NaN}','{"n":1e999}','{"n":9007199254740993}','{"n":9007199254740993.0}', '['*33+'0'+']'*33, '"'+'a'*65537+'"'):
             with self.subTest(size=len(raw)):
                 with self.assertRaises(ValueError):
                     decode_helper_output(raw)

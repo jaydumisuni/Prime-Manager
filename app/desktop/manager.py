@@ -46,8 +46,8 @@ def decode_helper_output(stdout):
             stack.extend((child,depth+1) for child in children)
         elif isinstance(value,str) and len(value)>65536:
             raise ValueError("Native helper string limit")
-        elif isinstance(value,float) and not math.isfinite(value):
-            raise ValueError("Non-finite native helper number")
+        elif isinstance(value,float) and (not math.isfinite(value) or (value.is_integer() and abs(value)>9007199254740991)):
+            raise ValueError("Non-finite or inexact native helper number")
         elif type(value) is int and abs(value)>9007199254740991:
             raise ValueError("Native helper integer must use exact decimal string")
     return data

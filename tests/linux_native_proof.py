@@ -16,6 +16,17 @@ spec=importlib.util.spec_from_file_location("linux_native",Path(__file__).resolv
 native=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(native)
 
+def stable_revision(child):
+    deadline=time.monotonic()+5
+    while time.monotonic()<deadline:
+        if child.poll() is not None:
+            raise AssertionError("Disposable target exited")
+        row=native.process(child.pid,native.boot(),{})
+        if row and row["action_revision"] and native.action_revision(child.pid,int(row["start"]))==row["action_revision"]:
+            return row["id"],row["action_revision"]
+        time.sleep(.025)
+    raise AssertionError("Disposable revision did not stabilize")
+
 class NativeProof(unittest.TestCase):
     def test_own_process_and_deep_inspection(self):
         b=native.boot()
@@ -112,13 +123,13 @@ class NativeProof(unittest.TestCase):
     def test_conflicting_manager_effects_are_not_dispatched(self):
         child=subprocess.Popen(["sleep","30"])
         try:
-            target=native.identity(native.boot(),native.proc_stat(child.pid))
+            target,revision=stable_revision(child)
             with tempfile.TemporaryDirectory(prefix="manager-lock-proof-") as root:
                 env={**os.environ,"XDG_RUNTIME_DIR":root}
                 path=Path(root)/"prime-manager-native-actions.lock"
                 with path.open("x") as lock:
                     fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-                    cmd=[sys.executable,str(Path(native.__file__)),"action",target,"suspend","--revision",native.action_revision(child.pid,native.proc_stat(child.pid)["start"])]
+                    cmd=[sys.executable,str(Path(native.__file__)),"action",target,"suspend","--revision",revision]
                     blocked=json.loads(subprocess.check_output(cmd,env=env,text=True,timeout=5))
                     self.assertEqual(blocked["result"],"UNAVAILABLE")
                     self.assertIn("Another Manager",blocked["reason"])
