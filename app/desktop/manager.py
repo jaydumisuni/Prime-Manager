@@ -10,6 +10,8 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("WebKit2", "4.1")
 from gi.repository import Gtk, WebKit2, Gio, Gdk
+from native_receipts import ReceiptJournal
+import sqlite3
 
 ROOT = Path(__file__).resolve().parent
 
@@ -49,6 +51,7 @@ class ManagerWindow:
         self.backend = backend or ("prime" if socket_path else "linux")
         self.socket_path = socket_path or "/run/prime/core.sock"
         self.native_targets = set()
+        self.receipts = ReceiptJournal()
         self.job = None
         self.job_context = None
         self.confirming = False
@@ -63,8 +66,25 @@ class ManagerWindow:
         self.manager.connect("script-message-received::manager", self.on_message)
         self.web = WebKit2.WebView.new_with_user_content_manager(self.manager)
         self.window.add(self.web)
+        self.window.connect("key-press-event",self.on_zoom_key)
         self.web.load_uri((ROOT / "index.html").as_uri())
         self.window.show_all()
+
+    def on_zoom_key(self, _window, event):
+        modifiers=event.state & Gtk.accelerator_get_default_mod_mask()
+        if modifiers not in (Gdk.ModifierType.CONTROL_MASK,Gdk.ModifierType.CONTROL_MASK|Gdk.ModifierType.SHIFT_MASK):
+            return False
+        key=Gdk.keyval_name(event.keyval)
+        if key in {"plus","equal","KP_Add"}:
+            zoom=min(2.0,round(self.web.get_zoom_level()+.1,2))
+        elif key in {"minus","KP_Subtract"}:
+            zoom=max(.8,round(self.web.get_zoom_level()-.1,2))
+        elif key in {"0","KP_0"}:
+            zoom=1.0
+        else:
+            return False
+        self.web.set_zoom_level(zoom)
+        return True
 
     def deliver(self, value):
         if not self.closed:
@@ -142,6 +162,15 @@ class ManagerWindow:
             node, str(ROOT / "read-source.mjs"), self.socket_path]
         self.start_job(args, "refresh")
 
+    def record_result(self, context, value):
+        journal=getattr(self,"receipts",None)
+        if context and journal is not None:
+            try:
+                journal.finish(context,value)
+            except (OSError,ValueError,sqlite3.Error) as exc:
+                return {**value,"result":"UNKNOWN_FINAL_STATE","reason":"Receipt finalization failed; operation may have taken effect: "+str(exc)}
+        return value
+
     def native_reply(self, value):
         if not self.closed:
             script = "window.managerNativeReply(" + json.dumps(value, ensure_ascii=True) + ");"
@@ -149,6 +178,13 @@ class ManagerWindow:
 
     def start_job(self, args, mode, context=None):
         launched=False
+        journal=getattr(self,"receipts",None)
+        if context and journal is not None:
+            try:
+                journal.begin(context)
+            except (OSError,ValueError,sqlite3.Error) as exc:
+                self.native_reply({**context,"result":"UNAVAILABLE","reason":"Cannot record action before submission: "+str(exc)})
+                return
         try:
             self.job = mode
             self.job_context = context
@@ -166,7 +202,7 @@ class ManagerWindow:
                 self.native_targets.clear()
                 self.deliver(None)
             else:
-                self.native_reply({**(context or {}), "result": "UNKNOWN_FINAL_STATE" if launched and mode=="action" else "UNAVAILABLE", "reason": "Native helper start or response registration failed"})
+                self.native_reply(self.record_result(context,{**(context or {}), "result": "UNKNOWN_FINAL_STATE" if launched and mode=="action" else "UNAVAILABLE", "reason": "Native helper start or response registration failed"}))
 
     def on_result(self, process, result, _data):
         if self.process != process:
@@ -185,18 +221,23 @@ class ManagerWindow:
                 data["clientInstance"] = self.instance
                 self.native_targets = {r["nativeTarget"] for page in data["pages"].values()
                                        for r in page["rows"] if isinstance(r.get("nativeTarget"), str)}
+                if self.backend=="linux" and getattr(self,"receipts",None) is not None:
+                    try:
+                        data["nativeReceipts"]=self.receipts.list()
+                    except (OSError,ValueError,sqlite3.Error):
+                        data["nativeReceiptError"]="Local receipt history unavailable"
                 self.deliver(data)
             else:
                 if mode == "action" and (not isinstance(data, dict) or data.get("target") != context["target"] or data.get("operation") != context["operation"] or not isinstance(data.get("result"), str)):
                     raise ValueError("Uncorrelated action result")
-                self.native_reply({**data, **({"id": context["id"]} if context else {})})
+                self.native_reply(self.record_result(context,{**data, **({"id": context["id"]} if context else {})}))
         except Exception:
             if mode == "refresh":
                 self.native_targets.clear()
                 self.deliver(None)
             else:
-                self.native_reply({**(context or {}), "result": "UNKNOWN_FINAL_STATE" if mode == "action" else "UNAVAILABLE",
-                                   "reason": "Native helper did not return a usable result"})
+                self.native_reply(self.record_result(context,{**(context or {}), "result": "UNKNOWN_FINAL_STATE" if mode == "action" else "UNAVAILABLE",
+                                   "reason": "Native helper did not return a usable result"}))
 
     def close(self, *_args):
         self.closed = True

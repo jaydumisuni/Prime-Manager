@@ -49,7 +49,7 @@ def main():
         ("native-resource-contract", "Prove native resource input and independent kernel readback semantics", ("app/providers/linux_native.py","tests/linux_resource_proof.py"), ("/usr/bin/python3","-B","tests/linux_resource_proof.py")),
         ("native-rates", "Prove exact per-device counter rate and continuity", ("app/desktop/native-rates.js","tests/native-rates.test.mjs"), ("node","--test","tests/native-rates.test.mjs")),
         ("native-snapshot", "Prove native bounded snapshot parser and identity", read_scope + ("app/providers/linux-snapshot.mjs","tests/linux-snapshot.test.mjs"), ("node","--test","tests/linux-snapshot.test.mjs")),
-        ("native-bridge", "Prove native helper failure identity and real disposable action response loss", ("app/desktop/manager.py","app/providers/linux_native.py","tests/native_bridge_proof.py"), ("/usr/bin/python3","-B","tests/native_bridge_proof.py")),
+        ("native-bridge", "Prove native helper failure identity and real disposable action response loss", ("app/desktop/manager.py","app/desktop/native_receipts.py","app/providers/linux_native.py","tests/native_bridge_proof.py"), ("/usr/bin/python3","-B","tests/native_bridge_proof.py")),
         ("exit-ledger", "Verify recorded functional PM0 freeze and gate coverage", ("ROADMAP.md","docs/PM0_EXIT_LEDGER.json","docs/PM0_FREEZE.json","docs/PM0_NATIVE_CONTRACT_AMENDMENT.json","scripts/check_pm0_ledger.py"), ("python3","scripts/check_pm0_ledger.py")),
     ]
     ledger=json.loads((ROOT/"docs/PM0_EXIT_LEDGER.json").read_text())

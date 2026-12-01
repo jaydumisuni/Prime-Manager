@@ -185,8 +185,10 @@ function updateNative(payload,previous){
  }
  payload.history=payload.history.map(g=>({...g,values:nativeHistory.get(g.label)??[],state:nativeHistory.has(g.label)?'PARTIAL':'UNAVAILABLE'}));
  payload.pages['Logs & Audit'].columns=['Source','Event','Result'];
- payload.pages['Logs & Audit'].rows=operationLog.map(x=>({id:x.id,cells:[{value:'Native Linux backend'},{value:x.operation},{value:x.result}],detail:x}));
- payload.pages['Logs & Audit'].state='PARTIAL';payload.pages['Logs & Audit'].note='Session-local typed operation results; not persistent machine logs';
+ const receipts=new Map((payload.nativeReceipts??[]).map(x=>[x.id,x]));
+ for(const x of operationLog)receipts.set(x.id,x);
+ payload.pages['Logs & Audit'].rows=[...receipts.values()].map(x=>({id:x.id,cells:[{value:x.historical?'Local historical receipt':'Native Linux backend'},{value:x.operation},{value:x.result}],detail:x}));
+ payload.pages['Logs & Audit'].state='PARTIAL';payload.pages['Logs & Audit'].note='Local operation receipts; historical outcomes are not current machine state. '+(payload.nativeReceiptError??'Unresolved outcomes are not automatically replayed.');
 }
 function historyGraph(g){
  const values=g.values??[];
@@ -226,7 +228,7 @@ function render(){
 window.managerReceive=function(payload){
  pending=false;$('#refresh').disabled=paused;
  if(paused)return;
- if(!payload||payload.schema!=='manager.desktop.view.v1'){nativeDetails.clear();nativeHistory.clear();selected=null;selectionSnapshot=null;deepOffsets.clear();$('#online').textContent='READER ERROR';$('#online').classList.add('off');view=null;$('#main').innerHTML='<div class="glass panel" role="status">Platform reader unavailable. Refresh to retry. Session operation receipts are retained.</div>';return;}
+ if(!payload||payload.schema!=='manager.desktop.view.v1'){nativeDetails.clear();nativeHistory.clear();selected=null;selectionSnapshot=null;deepOffsets.clear();$('#online').textContent='READER ERROR';$('#online').classList.add('off');view=null;$('#main').innerHTML='<div class="glass panel" role="status">Platform reader unavailable. Refresh to retry. Recorded operation receipts are retained.</div>';return;}
  updateNative(payload,view);
  if(view)for(const n of pages){
   if(JSON.stringify(view.pages[n]?.columns)!==JSON.stringify(payload.pages[n]?.columns)){
@@ -248,6 +250,12 @@ window.managerReceive=function(payload){
   property:$('#resource-property').value,value:$('#resource-value').value}:null;
  const schedulingDraft=oldTarget&&oldTarget===nextTarget&&$('#process-nice')?{nice:$('#process-nice').value,cpus:$('#process-cpus').value}:null;
  const id=active?.id,navPage=active?.dataset?.page,sortKey=active?.dataset?.sort,column=active?.dataset?.column;
+ const inspectorFocus=active?.closest('#inspect')?{
+  operation:active.dataset.native,
+  summary:active.tagName==='SUMMARY'?active.textContent:null,
+  deepPrev:active.dataset.deepPrev,deepNext:active.dataset.deepNext
+ }:null;
+ const groupFocus=active?.classList.contains('tree-toggle')?active.textContent:null;
  const rowFocused=active?.classList.contains('row-select');
  const focusId=rowFocused?active.closest('tr')?.dataset?.identity:null;
  const openDeep=[...document.querySelectorAll('.deep-list details[open] summary')].map(x=>x.textContent);
@@ -267,7 +275,16 @@ window.managerReceive=function(payload){
  else if(column!==undefined){$('.column-picker').open=true;$('.column-picker [data-column="'+column+'"]')?.focus();}
  else if(rowFocused){const target=[...document.querySelectorAll('#inventory tr[data-identity]')].find(x=>x.dataset.identity===focusId);(target?.querySelector('.row-select')??$('#inventory tr.selected .row-select')??$('#search'))?.focus();}
  if(columnsOpen&&$('.column-picker'))$('.column-picker').open=true;
+ if(groupFocus){const el=[...document.querySelectorAll('#inventory .tree-toggle')].find(x=>x.textContent===groupFocus);(el??$('#search'))?.focus();}
+ if(inspectorFocus&&oldTarget===nextTarget){
+  const buttons=[...document.querySelectorAll('#inspect button')];
+  const el=inspectorFocus.operation?buttons.find(x=>x.dataset.native===inspectorFocus.operation):
+   inspectorFocus.deepPrev!==undefined?buttons.find(x=>x.dataset.deepPrev===inspectorFocus.deepPrev):
+   inspectorFocus.deepNext!==undefined?buttons.find(x=>x.dataset.deepNext===inspectorFocus.deepNext):null;
+  if(el&&!el.disabled)el.focus();
+ }
  for(const el of document.querySelectorAll('.deep-list details'))if(openDeep.includes(el.querySelector('summary').textContent))el.open=true;
+ if(inspectorFocus?.summary&&oldTarget===nextTarget)[...document.querySelectorAll('#inspect summary')].find(x=>x.textContent===inspectorFocus.summary)?.focus();
  if($('#inventory'))$('#inventory').scrollTop=scroll;
 };
 $('#theme').onclick=()=>{theme=theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;$('#theme').textContent=theme==='dark'?'Light':'Dark';};

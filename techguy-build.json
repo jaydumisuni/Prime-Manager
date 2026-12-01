@@ -35,7 +35,8 @@
       "app/providers/linux_native.py",
       "app/renderer/functional-view.mjs",
       "app/renderer/p1-accessories.mjs",
-      "app/renderer/p1-preview.mjs"
+      "app/renderer/p1-preview.mjs",
+      "app/desktop/native_receipts.py"
     ],
     "artifactName": "prime-manager-linux-0.1.0-dev-runtime.tar.gz"
   }
