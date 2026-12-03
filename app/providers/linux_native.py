@@ -462,7 +462,7 @@ def runtime_request(value):
 def runtime_readback(scope,name):
     prefix=["busctl",* (["--user"] if scope=="user" else ["--system"]),"--no-pager"]
     bus="org.freedesktop.systemd1"
-    raw=command(prefix+["call",bus,"/org/freedesktop/systemd1",bus+".Manager","GetUnit","s",name],timeout=3)
+    raw=command(prefix+["call",bus,"/org/freedesktop/systemd1",bus+".Manager","LoadUnit","s",name],timeout=3)
     match=re.fullmatch(r'o "(/org/freedesktop/systemd1/unit/[A-Za-z0-9_]+)"\s*',raw or "")
     if not match:return None
     raw=command(prefix+["get-property",bus,match[1],bus+".Service","RuntimeMaxUSec"],timeout=3)
