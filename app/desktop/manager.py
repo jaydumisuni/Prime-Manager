@@ -15,6 +15,8 @@ from native_receipts import ReceiptJournal
 import sqlite3
 
 ROOT = Path(__file__).resolve().parent
+HELPER_MAX_BYTES = 16 * 1024 * 1024
+HELPER_READ_CHUNK = 65536
 NATIVE_RESULTS = frozenset({"SUCCESS","FAILED","DENIED","ALREADY_SATISFIED","NO_CHANGE","PARTIAL","UNKNOWN_FINAL_STATE","UNAVAILABLE","CANCELLED"})
 
 def decode_helper_output(stdout):
@@ -62,6 +64,7 @@ class ManagerWindow:
         self.job = None
         self.job_context = None
         self.job_timer = None
+        self.job_reader = None
         self.confirming = False
         self.instance = str(uuid.uuid4())
         self.process = None
@@ -197,6 +200,56 @@ class ManagerWindow:
         if timer is not None:
             GLib.source_remove(timer)
 
+    def cancel_job_reader(self):
+        reader=getattr(self,"job_reader",None)
+        self.job_reader=None
+        if reader is not None:
+            reader["cancel"].cancel()
+            reader["bytes"].clear()
+
+    def read_helper_chunk(self, process, reader):
+        if self.process != process or self.job_reader is not reader:
+            return
+        # Read at most one bounded chunk beyond the accepted byte limit.
+        remaining=getattr(self,"helper_max_bytes",HELPER_MAX_BYTES)-len(reader["bytes"])
+        reader["stream"].read_bytes_async(min(HELPER_READ_CHUNK,remaining+1),GLib.PRIORITY_DEFAULT,
+                                          reader["cancel"],self.on_helper_chunk,(process,reader))
+
+    def on_helper_chunk(self, stream, result, user_data):
+        process,reader=user_data
+        if self.process != process or self.job_reader is not reader:
+            return
+        try:
+            chunk=stream.read_bytes_finish(result).get_data()
+            if chunk:
+                if len(reader["bytes"])+len(chunk)>getattr(self,"helper_max_bytes",HELPER_MAX_BYTES):
+                    raise ValueError("Native helper byte limit")
+                reader["bytes"].extend(chunk)
+                self.read_helper_chunk(process,reader)
+            else:
+                process.wait_async(reader["cancel"],self.on_helper_wait,reader)
+        except Exception:
+            self.fail_helper_read(process)
+
+    def on_helper_wait(self, process, result, reader):
+        if self.process != process or self.job_reader is not reader:
+            return
+        try:
+            process.wait_finish(result)
+            stdout=reader["bytes"].decode("utf-8","strict")
+            successful=process.get_successful()
+        except Exception:
+            self.fail_helper_read(process)
+            return
+        self.finish_result(process,stdout,successful)
+
+    def fail_helper_read(self, process):
+        if self.process != process:
+            return
+        # force_exit targets this disposable helper, never the managed target.
+        process.force_exit()
+        self.finish_result(process,"",False)
+
     def job_deadline(self, process):
         if self.process != process:
             return False
@@ -204,6 +257,7 @@ class ManagerWindow:
         mode,self.job=self.job,None
         context,self.job_context=self.job_context,None
         self.process=None
+        self.cancel_job_reader()
         process.force_exit()
         if not self.closed:
             if mode=="refresh":
@@ -229,12 +283,15 @@ class ManagerWindow:
             self.job = mode
             self.job_context = context
             self.process = Gio.Subprocess.new(args,
-                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE)
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE)
             launched=True
             self.job_timer=GLib.timeout_add(getattr(self,"job_deadline_ms",35000),self.job_deadline,self.process)
-            self.process.communicate_utf8_async(None, None, self.on_result, None)
+            reader={"stream":self.process.get_stdout_pipe(),"cancel":Gio.Cancellable(),"bytes":bytearray()}
+            self.job_reader=reader
+            self.read_helper_chunk(self.process,reader)
         except Exception:
             self.clear_job_timer()
+            self.cancel_job_reader()
             if self.process is not None:
                 self.process.force_exit()
             self.process = None
@@ -247,18 +304,18 @@ class ManagerWindow:
             else:
                 self.native_reply(self.record_result(context,{**(context or {}), "result": "UNKNOWN_FINAL_STATE" if launched and mode=="action" else "UNAVAILABLE", "reason": "Native helper start or response registration failed"}))
 
-    def on_result(self, process, result, _data):
+    def finish_result(self, process, stdout, successful):
         if self.process != process:
             return
         self.clear_job_timer()
+        self.cancel_job_reader()
         mode, self.job = self.job, None
         context, self.job_context = self.job_context, None
         self.process = None
         if self.closed:
             return
         try:
-            _, stdout, _stderr = process.communicate_utf8_finish(result)
-            if not process.get_successful() or len(stdout) > 16 * 1024 * 1024:
+            if not successful or len(stdout) > HELPER_MAX_BYTES:
                 raise ValueError("reader failed")
             data = decode_helper_output(stdout)
             if mode == "refresh":
@@ -289,6 +346,7 @@ class ManagerWindow:
     def close(self, *_args):
         self.closed = True
         self.clear_job_timer()
+        self.cancel_job_reader()
         if self.process is not None:
             self.process.force_exit()
             self.process = None
