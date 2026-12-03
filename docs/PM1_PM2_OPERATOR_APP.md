@@ -82,3 +82,18 @@ The enumerated hotplug, thermal/DRM, telemetry, history, pressure/observer and d
 ### Native desktop transition follow-up
 
 Source a99ccae8e63f0b275a0b9b7f5e519c4a2505fe8c corrects same-row service activation replacement and source/client/provider transition continuity. The actual native desktop on a disposable Xvfb display passed 23 selection/lifecycle assertions plus an independent no-native-request check. The expanded Director-led campaign passed 81/81 replay, 81/81 reordered and 87/87 holdout (249 executions, 87 distinct checks). The three Tenfold workers completed sequentially, Ptah saved the receipt, exact rerun reproduced all three result files byte-for-byte, and SRG approved the campaign with no actionable findings. The existing qualification ledger contains the source bindings, individual desktop results and hashes. This closes the enumerated desktop transition fixture gap, not physical device transitions or full PM1.5.
+
+### X-Ray native-host donor assessment (2026-12-03)
+
+Source reviewed in TTG-Device-X-Ray's native-host worktree, committed generation bc47ca071814b47b32108da0b601053319ef5c55, including docs/native-host-hardware.md, host_hardware.py, host_live.py, host_firmware.py and host_detail.py. This is a candidate development branch, not a released runtime dependency. The preceding KRATOS report native-host-interrupt-20261203.json is generation-bound to 4ec9f9b119464f2f40cdd9db2b46940b5f4bfc02d929d0dd21c0a87e8c978a8c, not the later memory-timing source. No raw host reports copied into this repository.
+
+Manager now reports live SMBIOS chassis/board/BIOS context and independently distinguishes OS-visible battery, complete enumeration with none observed, and unknown coverage. Desktop expectation is not physical absence proof, and a desktop can still have power supplies/battery devices reported. KRATOS: SMBIOS 3 Desktop, HP 290 G4 Microtower PC, board 8948, AMI F.40, no OS-visible battery. Fan sensor absence is a separate observation, not a consequence of desktop form factor.
+
+Recommended donor scope for subsequent qualification:
+- Board/BIOS, CPU package/core topology, device paths and driver bindings: share compatible read-only observation semantics; Manager retains its own live source identities.
+- SMBIOS memory inventory and direct SPD/factory timing: preserve firmware-rated, configured, CRC-verified factory and actual controller values separately; no physical slot inference. X-Ray's latest documented real scan covers one direct SPD endpoint of two populated slots.
+- PCI/MSI/IRQ/IOMMU, ACPI/Devicetree resource topology and display joins: explicit selected detail/diagnostics, not repeated full scans. Firmware declarations and OS allocations remain distinct.
+- Cross-platform Windows and Catalina adapters and ARM64 guest proofs: reusable donor reference for future standalone backends, not automatic Manager acceptance.
+- Typed evidence frontier and source-bound snapshots: preserve unavailable, partial, stale and observed distinctions. No whole X-Ray scan on Manager refresh, no raw hardware access or privilege expansion, no dependency on X-Ray being installed, and no copying unqualified donor capabilities into a live measurement.
+
+X-Ray does not replace Manager's process/service/cgroup effect authority, runtime histories, or independent readbacks. SMART/quotas, GPU/network workload policy, complete crash history and startup impact still require their own native implementation/proofs; the donor assessment does not close those gates. Further shared provider design remains a proposal, not an adopted runtime architecture.
