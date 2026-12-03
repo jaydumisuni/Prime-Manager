@@ -26,6 +26,12 @@ class ResourceContract(unittest.TestCase):
                     ("IOReadBandwidthMax","/etc/passwd 10")]:
             with self.subTest(key=k,value=v),self.assertRaises(ValueError):
                 native.resource_request(k,v)
+    def test_runtime_duration_typed_contract(self):
+        self.assertEqual(native.runtime_request("2"),("2s","2000000"))
+        self.assertEqual(native.runtime_request("max"),("infinity","18446744073709551615"))
+        for value in ("0","-1","1.5","1s","1;false","99999999999999"):
+            with self.assertRaises(ValueError):native.runtime_request(value)
+
     def test_kernel_readback_not_command_success(self):
         self.assertTrue(native.resource_matches("CPUQuota",25,"25000 100000"))
         self.assertFalse(native.resource_matches("CPUQuota",25,"max 100000"))

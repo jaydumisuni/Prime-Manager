@@ -148,6 +148,8 @@ class ManagerWindow:
                     dialog.format_secondary_text(target + ("\n"+property_name+" = "+value if operation in {"set-resource","set-priority","set-affinity"} else "") + "\nThe native backend will recheck the selected target.")
                     if target.startswith("activation:") and operation=="start-activation":
                         dialog.format_secondary_text(target+"\nStarting this trigger may activate its associated service. The native backend will recheck the selected target.")
+                    if operation=="set-resource" and property_name=="RuntimeMaxSec":
+                        dialog.format_secondary_text(target+"\nRuntime duration = "+value+"\nEdit the temporary systemd definition; no restart is requested. This can limit the service on its next activation.")
                     self.confirming = True
                     try:
                         accepted = dialog.run() == Gtk.ResponseType.OK

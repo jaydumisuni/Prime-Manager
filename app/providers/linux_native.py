@@ -449,7 +449,75 @@ def resource_matches(key,expected,raw):
     except (ValueError,TypeError):
         return False
 
+RUNTIME_DROPIN="90-prime-manager-runtime.conf"
+RUNTIME_HEADER="# Prime Manager runtime duration v1"
+def runtime_request(value):
+    if value=="max":return "infinity","18446744073709551615"
+    if not isinstance(value,str) or not re.fullmatch(r"[1-9][0-9]{0,12}",value):
+        raise ValueError("Use positive whole seconds or max")
+    micros=int(value)*1000000
+    if micros>=2**64-1:raise ValueError("Duration outside native range")
+    return value+"s",str(micros)
+
+def runtime_readback(scope,name):
+    prefix=["busctl",* (["--user"] if scope=="user" else ["--system"]),"--no-pager"]
+    bus="org.freedesktop.systemd1"
+    raw=command(prefix+["call",bus,"/org/freedesktop/systemd1",bus+".Manager","GetUnit","s",name],timeout=3)
+    match=re.fullmatch(r'o "(/org/freedesktop/systemd1/unit/[A-Za-z0-9_]+)"\s*',raw or "")
+    if not match:return None
+    raw=command(prefix+["get-property",bus,match[1],bus+".Service","RuntimeMaxUSec"],timeout=3)
+    match=re.fullmatch(r"t ([0-9]{1,20})\s*",raw or "")
+    return match[1] if match and int(match[1])<2**64 else None
+
+def runtime_basis(values):
+    # The Manager drop-in is the intended change. Every other observed
+    # definition component must remain unchanged.
+    rest=[p for p in values.get("DropInPaths","").split() if Path(p).name!=RUNTIME_DROPIN]
+    return unit_definition_revision({**values,"DropInPaths":" ".join(rest)})
+
+def runtime_duration_action(target,value):
+    result={"id":str(uuid.uuid4()),"target":target,"operation":"set-resource","property":"RuntimeMaxSec",
+            "requested":value,"observed":utc(),"result":"UNAVAILABLE"}
+    submitted=False
+    try:
+        setting,expected=runtime_request(value)
+        scope,name=parse_unit(target)
+        before=unit_records(scope,[name]).get(name,{})
+        if unit_token(scope,before)!=target or before.get("Type")=="oneshot":
+            return {**result,"reason":"Selected service changed or runtime duration does not apply to oneshot"}
+        previous=runtime_readback(scope,name)
+        if previous is None:return {**result,"reason":"Exact native runtime-duration readback unavailable"}
+        result["before"]=previous
+        basis=runtime_basis(before)
+        if basis is None:return {**result,"reason":"Service definition unavailable"}
+        # Do not replace an unrelated override using our reserved filename.
+        for path in before.get("DropInPaths","").split():
+            if Path(path).name==RUNTIME_DROPIN:
+                content=read(path,4096)
+                if not content or not re.fullmatch(re.escape(RUNTIME_HEADER)+r"\n\[Service\]\nRuntimeMaxSec=(?:infinity|[1-9][0-9]{0,12}s)",content):
+                    return {**result,"reason":"Existing runtime override is not Manager's typed duration file"}
+        if unit_token(scope,unit_records(scope,[name]).get(name,{}))!=target:
+            return {**result,"reason":"Service changed before definition edit"}
+        submitted=True
+        reply=subprocess.run(unit_prefix(scope)+["--runtime","--stdin","--drop-in="+RUNTIME_DROPIN,"edit","--",name],
+            input=(RUNTIME_HEADER+"\n[Service]\nRuntimeMaxSec="+setting+"\n").encode(),
+            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=12,check=False)
+        after=unit_records(scope,[name]).get(name,{})
+        readback=runtime_readback(scope,name)
+        final=unit_records(scope,[name]).get(name,{})
+        verified=(reply.returncode==0 and after.get("Id")==name and after.get("NeedDaemonReload")=="no" and
+            runtime_basis(after)==basis and after.get("InvocationID")==before.get("InvocationID") and
+            after.get("ActiveState")==before.get("ActiveState") and
+            any(Path(p).name==RUNTIME_DROPIN for p in after.get("DropInPaths","").split()) and
+            readback==expected and unit_token(scope,after) is not None and unit_token(scope,final)==unit_token(scope,after))
+        return {**result,"result":"SUCCESS" if verified else "UNKNOWN_FINAL_STATE",
+                "reason":"Runtime definition limit observed; no restart requested; enforcement qualified on next activation" if verified else "Runtime definition edit or exact readback not confirmed",
+                "readback":readback,"scope":"RUNTIME_DEFINITION_MICROSECONDS","observed":utc()}
+    except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
+        return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "UNAVAILABLE","reason":str(exc)}
+
 def resource_action(target,property_name,value):
+    if property_name=="RuntimeMaxSec":return runtime_duration_action(target,value)
     result={"id":str(uuid.uuid4()),"target":target,"operation":"set-resource","property":property_name,
             "requested":value,"observed":utc(),"result":"UNAVAILABLE"}
     submitted=False
@@ -527,7 +595,7 @@ def service_detail(target):
     history=service_history(scope,name)
     sections=[
         {"title":"Runtime duration","state":"PARTIAL" if current.get("RuntimeMaxUSec") else "UNAVAILABLE",
-         "reason":"Existing runtime duration is observable; live mutation is not supported by this systemd resource adapter",
+         "reason":"Runtime definition control uses native systemd edit, separate from cgroup mutation; enforcement on next activation must be verified",
          "facts":{"Service runtime limit":current.get("RuntimeMaxUSec")}},
         {"title":"Local cgroup constraints","state":"PARTIAL" if local else "UNAVAILABLE","reason":"Local kernel values; ancestor constraints may be stronger","facts":local},
         {"title":"Service definition and activation","state":"PARTIAL","reason":"systemd reported properties","facts":current},
@@ -634,6 +702,10 @@ def systemd_inventory(optional_allowed=lambda:True):
                 service["resource_choices"]=choices
                 service["resource_local"]=local
                 service["freezer"]=bool(group_path(facts) and (group_path(facts)/"cgroup.freeze").exists())
+            if service["target"] and facts.get("Type") not in {None,"","oneshot"}:
+                service.setdefault("resource_choices",[]).append({"property":"RuntimeMaxSec",
+                    "label":"Runtime duration (seconds or max; runtime definition, no restart)","current":facts.get("RuntimeMaxUSec")})
+
     # Startup inventory is supplemental: collect both scopes' service
     # descriptors first, and never start optional commands after the budget.
     for scope, flags in (("system", []), ("user", ["--user"])):
