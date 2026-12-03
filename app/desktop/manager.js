@@ -12,6 +12,7 @@ let selectionSnapshot=null,nativePending=false,nativeReply=null,nativeDetails=ne
 const nativeHistory=new Map();
 let nativeSourceIdentity=null,nativeLastClock=null;
 const nativeMode=()=>view?.source.transport?.kind==="LINUX_NATIVE";
+const sourceIdentity=v=>JSON.stringify([v?.source?.host?.id,v?.source?.host?.generation,v?.source?.transport?.kind,v?.source?.transport?.socket,v?.clientInstance]);
 const hidden=()=>columnsByPage.get(page)??new Set();
 function request(){
  if(paused||pending||nativePending)return;
@@ -143,8 +144,12 @@ window.managerCopyResult=function(ok){if($('#copy-status'))$('#copy-status').tex
 
 function updateNative(payload,previous){
  const sample=payload.nativeSample,prior=previous?.nativeSample;
- if(!sample)return;
- const identity=JSON.stringify([payload.source.host?.id,sample.boot,payload.source.transport?.kind]);
+ if(!sample){
+  nativeHistory.clear();nativeLastClock=null;nativeSourceIdentity=null;
+  nativeDetails.clear();operationLog=[];
+  return;
+ }
+ const identity=sourceIdentity(payload);
  const sameSource=nativeSourceIdentity===identity;
  if(!sameSource){nativeHistory.clear();nativeDetails.clear();operationLog=[];nativeLastClock=null;}
  const transition=nativeClockTransition(sample.clock,nativeLastClock);
@@ -243,13 +248,19 @@ window.managerReceive=function(payload){
    columnsByPage.delete(n);if(page===n){sort=null;offset=0;selected=null;selectionSnapshot=null;deepOffsets.clear();}
   }
  }
- if(view?.source.host?.id!==payload.source.host?.id||view?.source.host?.generation!==payload.source.host?.generation){selected=null;selectionSnapshot=null;deepOffsets.clear();nativeDetails.clear();}
+ if(sourceIdentity(view)!==sourceIdentity(payload)){
+  selected=null;selectionSnapshot=null;deepOffsets.clear();nativeDetails.clear();nativeReply=null;
+ }
  if(selected){
   const current=payload.pages[page]?.rows.find(r=>r.id===selected);
-  if(current&&selectionSnapshot?.deviceObservation&&(!current.sourceInstance||current.sourceInstance!==selectionSnapshot.sourceInstance)){
-   selected=null;selectionSnapshot=null;deepOffsets.clear();
-  }else if(current&&selectionSnapshot?.nativeRevision!==current.nativeRevision){nativeDetails.delete(current.nativeTarget);selected=null;selectionSnapshot=null;deepOffsets.clear();}
-  else if(current)selectionSnapshot={...current,receipt:payload.receivedAt};
+  const old=selectionSnapshot;
+  const replaced=current&&old&&((old.deviceObservation&&(!current.sourceInstance||current.sourceInstance!==old.sourceInstance))||
+   old.nativeTarget!==current.nativeTarget||old.nativeRevision!==current.nativeRevision);
+  if(replaced){
+   nativeDetails.delete(old.nativeTarget);nativeDetails.delete(current.nativeTarget);
+   nativeReply=null;selected=null;selectionSnapshot=null;deepOffsets.clear();
+  }else if(current)selectionSnapshot={...current,receipt:payload.receivedAt};
+  else if(old?.nativeTarget){nativeDetails.delete(old.nativeTarget);nativeReply=null;deepOffsets.clear();}
  }
  // Preserve keyboard focus and ongoing search while refreshing.
  const active=document.activeElement;
