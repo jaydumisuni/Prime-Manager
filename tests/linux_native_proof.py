@@ -4,6 +4,8 @@ import fcntl
 import json
 import tempfile
 import os
+import socket
+import threading
 from pathlib import Path
 import subprocess
 import sys
@@ -40,6 +42,78 @@ class NativeProof(unittest.TestCase):
         self.assertEqual(detail["state"],"PARTIAL")
         self.assertTrue(any(s["title"]=="Threads" and s["rows"] for s in detail["sections"]))
         self.assertTrue(any(s["title"]=="Memory maps" for s in detail["sections"]))
+
+    def test_deep_thread_file_and_socket_observations(self):
+        stop=threading.Event()
+        started=threading.Event()
+        def worker():
+            started.set()
+            stop.wait(5)
+        thread=threading.Thread(target=worker,name="fixture-thread")
+        thread.start()
+        try:
+            self.assertTrue(started.wait(2))
+            with tempfile.TemporaryDirectory() as root, socket.socket() as listener, socket.socket(socket.AF_UNIX) as unix:
+                file=Path(root)/"removed.txt"
+                with file.open("x+b") as handle:
+                    handle.write(b"fixture")
+                    handle.flush()
+                    file.unlink()
+                    listener.bind(("127.0.0.1",0));listener.listen(1)
+                    unix.bind(str(Path(root)/"socket"));unix.listen(1)
+                    p=native.process(os.getpid(),native.boot(),{})
+                    result=native.deep_process(p["id"])
+                    sections={x["title"]:x for x in result["sections"]}
+                    threads=[r["values"] for r in sections["Threads"]["rows"]]
+                    observed=next(x for x in threads if x["TID"]==str(thread.native_id))
+                    raw=native.proc_stat(os.getpid(),thread.native_id)
+                    self.assertEqual(observed["Instance"],f"thread:{native.boot()}:{os.getpid()}:{p['start']}:{thread.native_id}:{raw['start']}")
+                    self.assertEqual(int(observed["CPU time (µs)"]),int(observed["CPU_ticks"])*1000000//native.CLK)
+                    rows=[r["values"] for r in sections["Open files / deleted-open files"]["rows"]]
+                    opened=next(r for r in rows if r["FD"]==str(handle.fileno()))
+                    self.assertEqual(opened["Inode"],str(os.fstat(handle.fileno()).st_ino))
+                    self.assertEqual(opened["Kernel deleted-path marker"],"Present")
+                    self.assertEqual(opened["Position"],"7")
+                    connections=[r["values"] for r in sections["Sockets / listeners"]["rows"]]
+                    tcp=next(x for x in connections if x["Inode"]==str(os.fstat(listener.fileno()).st_ino))
+                    self.assertEqual(tcp["Local"],"127.0.0.1:"+str(listener.getsockname()[1]))
+                    self.assertEqual(tcp["State"],"LISTEN")
+                    local=next(x for x in connections if x["Inode"]==str(os.fstat(unix.fileno()).st_ino))
+                    self.assertEqual(local["Local"],unix.getsockname())
+                    self.assertEqual(local["State"],"LISTEN")
+        finally:
+            stop.set()
+            thread.join(3)
+
+    def test_native_endpoint_decoding_and_replaced_thread(self):
+        loopback=int.from_bytes(socket.inet_pton(socket.AF_INET,"127.0.0.1"),sys.byteorder)
+        self.assertEqual(native.socket_endpoint(f"{loopback:08X}:0050"),"127.0.0.1:80")
+        ip6=socket.inet_pton(socket.AF_INET6,"::1")
+        raw="".join(f"{int.from_bytes(ip6[i:i+4],sys.byteorder):08X}" for i in range(0,16,4))
+        self.assertEqual(native.socket_endpoint(raw+":01BB",True),"[::1]:443")
+        self.assertIsNone(native.socket_endpoint("bad"))
+        a={"pid":42,"start":1,"name":"old","state":"S","ticks":7,"nice":0}
+        with patch.object(native,"proc_stat",side_effect=[a,{**a,"start":2}]),patch.object(native,"kv",return_value={}):
+            self.assertEqual(native.thread_observations(1,1,["42"]),[])
+
+    def test_bounded_command_output_and_deadline(self):
+        with patch.object(native,"MAX_TEXT",1024):
+            self.assertEqual(native.command([sys.executable,"-c","print('ok')"]),"ok\n")
+            self.assertIsNone(native.command([sys.executable,"-c","print('x'*2048)"]))
+            self.assertIsNone(native.command([sys.executable,"-c","import time;time.sleep(2)"],timeout=.1))
+
+    def test_service_history_keeps_boot_and_invocation_separate(self):
+        b=native.boot().replace("-","")
+        events=[{"_BOOT_ID":b,"__CURSOR":"cursor-1","__REALTIME_TIMESTAMP":"9007199254740993","_SYSTEMD_INVOCATION_ID":"older"},
+                {"_BOOT_ID":"different","__CURSOR":"cursor-2"},
+                {"_BOOT_ID":b,"__CURSOR":"cursor-3","_SYSTEMD_INVOCATION_ID":["invalid"]}]
+        with patch.object(native,"command",return_value="\n".join(json.dumps(e) for e in events)) as call:
+            history=native.service_history("user","fixture.service")
+        self.assertIn("--user-unit=fixture.service",call.call_args.args[0])
+        self.assertEqual(len(history["rows"]),2)
+        self.assertEqual(history["rows"][0]["values"]["Realtime (µs)"],"9007199254740993")
+        self.assertEqual(history["rows"][0]["values"]["Invocation"],"older")
+        self.assertIsNone(history["rows"][1]["values"]["Invocation"])
 
     def test_stale_target_and_invalid_scope(self):
         s=native.proc_stat(os.getpid())

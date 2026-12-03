@@ -136,7 +136,15 @@ function inspector(d){
 }
 window.managerNativeReply=function(reply){
  nativePending=false;nativeReply=reply;
- if(reply?.sections&&reply.target){nativeDetails.clear();nativeDetails.set(reply.target,reply.sections.map(x=>({...x,reason:(x.reason??'Native detail')+' · Observation '+(reply.observed??'time unavailable')})));}
+ if(reply?.sections&&reply.target){
+  const previous=nativeDetails.get(reply.target)?.find(x=>x.title==='Threads');
+  nativeDetails.clear();
+  nativeDetails.set(reply.target,reply.sections.map(x=>{
+   const detail=x.title==='Threads'&&Array.isArray(x.rows)?nativeThreadRates(x,previous):x;
+   return {...detail,reason:(x.reason??'Native detail')+' · Observation '+(reply.observed??'time unavailable')+
+    (x.title==='Threads'?' · Refresh deep inspection for a second thread CPU sample':'')};
+  }));
+ }
  else if(reply?.operation){nativeDetails.delete(reply.target);operationLog.push(reply);if(operationLog.length>128)operationLog.shift();}
  if(view){render();if(reply?.operation)request();}
 };

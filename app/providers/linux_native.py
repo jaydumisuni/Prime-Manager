@@ -18,6 +18,7 @@ import signal
 import socket
 import stat
 import subprocess
+import sys
 import time
 import uuid
 
@@ -157,16 +158,30 @@ def process(pid, b, accounts):
     return a
 
 def command(args, timeout=2):
-    # Fixed internal call sites, never user-supplied command strings.
+    # Fixed internal call sites. Bound bytes while collecting, not afterward.
+    deadline=time.monotonic()+timeout
+    child=None
     try:
-        result = subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                stderr=subprocess.DEVNULL, timeout=timeout, check=False,
-                                env={**os.environ, "LC_ALL":"C", "SYSTEMD_COLORS":"0", "SYSTEMD_PAGER":""})
-        if result.returncode != 0 or len(result.stdout) > MAX_TEXT:
-            return None
-        return result.stdout.decode("utf-8", "replace")
-    except (OSError, subprocess.TimeoutExpired):
+        child=subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
+                               stderr=subprocess.DEVNULL,
+                               env={**os.environ,"LC_ALL":"C","SYSTEMD_COLORS":"0","SYSTEMD_PAGER":""})
+        data=bytearray()
+        while True:
+            left=deadline-time.monotonic()
+            if left<=0 or not select.select([child.stdout],[],[],left)[0]:
+                return None
+            chunk=os.read(child.stdout.fileno(),min(65536,MAX_TEXT-len(data)+1))
+            if not chunk:break
+            if len(data)+len(chunk)>MAX_TEXT:return None
+            data.extend(chunk)
+        if child.wait(timeout=max(0,deadline-time.monotonic()))!=0:return None
+        return data.decode("utf-8","replace")
+    except (OSError,subprocess.TimeoutExpired):
         return None
+    finally:
+        if child is not None:
+            if child.poll() is None:child.kill();child.wait()
+            child.stdout.close()
 
 UNIT_FIELDS=("Id","LoadState","ActiveState","SubState","InvocationID","FragmentPath","DropInPaths",
              "NeedDaemonReload","UnitFileState","MainPID","NRestarts","Result","Requires","Wants","After","Type",
@@ -179,10 +194,10 @@ def unit_prefix(scope):
         raise ValueError("Unsupported service scope")
     return ["systemctl",*(["--user"] if scope=="user" else []),"--no-pager","--no-ask-password"]
 
-def unit_records(scope,names):
+def unit_records(scope,names,fields=UNIT_FIELDS):
     if not names:
         return {}
-    raw=command(unit_prefix(scope)+["show","--property="+",".join(UNIT_FIELDS),"--",*names],timeout=3)
+    raw=command(unit_prefix(scope)+["show","--property="+",".join(fields),"--",*names],timeout=3)
     result={}
     for block in (raw or "").split("\n\n"):
         values=dict(line.split("=",1) for line in block.splitlines() if "=" in line)
@@ -404,20 +419,65 @@ def resource_action(target,property_name,value):
     except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
         return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "UNAVAILABLE","reason":str(exc)}
 
+SERVICE_DETAIL_FIELDS=("Id","User","Group","DynamicUser","Type","ExecMainCode","ExecMainStatus",
+    "ExecMainStartTimestampMonotonic","ExecMainExitTimestampMonotonic","ActiveEnterTimestampMonotonic",
+    "InactiveEnterTimestampMonotonic","TriggeredBy","Triggers","PartOf","BindsTo","Before","Requisite",
+    "Conflicts","RequiredBy","WantedBy","CPUUsageNSec","MemoryCurrent","MemoryPeak","TasksCurrent",
+    "IOReadBytes","IOWriteBytes","OOMPolicy","OOMScoreAdjust","NRestarts","Result","InvocationID")
+
+def service_history(scope,name):
+    # Selected service only, current boot only. No invocation attribution
+    # inferred from a unit name; each event retains its own source identifier.
+    unit_flag="--user-unit=" if scope=="user" else "--unit="
+    args=["journalctl","--no-pager","--quiet","--boot","--lines=64","--output=json",
+          "--output-fields=MESSAGE_ID,PRIORITY,_SYSTEMD_INVOCATION_ID",unit_flag+name]
+    if scope=="user":args.insert(1,"--user")
+    raw=command(args,timeout=3)
+    rows=[]
+    for line in (raw or "").splitlines()[:64]:
+        try:event=json.loads(line)
+        except (ValueError,TypeError):continue
+        if not isinstance(event,dict) or event.get("_BOOT_ID")!=(boot() or "").replace("-",""):continue
+        cursor=event.get("__CURSOR")
+        if not isinstance(cursor,str) or not cursor or len(cursor)>4096:continue
+        def field(k):
+            value=event.get(k)
+            return value if isinstance(value,str) and len(value)<=4096 else None
+        rows.append({"id":cursor,"values":{"Realtime (µs)":field("__REALTIME_TIMESTAMP"),
+                     "Boot monotonic (µs)":field("__MONOTONIC_TIMESTAMP"),"Invocation":field("_SYSTEMD_INVOCATION_ID"),
+                     "Message ID":field("MESSAGE_ID"),"Priority":field("PRIORITY")}})
+    return {"title":"Activation history","state":"PARTIAL" if rows else "UNAVAILABLE",
+            "reason":"Bounded journal metadata, current boot, selected unit; not a complete activation or crash history",
+            "columns":["Realtime (µs)","Boot monotonic (µs)","Invocation","Message ID","Priority"],"rows":rows}
+
 def service_detail(target):
     scope,name=parse_unit(target)
     current=unit_records(scope,[name]).get(name,{})
     if unit_token(scope,current)!=target:
         return {"target":target,"state":"UNAVAILABLE","reason":"Service changed","sections":[]}
     local, choices=group_facts(current)
-    return {"target":target,"state":"PARTIAL","observed":utc(),"sections":[
+    extra=unit_records(scope,[name],SERVICE_DETAIL_FIELDS).get(name,{})
+    if extra.get("InvocationID")!=current.get("InvocationID"):extra={}
+    history=service_history(scope,name)
+    sections=[
         {"title":"Runtime duration","state":"PARTIAL" if current.get("RuntimeMaxUSec") else "UNAVAILABLE",
          "reason":"Existing runtime duration is observable; live mutation is not supported by this systemd resource adapter",
          "facts":{"Service runtime limit":current.get("RuntimeMaxUSec")}},
         {"title":"Local cgroup constraints","state":"PARTIAL" if local else "UNAVAILABLE","reason":"Local kernel values; ancestor constraints may be stronger","facts":local},
         {"title":"Service definition and activation","state":"PARTIAL","reason":"systemd reported properties","facts":current},
-        {"title":"Dependencies / failure graph","state":"PARTIAL","reason":"Reported dependencies, not inferred failure causality",
-         "facts":{k:current.get(k) for k in ("Requires","Wants","After","Result")}}]}
+        {"title":"Dependencies / failure graph","state":"PARTIAL","reason":"Reported dependency edges, not inferred failure causality",
+         "facts":{k:current.get(k) for k in ("Requires","Wants","After","Result")}|{k:extra[k] for k in ("Before","PartOf","BindsTo","Requisite","Conflicts","RequiredBy","WantedBy","TriggeredBy","Triggers") if k in extra}},
+        {"title":"Activation and exit accounting","state":"PARTIAL" if extra else "UNAVAILABLE",
+         "reason":"Selected systemd activation; native exit code/status, monotonic timestamps and restart count; not inferred process history",
+         "facts":{k:extra[k] for k in ("InvocationID","Type","ExecMainCode","ExecMainStatus","ExecMainStartTimestampMonotonic","ExecMainExitTimestampMonotonic","ActiveEnterTimestampMonotonic","InactiveEnterTimestampMonotonic","NRestarts","Result","OOMPolicy","OOMScoreAdjust") if k in extra}},
+        {"title":"Resource attribution","state":"PARTIAL" if extra else "UNAVAILABLE",
+         "reason":"Systemd accounting for the selected service; not exclusive application ownership or startup-only cost",
+         "facts":{k:extra[k] for k in ("CPUUsageNSec","MemoryCurrent","MemoryPeak","TasksCurrent","IOReadBytes","IOWriteBytes","User","Group","DynamicUser") if k in extra and extra[k] not in ("","[not set]","18446744073709551615")}},
+        history]
+    after=unit_records(scope,[name]).get(name,{})
+    if unit_token(scope,after)!=target:
+        return {"target":target,"state":"UNAVAILABLE","reason":"Service changed during inspection","sections":[]}
+    return {"target":target,"state":"PARTIAL","observed":utc(),"sections":sections}
 
 def service_action(target,operation):
     verbs={"start-service":"start","stop-service":"stop","restart-service":"restart",
@@ -893,6 +953,80 @@ def scheduling_action(target,operation,value,revision=None):
         if fd is not None:
             os.close(fd)
 
+def socket_endpoint(raw, ipv6=False):
+    """Decode Linux procfs native-endian 32-bit address words."""
+    try:
+        address,port=raw.split(":")
+        if len(address)!=(32 if ipv6 else 8) or not re.fullmatch(r"[0-9a-fA-F]+",address) or not re.fullmatch(r"[0-9a-fA-F]{4}",port):
+            return None
+        packed=b"".join(int(address[i:i+8],16).to_bytes(4,sys.byteorder) for i in range(0,len(address),8))
+        ip=socket.inet_ntop(socket.AF_INET6 if ipv6 else socket.AF_INET,packed)
+        return ("["+ip+"]" if ipv6 else ip)+":"+str(int(port,16))
+    except (ValueError,OSError):
+        return None
+
+def thread_observations(pid,start,names):
+    rows=[]
+    b=boot()
+    for name in names:
+        if not name.isascii() or not name.isdecimal():
+            continue
+        t=proc_stat(pid,name)
+        sampled=str(time.monotonic_ns())
+        if not t or str(t["pid"])!=name:
+            continue
+        status=kv(PROC/str(pid)/"task"/name/"status")
+        again=proc_stat(pid,name)
+        if not again or again["pid"]!=t["pid"] or again["start"]!=t["start"]:
+            continue
+        rows.append({"TID":name,"Instance":f"thread:{b}:{pid}:{start}:{name}:{t['start']}",
+                     "Name":t["name"],"State":t["state"],"CPU_ticks":str(t["ticks"]),
+                     "CPU time (µs)":str(t["ticks"]*1000000//CLK),"Sample clock (ns)":sampled,"Clock ticks/sec":str(CLK),
+                     "Nice":str(t["nice"]),"Affinity":status.get("Cpus_allowed_list")})
+    return rows
+
+def fd_observations(path,names):
+    result=[]
+    for n in names:
+        if not n.isascii() or not n.isdecimal():
+            continue
+        value=link(path/"fd"/n)
+        if value is None:continue
+        info=kv(path/"fdinfo"/n)
+        if link(path/"fd"/n)!=value:continue
+        # fdinfo is source evidence; do not reopen the underlying object.
+        result.append({"FD":n,"Path":value,"Mount ID":info.get("mnt_id"),"Inode":info.get("ino"),
+                       "Position":info.get("pos"),"Flags (octal)":info.get("flags"),
+                       "Kernel deleted-path marker":"Present" if value.endswith(" (deleted)") else None})
+    return result
+
+def owned_socket_rows(path,sockets):
+    result=[]
+    for proto in ("tcp","tcp6","udp","udp6"):
+        raw=read(path/"net"/proto)
+        for line in (raw or "").splitlines()[1:]:
+            parts=line.split()
+            if len(parts)>9 and parts[9] in sockets and len(result)<1024:
+                local=socket_endpoint(parts[1],proto.endswith("6"))
+                remote=socket_endpoint(parts[2],proto.endswith("6"))
+                states={"01":"ESTABLISHED","02":"SYN_SENT","03":"SYN_RECV","04":"FIN_WAIT1","05":"FIN_WAIT2",
+                        "06":"TIME_WAIT","07":"CLOSE","08":"CLOSE_WAIT","09":"LAST_ACK","0A":"LISTEN","0B":"CLOSING","0C":"NEW_SYN_RECV"}
+                result.append({"Protocol":proto,"Local":local,"Remote":remote,
+                    "State":states.get(parts[3]) if proto.startswith("tcp") else None,
+                    "State (kernel hex)":parts[3],"Inode":parts[9]})
+    raw=read(path/"net/unix")
+    for line in (raw or "").splitlines()[1:]:
+        parts=line.split(None,7)
+        if len(parts)>=7 and parts[6] in sockets and len(result)<1024:
+            result.append({"Protocol":"unix","Local":parts[7] if len(parts)>7 else None,"Remote":None,
+                           "State":"LISTEN" if integer_hex(parts[3]) is not None and integer_hex(parts[3])&0x10000 else None,
+                           "State (kernel hex)":parts[5],"Inode":parts[6]})
+    return result
+
+def integer_hex(value):
+    try:return int(value,16)
+    except (ValueError,TypeError):return None
+
 def deep_process(target):
     pid,start=parse_target(target)
     before=proc_stat(pid)
@@ -907,22 +1041,19 @@ def deep_process(target):
                              reason="Native source; bounded observation",columns=columns,
                              rows=[dict(id=str(n),values=row) for n,row in enumerate(records)]))
     names,complete=entries(path/"task",1024)
-    threads=[]
-    for name in names:
-        if name.isdecimal() and (t:=proc_stat(pid,name)):
-            threads.append(dict(TID=name,Instance=str(t["start"]),Name=t["name"],State=t["state"],CPU_ticks=str(t["ticks"])))
-    table("Threads",["TID","Instance","Name","State","CPU_ticks"],threads,complete)
+    threads=thread_observations(pid,start,names)
+    table("Threads",["TID","Instance","Name","State","CPU_ticks","CPU time (µs)","Nice","Affinity"],threads,complete)
     names,complete=entries(path/"fd",1024)
-    table("Open files / deleted-open files",["FD","Path"],[{"FD":n,"Path":v} for n in names if (v:=link(path/"fd"/n)) is not None],complete)
+    fds=fd_observations(path,names)
+    table("Open files / deleted-open files",["FD","Path","Mount ID","Inode","Position","Flags (octal)","Kernel deleted-path marker"],fds,complete)
     sockets=set()
-    for n in names:
-        value=link(path/"fd"/n)
-        match=re.fullmatch(r"socket:\[([0-9]+)\]",value or "")
-        if match:
-            sockets.add(match[1])
+    for entry in fds:
+        match=re.fullmatch(r"socket:\[([0-9]+)\]",entry["Path"])
+        if match:sockets.add(match[1])
     # Explicit deep inspection only. Existing DRM client fdinfo is read
     # without opening a GPU device. Duplicated descriptors share a client.
     gpu_clients={}
+    gpu_memory={}
     for n in names:
         value=link(path/"fd"/n)
         if not re.fullmatch(r"/dev/dri/(?:card|renderD)[0-9]+",value or ""):
@@ -935,6 +1066,13 @@ def deep_process(target):
             continue
         key=(driver,device,client)
         for field,counter in raw.items():
+            if field.startswith(("drm-memory-","drm-total-","drm-resident-","drm-shared-","drm-active-","drm-purgeable-")) and re.fullmatch(r"[0-9]+ (?:B|KiB|MiB)",counter):
+                amount,unit=counter.split()
+                count=int(amount)*{"B":1,"KiB":1024,"MiB":1048576}[unit]
+                k=(*key,field)
+                previous=gpu_memory.get(k)
+                if previous is None or count>int(previous["Bytes"]):
+                    gpu_memory[k]={"Driver":driver,"Device":device,"Client":client,"Metric":field,"Bytes":str(count)}
             if field.startswith("drm-engine-") and re.fullmatch(r"[0-9]+ ns",counter):
                 engine=field.removeprefix("drm-engine-")
                 k=(*key,engine)
@@ -943,15 +1081,13 @@ def deep_process(target):
                 if old is None or int(value)>int(old["Engine time (ns)"]):
                     gpu_clients[k]={"Driver":driver,"Device":device,"Client":client,"Engine":engine,"Engine time (ns)":value}
     table("GPU client engine time",["Driver","Device","Client","Engine","Engine time (ns)"],list(gpu_clients.values()))
-    connections=[]
-    for proto in ("tcp","tcp6","udp","udp6"):
-        raw=read(path/"net"/proto)
-        for line in (raw or "").splitlines()[1:]:
-            parts=line.split()
-            if len(parts)>9 and parts[9] in sockets and len(connections)<1024:
-                connections.append({"Protocol":proto,"Local (kernel hex)":parts[1],
-                                    "Remote (kernel hex)":parts[2],"State (kernel hex)":parts[3],"Inode":parts[9]})
-    table("Sockets / listeners",["Protocol","Local (kernel hex)","Remote (kernel hex)","State (kernel hex)","Inode"],connections)
+    table("GPU client memory accounting",["Driver","Device","Client","Metric","Bytes"],list(gpu_memory.values()))
+    connections=owned_socket_rows(path,sockets)
+    # Revalidate socket ownership after namespace table collection. These
+    # are socket associations, not byte-accounting or exclusive ownership.
+    still_owned={m[1] for n in names if (m:=re.fullmatch(r"socket:\[([0-9]+)\]",link(path/"fd"/n) or ""))}
+    connections=[r for r in connections if r["Inode"] in still_owned]
+    table("Sockets / listeners",["Protocol","Local","Remote","State","State (kernel hex)","Inode"],connections)
     maps=read(path/"maps",MAX_TEXT)
     table("Memory maps",["Mapping"],[{"Mapping":line} for line in (maps or "").splitlines()[:1024]],maps is not None)
     cgroup=read(path/"cgroup",16384)
