@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import time
 import os
 from pathlib import Path
 import shutil
@@ -304,6 +305,26 @@ class ManagerWindow:
             else:
                 self.native_reply(self.record_result(context,{**(context or {}), "result": "UNKNOWN_FINAL_STATE" if launched and mode=="action" else "UNAVAILABLE", "reason": "Native helper start or response registration failed"}))
 
+    def validate_native_refresh(self, data):
+        if data.get("schema")!="manager.desktop.view.v1":
+            raise ValueError("Unknown desktop view schema")
+        source=data["source"]
+        sample=data["nativeSample"]
+        if source["transport"]["kind"]!="LINUX_NATIVE" or sample["boot"]!=source["host"]["generation"]:
+            raise ValueError("Native source identity mismatch")
+        identity=(source["host"]["id"],sample["boot"])
+        raw=sample["clock"]
+        if not isinstance(raw,str) or not raw.isascii() or not raw.isdecimal() or len(raw)>20:
+            raise ValueError("Invalid native sample clock")
+        stamp=int(raw)
+        now=time.monotonic_ns()
+        if not 0<=now-stamp<=35_000_000_000:
+            raise ValueError("Native sample expired or not yet observed")
+        previous=getattr(self,"native_refresh_stamp",None)
+        if previous and previous[0]==identity and stamp<=previous[1]:
+            raise ValueError("Duplicate or stale native observation")
+        self.native_refresh_stamp=(identity,stamp)
+
     def finish_result(self, process, stdout, successful):
         if self.process != process:
             return
@@ -319,6 +340,7 @@ class ManagerWindow:
                 raise ValueError("reader failed")
             data = decode_helper_output(stdout)
             if mode == "refresh":
+                if self.backend=="linux":self.validate_native_refresh(data)
                 data["clientInstance"] = self.instance
                 self.native_targets = {r["nativeTarget"] for page in data["pages"].values()
                                        for r in page["rows"] if isinstance(r.get("nativeTarget"), str)}

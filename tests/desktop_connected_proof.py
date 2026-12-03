@@ -103,8 +103,7 @@ script = """(() => {
  const ignored=structuredClone(view);ignored.pages.Storage.rows=[];
  managerReceive(ignored);
  if(view.pages.Storage.rows.length!==81)throw Error('pause replaced view');
- q('#pause').click();
- q('#copy-detail').click();
+ q('#copy-report').click();
  return JSON.stringify({ready:true,network_labels:true,generation_state:true,page_count:81,selected_row:true,keyboard_window:true,large_inventory_rows:4096,search_focus:true,historical_selection:true,pause_preserved:true});
 })()"""
 def finish():
@@ -112,9 +111,12 @@ def finish():
 def copied():
     try:
         value = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text()
-        if not value or "/fixture/81" not in value or "fixture-g" not in value:
-            raise ValueError("clipboard text mismatch")
-        result["clipboard"] = True
+        report=json.loads(value)
+        assert report["schema"]=="manager.selection.report.v1"
+        assert report["observation"]=="HISTORICAL"
+        assert report["source"]["host"]==host and report["source"]["generation"]=="fixture-g"
+        assert report["receipt"] and "/fixture/81" in json.dumps(report["facts"])
+        result["json_report_clipboard"]=True
         event=Gdk.Event.new(Gdk.EventType.KEY_PRESS)
         event.keyval=Gdk.KEY_plus
         event.state=Gdk.ModifierType.CONTROL_MASK
@@ -130,8 +132,30 @@ def copied():
         result["read_only_requests"] = len(requests)
     except Exception as e:
         result["error"] = str(e)
+    if result.get("error"):
+        finish()
+    else:
+        window.web.evaluate_javascript("document.querySelector('#copy-detail').click(); true;", -1, None, None, None, copied_detail_start, None)
+    return False
+
+def copied_detail_start(web,res,_):
+    try:
+        assert web.evaluate_javascript_finish(res).to_boolean()
+        GLib.timeout_add(300,copied_detail)
+    except Exception as e:
+        result["error"]=str(e)
+        finish()
+
+def copied_detail():
+    try:
+        value=Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text()
+        assert value and "/fixture/81" in value and "fixture-g" in value and "PAUSED DISPLAY" in value
+        result["clipboard"]=True
+    except Exception as e:
+        result["error"]=str(e)
     finish()
     return False
+
 def done(web, res, _data):
     try:
         data = json.loads(web.evaluate_javascript_finish(res).to_string())
