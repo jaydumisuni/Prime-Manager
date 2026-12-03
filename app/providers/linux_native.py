@@ -482,7 +482,7 @@ def service_action(target,operation):
     except (ValueError,OSError) as exc:
         return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "UNAVAILABLE","reason":str(exc)}
 
-def systemd_inventory():
+def systemd_inventory(optional_allowed=lambda:True):
     services, activation, coverage = [], [], {}
     for scope, flags in (("system", []), ("user", ["--user"])):
         prefix = ["systemctl", *flags, "--no-pager", "--plain", "--no-legend"]
@@ -508,7 +508,11 @@ def systemd_inventory():
                 service["resource_choices"]=choices
                 service["resource_local"]=local
                 service["freezer"]=bool(group_path(facts) and (group_path(facts)/"cgroup.freeze").exists())
-        raw = command(prefix + ["list-unit-files", "--type=service,timer,socket,path"])
+    # Startup inventory is supplemental: collect both scopes' service
+    # descriptors first, and never start optional commands after the budget.
+    for scope, flags in (("system", []), ("user", ["--user"])):
+        prefix = ["systemctl", *flags, "--no-pager", "--plain", "--no-legend"]
+        raw = command(prefix + ["list-unit-files", "--type=service,timer,socket,path"]) if optional_allowed() else None
         coverage[scope + "_startup"] = raw is not None
         for line in (raw or "").splitlines()[:MAX_DEVICES]:
             parts = line.split()
@@ -563,12 +567,18 @@ def device_identity(path, key):
     except OSError:
         return None
 
-def devices():
+def devices(optional_allowed=lambda:True):
     hardware, accessories, power, network = [], [], [], []
     def item(name, kind, path, fields):
         identity_key={"USB":"devnum","Network":"ifindex","Block":"diskseq","Input":"dev","PCI":"device"}.get(kind,"uevent")
         before=device_identity(path,identity_key)
-        facts = {label: read(path / file, 8192) for label,file in fields.items()}
+        facts = {}
+        for label,file in fields.items():
+            optional_link=kind=="PCI" and file in {"current_link_speed","current_link_width"}
+            if optional_link and (not optional_allowed() or read(path/"power/runtime_status",128)!="active"):
+                facts[label]=None
+            else:
+                facts[label]=read(path/file,8192)
         driver = link(path / "driver")
         after=device_identity(path,identity_key)
         instance=before if before and before==after else None
@@ -596,7 +606,7 @@ def devices():
         d["facts"]["Actual GPU frequency (MHz)"]=None
         d["facts"]["Requested GPU frequency (MHz)"]=None
         d["facts"]["GPU utilization (%)"]=None
-        if runtime=="active" and d["facts"]["GPU driver"]=="i915":
+        if optional_allowed() and runtime=="active" and d["facts"]["GPU driver"]=="i915":
             actual=read(path/"gt_act_freq_mhz",128)
             requested=read(path/"gt_cur_freq_mhz",128)
             if read(path/"device/power/runtime_status",128)=="active":
@@ -660,12 +670,21 @@ def snapshot():
     b=boot()
     if not b:
         raise RuntimeError("Native boot identity unavailable")
+    # The parent reader has a 25s deadline. Leave a 5s reserve for
+    # serialization/transport and defer optional telemetry as it approaches.
+    deadline=time.monotonic()+20
+    deferred=False
+    def optional_allowed():
+        nonlocal deferred
+        available=time.monotonic()<deadline
+        if not available:deferred=True
+        return available
     names, complete=entries(PROC,MAX_PROCESSES+1024)
     pids=sorted(int(n) for n in names if n.isdecimal() and n.isascii())[:MAX_PROCESSES]
     accounts={}
     processes=[p for pid in pids if (p:=process(pid,b,accounts)) is not None]
-    services,activation,service_coverage=systemd_inventory()
-    hardware,accessories,network,power=devices()
+    services,activation,service_coverage=systemd_inventory(optional_allowed)
+    hardware,accessories,network,power=devices(optional_allowed)
     memory={k:numfield(v) for k,v in kv(PROC/"meminfo").items() if k in {"MemTotal","MemAvailable","SwapTotal","SwapFree"}}
     # Read diskstats between identity observations. Disk sequence is required;
     # devices without it are still visible but have no continuity claim.
@@ -691,7 +710,7 @@ def snapshot():
                 process_coverage="PARTIAL" if not complete or len(pids)!=len(processes) or len(pids)==MAX_PROCESSES else "COMPLETE_FOR_VISIBLE_PROC",
                 services=services,activation=activation,service_coverage=service_coverage,
                 hardware=hardware,accessories=accessories,network=network,power=power,
-                mounts=mounts(),disk_sectors=disk)
+                mounts=mounts(),disk_sectors=disk,optional_deferred=deferred)
 
 def parse_target(target):
     if not isinstance(target,str) or len(target)>160:
