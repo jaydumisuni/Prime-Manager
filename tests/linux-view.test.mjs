@@ -61,11 +61,13 @@ test('native hotplug observations preserve independent device-instance identitie
 test('startup inventory distinguishes trigger type and current native service authority',()=>{
  const x=structuredClone(input);
  x.activation=[{id:'startup:user:test.service',name:'test.service',scope:'user',state:'enabled'},
- {id:'startup:user:test.timer',name:'test.timer',scope:'user',state:'enabled'}];
+ {id:'startup:user:test.timer',name:'test.timer',scope:'user',state:'enabled',target:'activation:fixture:user:test.timer:revision',facts:{Triggers:'test.service',ActiveState:'active'}}];
  const [svc,timer]=nativeView(matrix,x).pages.Automation.rows;
  assert.equal(svc.nativeTarget,x.services[0].target);
  assert.equal(svc.detail['Startup cost'],null);
  assert.equal(timer.cells[3].value,'Timer / scheduled');
- assert.equal(timer.nativeTarget,null);
+ assert.equal(timer.nativeTarget,'activation:fixture:user:test.timer:revision');
+ assert.equal(timer.nativeKind,'activation');
+ assert.equal(timer.detail.Triggers,'test.service');
  assert.match(svc.cells[3].value,/not inferred/);
 });

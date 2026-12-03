@@ -52,12 +52,12 @@ export function nativeView(matrix,s){
   kv({Description:x.description,Scope:x.scope,'Native active state':x.active,'Native substate':x.sub,...x.facts})),nativeTarget:x.target??null,nativeKind:'service',freezer:x.freezer??false,resourceChoices:x.resource_choices??[],deep:x.resource_local?[{title:'Local cgroup constraints',state:'PARTIAL',reason:'Local kernel constraints; ancestor constraints may be stronger',facts:x.resource_local}]:[]})), 'Loaded systemd services; system and user scopes are independent');
  const loadedServices=new Map(services.map(x=>[x.scope+':'+x.name,x]));
  fill('Automation',['Automation','Scope','Unit file state','Activation type'],activation.map(x=>{
-  const svc=loadedServices.get(x.scope+':'+x.name),f=svc?.facts??{};
+  const svc=loadedServices.get(x.scope+':'+x.name),f=svc?.facts??x.facts??{};
   const type=x.name.endsWith('.timer')?'Timer / scheduled':x.name.endsWith('.socket')?'Socket / event':x.name.endsWith('.path')?'Path / event':'Service / activation route not inferred';
   return {...row(x.id,[x.name,x.scope,x.state,type],{'Unit file state':x.state,'Activation type':type,
-   'Manager scope':x.scope,'Loaded state':svc?.active??null,'Definition':f.FragmentPath??null,
-   'Change authority':svc?.target?'Native systemd service operations; OS authorization applies':'No current native service action token',
-   'Startup cost':null}),nativeTarget:svc?.target??null,nativeKind:'service',freezer:svc?.freezer??false,resourceChoices:svc?.resource_choices??[]};
+   'Manager scope':x.scope,'Loaded state':svc?.active??f.ActiveState??null,'Definition':f.FragmentPath??null,'Triggers':f.Triggers??null,
+   'Change authority':svc?.target||x.target?'Native systemd operations; OS authorization applies':'No current native action token',
+   'Startup cost':null}),nativeTarget:svc?.target??x.target??null,nativeKind:x.name.endsWith('.service')?'service':'activation',freezer:svc?.freezer??false,resourceChoices:svc?.resource_choices??[]};
  }), 'Native systemd unit-file state; enablement alone does not prove boot/login activation. Select loaded service for accounting and activation details. Cron and desktop startup sources not yet integrated');
  set('Services',{'User running':s.service_coverage?.user?services.filter(x=>x.scope==='user'&&x.active==='active').length:null,
  'System running':s.service_coverage?.system?services.filter(x=>x.scope==='system'&&x.active==='active').length:null,

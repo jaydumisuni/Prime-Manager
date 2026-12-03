@@ -189,6 +189,11 @@ UNIT_FIELDS=("Id","LoadState","ActiveState","SubState","InvocationID","FragmentP
              "MemorySwapMax","TasksMax","AllowedCPUs","EffectiveCPUs","IOWeight","RuntimeMaxUSec")
 UNIT_NAME=re.compile(r"[A-Za-z0-9_.@:\\-]{1,240}\.service")
 
+TRIGGER_NAME=re.compile(r"[A-Za-z0-9_.@:\\-]{1,240}\.(?:timer|socket|path)")
+TRIGGER_FIELDS=("Id","LoadState","ActiveState","SubState","InvocationID","FragmentPath","DropInPaths",
+    "NeedDaemonReload","UnitFileState","Triggers","TriggeredBy","Result","NextElapseUSecRealtime",
+    "NextElapseUSecMonotonic","LastTriggerUSec","TimersCalendar","TimersMonotonic","Listen","Paths")
+
 def unit_prefix(scope):
     if scope not in {"system","user"}:
         raise ValueError("Unsupported service scope")
@@ -242,6 +247,67 @@ def unit_token(scope, values):
     revision=hashlib.sha256(json.dumps([definition,*[values.get(k) for k in fields]],separators=(",",":")).encode()).hexdigest()
     b=boot()
     return f"service:{b}:{scope}:{name}:{revision}" if b else None
+
+def activation_token(scope,values):
+    name=values.get("Id","")
+    if scope not in {"system","user"} or not TRIGGER_NAME.fullmatch(name) or values.get("LoadState")!="loaded" or values.get("NeedDaemonReload")!="no":
+        return None
+    definition=unit_definition_revision(values)
+    b=boot()
+    if definition is None or not b:return None
+    fields=("Id","LoadState","FragmentPath","DropInPaths","NeedDaemonReload","UnitFileState","ActiveState","InvocationID","Triggers")
+    revision=hashlib.sha256(json.dumps([definition,*[values.get(k) for k in fields]],separators=(",",":")).encode()).hexdigest()
+    return f"activation:{b}:{scope}:{name}:{revision}"
+
+def parse_activation(target):
+    if not isinstance(target,str) or len(target)>400:raise ValueError("Invalid activation target")
+    parts=target.split(":",3)
+    if len(parts)!=4 or parts[0]!="activation" or parts[1]!=boot() or parts[2] not in {"system","user"}:
+        raise ValueError("Activation source changed")
+    name,sep,rev=parts[3].rpartition(":")
+    if not sep or not TRIGGER_NAME.fullmatch(name) or not re.fullmatch(r"[0-9a-f]{64}",rev):
+        raise ValueError("Invalid activation identity")
+    return parts[2],name
+
+def activation_detail(target):
+    scope,name=parse_activation(target)
+    current=unit_records(scope,[name],TRIGGER_FIELDS).get(name,{})
+    if activation_token(scope,current)!=target:
+        return {"target":target,"state":"UNAVAILABLE","reason":"Trigger definition or activation changed","sections":[]}
+    return {"target":target,"state":"PARTIAL","observed":utc(),"sections":[
+        {"title":"Activation trigger","state":"PARTIAL","reason":"Native systemd trigger properties; enabling is distinct from starting","facts":current},
+        {"title":"Triggered units","state":"PARTIAL" if current.get("Triggers") else "UNAVAILABLE",
+         "reason":"Reported trigger relationship, not a guarantee of execution","facts":{"Triggers":current.get("Triggers")}}]}
+
+def activation_action(target,operation):
+    verbs={"start-activation":"start","stop-activation":"stop","enable-activation":"enable","disable-activation":"disable"}
+    result={"id":str(uuid.uuid4()),"target":target,"operation":operation,"observed":utc(),"result":"UNAVAILABLE"}
+    submitted=False
+    try:
+        if operation not in verbs:raise ValueError("Unsupported activation action")
+        scope,name=parse_activation(target)
+        before=unit_records(scope,[name],TRIGGER_FIELDS).get(name,{})
+        if activation_token(scope,before)!=target:
+            return {**result,"reason":"Trigger definition or activation changed"}
+        definition=unit_definition_revision(before)
+        verb=verbs[operation]
+        field,wanted=("UnitFileState","enabled" if verb=="enable" else "disabled") if verb in {"enable","disable"} else ("ActiveState","active" if verb=="start" else "inactive")
+        if before.get(field)==wanted:
+            return {**result,"result":"ALREADY_SATISFIED","reason":"Selected state already observed","readback":wanted}
+        if verb in {"enable","disable"} and before.get(field) not in {"enabled","disabled"}:
+            return {**result,"reason":"Persistent enable/disable does not apply to the reported unit-file state"}
+        if definition is None or activation_token(scope,before)!=target:
+            return {**result,"reason":"Trigger definition changed before submission"}
+        submitted=True
+        reply=subprocess.run(unit_prefix(scope)+[verb,"--",name],stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=12,check=False)
+        after=unit_records(scope,[name],TRIGGER_FIELDS).get(name,{})
+        verified=reply.returncode==0 and after.get("Id")==name and after.get("NeedDaemonReload")=="no" and unit_definition_revision(after)==definition and after.get(field)==wanted
+        return {**result,"result":"SUCCESS" if verified else "UNKNOWN_FINAL_STATE",
+                "reason":"Systemd requested trigger state independently observed" if verified else "Trigger effect not confirmed; inspect current state",
+                "readback":after.get(field),"after":after}
+    except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
+        return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "UNAVAILABLE","reason":str(exc)}
 
 def parse_unit(target):
     if not isinstance(target,str) or len(target)>400:
@@ -578,6 +644,13 @@ def systemd_inventory(optional_allowed=lambda:True):
             parts = line.split()
             if len(parts) >= 2 and parts[0].endswith((".service",".timer",".socket",".path")):
                 activation.append(dict(id=f"startup:{scope}:{parts[0]}",name=parts[0],scope=scope,state=parts[1]))
+        if optional_allowed():
+            triggers=[v for v in activation if v["scope"]==scope and TRIGGER_NAME.fullmatch(v["name"])][:128]
+            descriptors=unit_records(scope,[v["name"] for v in triggers],TRIGGER_FIELDS)
+            for item in triggers:
+                facts=descriptors.get(item["name"],{})
+                item["facts"]=facts
+                item["target"]=activation_token(scope,facts)
     return services, activation, coverage
 
 def cpu_samples():
@@ -1132,6 +1205,8 @@ def dispatch_action(target,operation,property_name=None,value=None,revision=None
         if fd is not None:os.close(fd)
         return {**context,"reason":"Native action serialization unavailable: "+str(exc)}
     try:
+        if (target or "").startswith("activation:"):
+            return activation_action(target,operation)
         if operation=="terminate-tree":
             return process_tree_action(target,revision)
         if operation in {"set-priority","set-affinity"}:
@@ -1154,7 +1229,7 @@ def main():
     if args.mode=="snapshot":
         value=snapshot()
     elif args.mode=="detail":
-        value=service_detail(args.target) if (args.target or "").startswith("service:") else deep_process(args.target)
+        value=activation_detail(args.target) if (args.target or "").startswith("activation:") else service_detail(args.target) if (args.target or "").startswith("service:") else deep_process(args.target)
     else:
         value=dispatch_action(args.target,args.operation,args.property_name,args.value,args.revision)
     print(json.dumps(value,ensure_ascii=True,separators=(",",":")))
