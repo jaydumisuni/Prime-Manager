@@ -18,6 +18,7 @@ import signal
 import socket
 import stat
 import subprocess
+import sys
 import time
 import uuid
 
@@ -893,6 +894,79 @@ def scheduling_action(target,operation,value,revision=None):
         if fd is not None:
             os.close(fd)
 
+def socket_endpoint(raw, ipv6=False):
+    """Decode Linux procfs native-endian 32-bit address words."""
+    try:
+        address,port=raw.split(":")
+        if len(address)!=(32 if ipv6 else 8) or not re.fullmatch(r"[0-9a-fA-F]+",address) or not re.fullmatch(r"[0-9a-fA-F]{4}",port):
+            return None
+        packed=b"".join(int(address[i:i+8],16).to_bytes(4,sys.byteorder) for i in range(0,len(address),8))
+        ip=socket.inet_ntop(socket.AF_INET6 if ipv6 else socket.AF_INET,packed)
+        return ("["+ip+"]" if ipv6 else ip)+":"+str(int(port,16))
+    except (ValueError,OSError):
+        return None
+
+def thread_observations(pid,start,names):
+    rows=[]
+    b=boot()
+    for name in names:
+        if not name.isascii() or not name.isdecimal():
+            continue
+        t=proc_stat(pid,name)
+        if not t or str(t["pid"])!=name:
+            continue
+        status=kv(PROC/str(pid)/"task"/name/"status")
+        again=proc_stat(pid,name)
+        if not again or again["pid"]!=t["pid"] or again["start"]!=t["start"]:
+            continue
+        rows.append({"TID":name,"Instance":f"thread:{b}:{pid}:{start}:{name}:{t['start']}",
+                     "Name":t["name"],"State":t["state"],"CPU_ticks":str(t["ticks"]),
+                     "CPU time (µs)":str(t["ticks"]*1000000//CLK),
+                     "Nice":str(t["nice"]),"Affinity":status.get("Cpus_allowed_list")})
+    return rows
+
+def fd_observations(path,names):
+    result=[]
+    for n in names:
+        if not n.isascii() or not n.isdecimal():
+            continue
+        value=link(path/"fd"/n)
+        if value is None:continue
+        info=kv(path/"fdinfo"/n)
+        if link(path/"fd"/n)!=value:continue
+        # fdinfo is source evidence; do not reopen the underlying object.
+        result.append({"FD":n,"Path":value,"Mount ID":info.get("mnt_id"),"Inode":info.get("ino"),
+                       "Position":info.get("pos"),"Flags (octal)":info.get("flags"),
+                       "Kernel deleted-path marker":"Present" if value.endswith(" (deleted)") else None})
+    return result
+
+def owned_socket_rows(path,sockets):
+    result=[]
+    for proto in ("tcp","tcp6","udp","udp6"):
+        raw=read(path/"net"/proto)
+        for line in (raw or "").splitlines()[1:]:
+            parts=line.split()
+            if len(parts)>9 and parts[9] in sockets and len(result)<1024:
+                local=socket_endpoint(parts[1],proto.endswith("6"))
+                remote=socket_endpoint(parts[2],proto.endswith("6"))
+                states={"01":"ESTABLISHED","02":"SYN_SENT","03":"SYN_RECV","04":"FIN_WAIT1","05":"FIN_WAIT2",
+                        "06":"TIME_WAIT","07":"CLOSE","08":"CLOSE_WAIT","09":"LAST_ACK","0A":"LISTEN","0B":"CLOSING","0C":"NEW_SYN_RECV"}
+                result.append({"Protocol":proto,"Local":local,"Remote":remote,
+                    "State":states.get(parts[3]) if proto.startswith("tcp") else None,
+                    "State (kernel hex)":parts[3],"Inode":parts[9]})
+    raw=read(path/"net/unix")
+    for line in (raw or "").splitlines()[1:]:
+        parts=line.split(None,7)
+        if len(parts)>=7 and parts[6] in sockets and len(result)<1024:
+            result.append({"Protocol":"unix","Local":parts[7] if len(parts)>7 else None,"Remote":None,
+                           "State":"LISTEN" if integer_hex(parts[3]) is not None and integer_hex(parts[3])&0x10000 else None,
+                           "State (kernel hex)":parts[5],"Inode":parts[6]})
+    return result
+
+def integer_hex(value):
+    try:return int(value,16)
+    except (ValueError,TypeError):return None
+
 def deep_process(target):
     pid,start=parse_target(target)
     before=proc_stat(pid)
@@ -907,22 +981,19 @@ def deep_process(target):
                              reason="Native source; bounded observation",columns=columns,
                              rows=[dict(id=str(n),values=row) for n,row in enumerate(records)]))
     names,complete=entries(path/"task",1024)
-    threads=[]
-    for name in names:
-        if name.isdecimal() and (t:=proc_stat(pid,name)):
-            threads.append(dict(TID=name,Instance=str(t["start"]),Name=t["name"],State=t["state"],CPU_ticks=str(t["ticks"])))
-    table("Threads",["TID","Instance","Name","State","CPU_ticks"],threads,complete)
+    threads=thread_observations(pid,start,names)
+    table("Threads",["TID","Instance","Name","State","CPU_ticks","CPU time (µs)","Nice","Affinity"],threads,complete)
     names,complete=entries(path/"fd",1024)
-    table("Open files / deleted-open files",["FD","Path"],[{"FD":n,"Path":v} for n in names if (v:=link(path/"fd"/n)) is not None],complete)
+    fds=fd_observations(path,names)
+    table("Open files / deleted-open files",["FD","Path","Mount ID","Inode","Position","Flags (octal)","Kernel deleted-path marker"],fds,complete)
     sockets=set()
-    for n in names:
-        value=link(path/"fd"/n)
-        match=re.fullmatch(r"socket:\[([0-9]+)\]",value or "")
-        if match:
-            sockets.add(match[1])
+    for entry in fds:
+        match=re.fullmatch(r"socket:\[([0-9]+)\]",entry["Path"])
+        if match:sockets.add(match[1])
     # Explicit deep inspection only. Existing DRM client fdinfo is read
     # without opening a GPU device. Duplicated descriptors share a client.
     gpu_clients={}
+    gpu_memory={}
     for n in names:
         value=link(path/"fd"/n)
         if not re.fullmatch(r"/dev/dri/(?:card|renderD)[0-9]+",value or ""):
@@ -935,6 +1006,13 @@ def deep_process(target):
             continue
         key=(driver,device,client)
         for field,counter in raw.items():
+            if field.startswith(("drm-memory-","drm-total-","drm-resident-","drm-shared-","drm-active-","drm-purgeable-")) and re.fullmatch(r"[0-9]+ (?:B|KiB|MiB)",counter):
+                amount,unit=counter.split()
+                count=int(amount)*{"B":1,"KiB":1024,"MiB":1048576}[unit]
+                k=(*key,field)
+                previous=gpu_memory.get(k)
+                if previous is None or count>int(previous["Bytes"]):
+                    gpu_memory[k]={"Driver":driver,"Device":device,"Client":client,"Metric":field,"Bytes":str(count)}
             if field.startswith("drm-engine-") and re.fullmatch(r"[0-9]+ ns",counter):
                 engine=field.removeprefix("drm-engine-")
                 k=(*key,engine)
@@ -943,15 +1021,13 @@ def deep_process(target):
                 if old is None or int(value)>int(old["Engine time (ns)"]):
                     gpu_clients[k]={"Driver":driver,"Device":device,"Client":client,"Engine":engine,"Engine time (ns)":value}
     table("GPU client engine time",["Driver","Device","Client","Engine","Engine time (ns)"],list(gpu_clients.values()))
-    connections=[]
-    for proto in ("tcp","tcp6","udp","udp6"):
-        raw=read(path/"net"/proto)
-        for line in (raw or "").splitlines()[1:]:
-            parts=line.split()
-            if len(parts)>9 and parts[9] in sockets and len(connections)<1024:
-                connections.append({"Protocol":proto,"Local (kernel hex)":parts[1],
-                                    "Remote (kernel hex)":parts[2],"State (kernel hex)":parts[3],"Inode":parts[9]})
-    table("Sockets / listeners",["Protocol","Local (kernel hex)","Remote (kernel hex)","State (kernel hex)","Inode"],connections)
+    table("GPU client memory accounting",["Driver","Device","Client","Metric","Bytes"],list(gpu_memory.values()))
+    connections=owned_socket_rows(path,sockets)
+    # Revalidate socket ownership after namespace table collection. These
+    # are socket associations, not byte-accounting or exclusive ownership.
+    still_owned={m[1] for n in names if (m:=re.fullmatch(r"socket:\[([0-9]+)\]",link(path/"fd"/n) or ""))}
+    connections=[r for r in connections if r["Inode"] in still_owned]
+    table("Sockets / listeners",["Protocol","Local","Remote","State","State (kernel hex)","Inode"],connections)
     maps=read(path/"maps",MAX_TEXT)
     table("Memory maps",["Mapping"],[{"Mapping":line} for line in (maps or "").splitlines()[:1024]],maps is not None)
     cgroup=read(path/"cgroup",16384)
