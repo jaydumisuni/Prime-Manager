@@ -86,7 +86,7 @@ export function nativeView(matrix,s){
  fill('Network',['Interface','Wireless','Carrier','Link state','Receive','Transmit'],(s.network??[]).map(x=>deviceRow(x,[x.label,x.wireless?'Yes':'No',x.facts?.Carrier,x.facts?.State,null,null],kv(x.facts))),
   'Native interface counters; link status does not establish internet reachability');
  fill('Power',['Control','Current value','Availability'],(s.power??[]).map(x=>deviceRow(x,[x.label,x.facts?.['Temperature (m°C)']??x.facts?.['Charge (%)']??x.facts?.Status,null],kv(x.facts))),
-  'Source-reported thermal and power readings; no host power effects');
+  'Source-reported thermal and power readings. Select hwmon or CPU sources for fan, sensor and cumulative throttle inspection; no host power effects');
  fill('Diagnostics',['Finding','Severity','Evidence'],[
  ...services.filter(x=>x.active==='failed').map(x=>row('failed:'+x.id,[x.name,'Failed service',x.sub],{Scope:x.scope})),
  ...proc.filter(x=>x.state==='Z').map(x=>row('zombie:'+x.id,[x.name,'Zombie process',String(x.pid)],{'Process identity':x.id}))

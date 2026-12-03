@@ -807,7 +807,11 @@ def device_identity(path, key):
 
 DEVICE_DETAIL_SOURCES={
     "Block":("class/block","diskseq",re.compile(r"[A-Za-z0-9_.!-]{1,128}")),
-    "PCI":("bus/pci/devices","device",re.compile(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]"))
+    "PCI":("bus/pci/devices","device",re.compile(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]")),
+    "USB":("bus/usb/devices","devnum",re.compile(r"(?:usb[0-9]+|[0-9]+-[0-9]+(?:\.[0-9]+)*)")),
+    "Hwmon":("class/hwmon","name",re.compile(r"hwmon[0-9]+")),
+    "CPU":("devices/system/cpu","topology/core_id",re.compile(r"cpu[0-9]+")),
+    "Power supply":("class/power_supply","type",re.compile(r"[A-Za-z0-9_.-]{1,128}")),
 }
 
 def device_detail_target(kind,name,instance):
@@ -889,6 +893,61 @@ def block_health(name,path):
     facts=smart_facts(data,code)
     return facts, "Explicit selected-device SMART query; utility/bridge may not expose all attributes" if facts else "SMART data unavailable, inaccessible, deferred, or unsupported"
 
+def numeric_observation(path,signed=False):
+    raw=read(path,128)
+    if raw is None or not re.fullmatch(r"-?[0-9]{1,20}" if signed else r"[0-9]{1,20}",raw):
+        return None
+    n=int(raw)
+    if not -(2**63)<=n<2**64:return None
+    return str(n)
+
+def hwmon_detail(path):
+    # Inspect a selected source only. A suspended physical device is never
+    # probed for optional sensor readings. Runtime-PM unsupported platform
+    # and virtual sources (e.g. coretemp/acpitz) expose kernel sensor values
+    # without a runtime-PM activation request. Physical devices with unknown
+    # power state retain their identity but not a claimed reading.
+    runtime=read(path/"device/power/runtime_status",128)
+    if runtime=="unsupported" and (path/"device/device/power/runtime_status").exists():
+        runtime=read(path/"device/device/power/runtime_status",128)
+    resolved=path.resolve()
+    local_platform=any(part in {"platform","virtual"} for part in resolved.parts)
+    available=runtime=="active" or (runtime=="unsupported" and local_platform)
+    facts={"Runtime power state":runtime}
+    rows=[]
+    names,complete=entries(path,MAX_DEVICES)
+    if available:
+        units={"temp":"m°C","fan":"RPM","power":"µW","energy":"µJ","in":"mV","curr":"mA","humidity":"m%"}
+        for name in sorted(names):
+            m=re.fullmatch(r"(temp|fan|power|energy|in|curr|humidity)([0-9]{1,4})_input",name)
+            if not m or len(rows)>=256:continue
+            value=numeric_observation(path/name,signed=m[1] in {"temp","in","curr"})
+            if value is None:continue
+            stem=m[1]+m[2]
+            rows.append({"id":stem,"values":{"Sensor":stem,"Label":read(path/(stem+"_label"),256),
+                "Reading":value,"Unit":units[m[1]],"Alarm":numeric_observation(path/(stem+"_alarm")),
+                "Critical":numeric_observation(path/(stem+"_crit"),signed=m[1]=="temp")}})
+        # A power transition during the observation invalidates the reading.
+        end=read(path/"device/power/runtime_status",128)
+        if end=="unsupported" and (path/"device/device/power/runtime_status").exists():
+            end=read(path/"device/device/power/runtime_status",128)
+        if end!=runtime:rows=[]
+    return {"title":"Native sensor readings","state":"PARTIAL" if rows else "UNAVAILABLE",
+            "reason":"Selected kernel hwmon channels; no inferred fan or battery reading" if rows else
+                     "No accessible sensor channels or runtime power unavailable",
+            "facts":facts,"columns":["Sensor","Label","Reading","Unit","Alarm","Critical"],"rows":rows}
+
+def cpu_throttle_detail(path):
+    facts={}
+    fields=("core_throttle_count","core_throttle_max_time_ms","core_throttle_total_time_ms",
+            "package_throttle_count","package_throttle_max_time_ms","package_throttle_total_time_ms")
+    for name in fields:
+        value=numeric_observation(path/"thermal_throttle"/name)
+        if value is not None:facts[name]=value
+    return {"title":"Thermal throttle counters","state":"PARTIAL" if facts else "UNAVAILABLE",
+            "reason":"Kernel cumulative counters; shared core/package counters can repeat across logical CPUs. Not a current throttling flag.",
+            "facts":facts}
+
 def device_detail(target):
     try:
         kind,name,path,before=device_detail_path(target)
@@ -900,7 +959,19 @@ def device_detail(target):
                      "Controller state":"device/state","Transport":"device/transport"},
             "PCI":{"Vendor":"vendor","Device":"device","Class":"class","Revision":"revision",
                    "NUMA node":"numa_node","SR-IOV total VFs":"sriov_totalvfs","SR-IOV enabled VFs":"sriov_numvfs",
-                   "Runtime power state":"power/runtime_status"}
+                   "Runtime power state":"power/runtime_status"},
+            "USB":{"Vendor":"idVendor","Product ID":"idProduct","Product":"product","Manufacturer":"manufacturer",
+                   "Negotiated speed (Mb/s)":"speed","USB version":"version","Active configuration":"bConfigurationValue",
+                   "Configuration max power":"bMaxPower","Bus":"busnum","Device number":"devnum",
+                   "Runtime power state":"power/runtime_status","Power control":"power/control"},
+            "Hwmon":{"Sensor driver":"name"},
+            "CPU":{"Core ID":"topology/core_id","Package ID":"topology/physical_package_id",
+                   "Thread siblings":"topology/thread_siblings_list","Online":"online"},
+            "Power supply":{"Type":"type","Status":"status","Charge (%)":"capacity","Cycle count":"cycle_count",
+                "Energy (µWh)":"energy_now","Full energy (µWh)":"energy_full","Design energy (µWh)":"energy_full_design",
+                "Charge (µAh)":"charge_now","Full charge (µAh)":"charge_full","Design charge (µAh)":"charge_full_design",
+                "Voltage (µV)":"voltage_now","Current (µA)":"current_now","Power (µW)":"power_now","Online":"online",
+                "Technology":"technology","Manufacturer":"manufacturer","Model":"model_name"}
         }[kind]
         facts={k:v for k,f in fields.items() if (v:=read(path/f,8192)) is not None}
         if kind=="PCI":
@@ -914,6 +985,23 @@ def device_detail(target):
         if kind=="Block":
             health,reason=block_health(name,path)
             sections.append({"title":"Device health / SMART / NVMe","state":"PARTIAL" if health else "UNAVAILABLE","reason":reason,"facts":health})
+        if kind=="Hwmon":sections.append(hwmon_detail(path))
+        if kind=="CPU":sections.append(cpu_throttle_detail(path))
+        if kind=="PCI" and facts.get("Bound driver")=="i915":
+            policy={}
+            if facts.get("Runtime power state")=="active":
+                cards,_=entries(path/"drm",64)
+                for card in sorted(cards):
+                    if not re.fullmatch(r"card[0-9]+",card):continue
+                    for filename,label in (("gt_min_freq_mhz","Configured minimum (MHz)"),("gt_max_freq_mhz","Configured maximum (MHz)"),
+                        ("gt_RPn_freq_mhz","Hardware minimum (MHz)"),("gt_RP0_freq_mhz","Hardware maximum (MHz)"),
+                        ("gt_boost_freq_mhz","Configured boost (MHz)")):
+                        value=numeric_observation(path/"drm"/card/filename)
+                        if value is not None:policy[card+" "+label]=value
+                if read(path/"power/runtime_status",128)!="active":policy={}
+            sections.append({"title":"GPU frequency constraints","state":"PARTIAL" if policy else "UNAVAILABLE",
+                             "reason":"Source-reported i915 bounds, not workload GPU policy or GPU utilization; no mutation",
+                             "facts":policy})
         device_detail_path(target)
         return {"target":target,"state":"PARTIAL","observed":utc(),"sections":sections}
     except (ValueError,OSError) as exc:
@@ -922,7 +1010,8 @@ def device_detail(target):
 def devices(optional_allowed=lambda:True):
     hardware, accessories, power, network = [], [], [], []
     def item(name, kind, path, fields):
-        identity_key={"USB":"devnum","Network":"ifindex","Block":"diskseq","Input":"dev","PCI":"device"}.get(kind,"uevent")
+        spec=DEVICE_DETAIL_SOURCES.get(kind)
+        identity_key=spec[1] if spec else {"Network":"ifindex","Input":"dev"}.get(kind,"uevent")
         before=device_identity(path,identity_key)
         facts = {}
         for label,file in fields.items():
@@ -1002,6 +1091,23 @@ def devices(optional_allowed=lambda:True):
             if kind=="Thermal" and not name.startswith("thermal_zone"):
                 continue
             power.append(item(name,kind,root/name,fields))
+    # Enumerate selected inspection surfaces only; routine refresh does not
+    # probe optional hwmon readings, fan controls, or GPU policy registers.
+    if optional_allowed():
+        root=SYS/"class/hwmon"
+        names,_=entries(root,128)
+        for name in sorted(names):
+            if len(power)>=2048 or not optional_allowed():break
+            if not re.fullmatch(r"hwmon[0-9]+",name):continue
+            d=item(name,"Hwmon",root/name,{"Sensor driver":"name"})
+            d["label"]=(d["facts"].get("Sensor driver") or name)+" ("+name+")"
+            power.append(d)
+        root=SYS/"devices/system/cpu"
+        names,_=entries(root,MAX_DEVICES)
+        for name in sorted(names):
+            if not re.fullmatch(r"cpu[0-9]+",name) or not (root/name/"thermal_throttle").is_dir():continue
+            if len(power)>=2048 or not optional_allowed():break
+            power.append(item(name,"CPU",root/name,{"Core ID":"topology/core_id","Package ID":"topology/physical_package_id"}))
     return hardware,accessories,network,power
 
 def pressure_samples():
