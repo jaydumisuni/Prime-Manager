@@ -14,6 +14,7 @@ import platform
 import pwd
 import re
 import select
+import shutil
 import signal
 import socket
 import stat
@@ -157,7 +158,7 @@ def process(pid, b, accounts):
         a[field] = str(a[field])
     return a
 
-def command(args, timeout=2):
+def command_result(args, timeout=2):
     # Fixed internal call sites. Bound bytes while collecting, not afterward.
     deadline=time.monotonic()+timeout
     child=None
@@ -174,14 +175,18 @@ def command(args, timeout=2):
             if not chunk:break
             if len(data)+len(chunk)>MAX_TEXT:return None
             data.extend(chunk)
-        if child.wait(timeout=max(0,deadline-time.monotonic()))!=0:return None
-        return data.decode("utf-8","replace")
+        status=child.wait(timeout=max(0,deadline-time.monotonic()))
+        return status,data.decode("utf-8","replace")
     except (OSError,subprocess.TimeoutExpired):
         return None
     finally:
         if child is not None:
             if child.poll() is None:child.kill();child.wait()
             child.stdout.close()
+
+def command(args,timeout=2):
+    result=command_result(args,timeout)
+    return result[1] if result is not None and result[0]==0 else None
 
 UNIT_FIELDS=("Id","LoadState","ActiveState","SubState","InvocationID","FragmentPath","DropInPaths",
              "NeedDaemonReload","UnitFileState","MainPID","NRestarts","Result","Requires","Wants","After","Type",
@@ -800,6 +805,120 @@ def device_identity(path, key):
     except OSError:
         return None
 
+DEVICE_DETAIL_SOURCES={
+    "Block":("class/block","diskseq",re.compile(r"[A-Za-z0-9_.!-]{1,128}")),
+    "PCI":("bus/pci/devices","device",re.compile(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]"))
+}
+
+def device_detail_target(kind,name,instance):
+    b=boot()
+    spec=DEVICE_DETAIL_SOURCES.get(kind)
+    if not b or not instance or not spec or not spec[2].fullmatch(name):return None
+    digest=hashlib.sha256(instance.encode()).hexdigest()
+    return f"device:{b}:{kind}:{name}:{digest}"
+
+def device_detail_path(target):
+    if not isinstance(target,str) or len(target)>400:raise ValueError("Invalid device selection")
+    parts=target.split(":",3)
+    if len(parts)!=4 or parts[0]!="device" or parts[1]!=boot():raise ValueError("Device source changed")
+    kind=parts[2]
+    name,sep,digest=parts[3].rpartition(":")
+    spec=DEVICE_DETAIL_SOURCES.get(kind)
+    if not spec or not sep or not spec[2].fullmatch(name) or not re.fullmatch(r"[0-9a-f]{64}",digest):
+        raise ValueError("Invalid device selection")
+    path=SYS/spec[0]/name
+    instance=device_identity(path,spec[1])
+    if device_detail_target(kind,name,instance)!=target:raise ValueError("Device instance changed")
+    return kind,name,path,instance
+
+def smart_facts(data,status):
+    # SMART's exit code is a bitmask, not an ordinary success code.
+    # Bits 0-2 mean command/open/SMART command failures. Preserve reported
+    # negative health even when exit bit 3 or higher is set.
+    if not isinstance(data,dict) or status<0 or status&7:return {}
+    facts={}
+    health=data.get("smart_status")
+    if isinstance(health,dict) and type(health.get("passed")) is bool:
+        facts["SMART overall assessment"]="PASSED" if health["passed"] else "FAILED"
+    nvme=data.get("nvme_smart_health_information_log")
+    if isinstance(nvme,dict):
+        for key,label in (
+            ("critical_warning","NVMe critical warning mask"),("available_spare","Available spare (%)"),
+            ("available_spare_threshold","Available spare threshold (%)"),("percentage_used","Estimated endurance used (%)"),
+            ("temperature","Composite temperature (°C)"),("data_units_read","Data units read"),
+            ("data_units_written","Data units written"),("power_cycles","Power cycles"),
+            ("power_on_hours","Power-on hours"),("unsafe_shutdowns","Unsafe shutdowns"),
+            ("media_errors","Media/data integrity errors"),("num_err_log_entries","Error log entries")):
+            value=nvme.get(key)
+            if type(value) is int and value>=0:facts[label]=str(value)
+    ata=data.get("ata_smart_attributes")
+    if isinstance(ata,dict) and isinstance(ata.get("table"),list):
+        for attr in ata["table"][:256]:
+            if not isinstance(attr,dict) or type(attr.get("id")) is not int:continue
+            raw=attr.get("raw")
+            value=raw.get("value") if isinstance(raw,dict) else None
+            if type(value) is int and value>=0:
+                # Vendor-specific raw attributes, never infer endurance.
+                facts["ATA raw attribute "+str(attr["id"])]=str(value)
+    return facts
+
+def block_health(name,path):
+    tool=shutil.which("smartctl")
+    if not tool:return {}, "Optional smartctl is not installed"
+    if (path/"partition").exists():return {}, "Select the whole physical drive"
+    node=Path("/dev")/name
+    try:
+        st=node.stat()
+        if not stat.S_ISBLK(st.st_mode) or read(path/"dev",128)!=f"{os.major(st.st_rdev)}:{os.minor(st.st_rdev)}":
+            return {}, "Block node identity unavailable or changed"
+    except OSError:return {}, "Block node unavailable"
+    # Explicit query only. For NVMe, require its PCI parent to be active
+    # when the controller itself reports unsupported runtime PM.
+    runtime=read(path/"device/power/runtime_status",128)
+    is_nvme=bool(re.fullmatch(r"nvme[0-9]+n[0-9]+",name))
+    if is_nvme and runtime=="unsupported":
+        runtime=read(path/"device/device/power/runtime_status",128)
+    if runtime!="active":return {}, "Runtime power not observed active; health probe deferred"
+    args=[tool,"--json","--health","--attributes"]
+    if not is_nvme:args+=["--nocheck=standby,0"]
+    result=command_result(args+[str(node)],timeout=5)
+    if result is None:return {}, "SMART reader unavailable or timed out"
+    code,raw=result
+    try:data=json.loads(raw)
+    except ValueError:return {}, "SMART response not valid JSON"
+    facts=smart_facts(data,code)
+    return facts, "Explicit selected-device SMART query; utility/bridge may not expose all attributes" if facts else "SMART data unavailable, inaccessible, deferred, or unsupported"
+
+def device_detail(target):
+    try:
+        kind,name,path,before=device_detail_path(target)
+        fields={
+            "Block":{"Device number":"dev","Size (512-byte sectors)":"size","Partition":"partition",
+                     "Read only":"ro","Logical block size":"queue/logical_block_size","Physical block size":"queue/physical_block_size",
+                     "Rotational":"queue/rotational","Discard max bytes":"queue/discard_max_bytes",
+                     "Model":"device/model","Firmware":"device/firmware_rev","SCSI revision":"device/rev",
+                     "Controller state":"device/state","Transport":"device/transport"},
+            "PCI":{"Vendor":"vendor","Device":"device","Class":"class","Revision":"revision",
+                   "NUMA node":"numa_node","SR-IOV total VFs":"sriov_totalvfs","SR-IOV enabled VFs":"sriov_numvfs",
+                   "Runtime power state":"power/runtime_status"}
+        }[kind]
+        facts={k:v for k,f in fields.items() if (v:=read(path/f,8192)) is not None}
+        if kind=="PCI":
+            for label,filename in (("Bound driver","driver"),("IOMMU group","iommu_group"),("Physical function","physfn")):
+                if (v:=link(path/filename)):facts[label]=Path(v).name
+            if facts.get("Runtime power state")=="active":
+                for label,filename in (("Negotiated link speed","current_link_speed"),("Negotiated link width","current_link_width")):
+                    if (v:=read(path/filename,128)):facts[label]=v
+        sections=[{"title":"Device identity and operational facts","state":"PARTIAL" if facts else "UNAVAILABLE",
+                   "reason":"Selected kernel sysfs device; assignment or health is not inferred from driver binding","facts":facts}]
+        if kind=="Block":
+            health,reason=block_health(name,path)
+            sections.append({"title":"Device health / SMART / NVMe","state":"PARTIAL" if health else "UNAVAILABLE","reason":reason,"facts":health})
+        device_detail_path(target)
+        return {"target":target,"state":"PARTIAL","observed":utc(),"sections":sections}
+    except (ValueError,OSError) as exc:
+        return {"target":target,"state":"UNAVAILABLE","reason":str(exc),"sections":[]}
+
 def devices(optional_allowed=lambda:True):
     hardware, accessories, power, network = [], [], [], []
     def item(name, kind, path, fields):
@@ -816,6 +935,7 @@ def devices(optional_allowed=lambda:True):
         after=device_identity(path,identity_key)
         instance=before if before and before==after else None
         return dict(id=kind+":"+name, label=name, kind=kind, instance=instance,
+                    detail_target=device_detail_target(kind,name,instance) if kind in DEVICE_DETAIL_SOURCES else None,
                     driver=Path(driver).name if driver else None, facts=facts)
     for relative, kind, fields in [
         ("bus/pci/devices","PCI",{"Vendor":"vendor","Device":"device","Class":"class","Current link speed":"current_link_speed","Current link width":"current_link_width"}),
@@ -1292,6 +1412,8 @@ def native_action_lock_path():
 
 def dispatch_action(target,operation,property_name=None,value=None,revision=None):
     context={"id":str(uuid.uuid4()),"target":target,"operation":operation,"observed":utc(),"result":"UNAVAILABLE"}
+    if (target or "").startswith("device:"):
+        return {**context,"reason":"Device inspection has no mutation route"}
     if (target or "").startswith("process:") and not (isinstance(revision,str) and re.fullmatch(r"[0-9a-f]{64}",revision)):
         return {**context,"reason":"Current process action revision required"}
     fd=None
@@ -1329,7 +1451,7 @@ def main():
     if args.mode=="snapshot":
         value=snapshot()
     elif args.mode=="detail":
-        value=activation_detail(args.target) if (args.target or "").startswith("activation:") else service_detail(args.target) if (args.target or "").startswith("service:") else deep_process(args.target)
+        value=device_detail(args.target) if (args.target or "").startswith("device:") else activation_detail(args.target) if (args.target or "").startswith("activation:") else service_detail(args.target) if (args.target or "").startswith("service:") else deep_process(args.target)
     else:
         value=dispatch_action(args.target,args.operation,args.property_name,args.value,args.revision)
     print(json.dumps(value,ensure_ascii=True,separators=(",",":")))

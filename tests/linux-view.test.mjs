@@ -71,3 +71,18 @@ test('startup inventory distinguishes trigger type and current native service au
  assert.equal(timer.detail.Triggers,'test.service');
  assert.match(svc.cells[3].value,/not inferred/);
 });
+
+test('block and PCI inspection is device-bound, mount capacity is not aggregated',()=>{
+ const x=structuredClone(input);
+ x.hardware=[{id:'Block:sdz',kind:'Block',label:'sdz',instance:'disk1',detail_target:'device:fixture:Block:sdz:revision',facts:{'Size (512-byte sectors)':'4096'}},
+ {id:'PCI:0000:00:01.0',kind:'PCI',label:'0000:00:01.0',instance:'pci1',detail_target:'device:fixture:PCI:0000:00:01.0:revision',facts:{}}];
+ x.mounts=[{id:'mount:1',path:'/',filesystem:'ext4',capacity:{used:'50',total:'100',available:'50'}}];
+ const v=nativeView(matrix,x);
+ const disk=v.pages.Storage.rows.find(x=>x.id==='Block:sdz');
+ assert.equal(disk.nativeKind,'device');
+ assert.equal(disk.nativeTarget,x.hardware[0].detail_target);
+ assert.equal(disk.cells[2].value,null);
+ assert.equal(v.overview[2].value,'50 B');
+ assert.equal(v.pages.Hardware.rows[1].nativeKind,'device');
+ assert.equal(v.pages.Storage.rows[0].nativeTarget,undefined);
+});
