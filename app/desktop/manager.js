@@ -144,7 +144,11 @@ window.managerCopyResult=function(ok){if($('#copy-status'))$('#copy-status').tex
 
 function updateNative(payload,previous){
  const sample=payload.nativeSample,prior=previous?.nativeSample;
- if(!sample)return;
+ if(!sample){
+  nativeHistory.clear();nativeLastClock=null;nativeSourceIdentity=null;
+  nativeDetails.clear();operationLog=[];
+  return;
+ }
  const identity=sourceIdentity(payload);
  const sameSource=nativeSourceIdentity===identity;
  if(!sameSource){nativeHistory.clear();nativeDetails.clear();operationLog=[];nativeLastClock=null;}

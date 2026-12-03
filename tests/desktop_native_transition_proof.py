@@ -98,6 +98,33 @@ script=r"""(() => {
  check('provider-loss-clears-view',view===null&&selected===null&&q('#online').textContent==='READER ERROR');
  apply();
  check('provider-recovery-no-auto-selection',view!==null&&selected===null);
+ choose('Services','service:user:test.service');
+ apply(base,v=>{v.pages.Services.rows[0].nativeTarget=null;});
+ check('service-degradation-clears-action',selected===null&&!q('#inspect [data-native]'));
+ apply();
+ choose('Processes','process:fixture:42:1');
+ const prior=structuredClone(view);
+ check('native-history-started',(nativeHistory.get('Memory usage')??[]).length>0);
+ const alternate=structuredClone(view);
+ delete alternate.nativeSample;alternate.source.transport={kind:'PRIME_UNIX',socket:'/fixture/provider'};
+ managerReceive(alternate);
+ check('provider-switch-clears-native-context',selected===null&&nativeHistory.size===0&&nativeSourceIdentity===null&&!q('#inspect [data-native]'));
+ apply();
+ check('return-to-native-starts-new-history',(nativeHistory.get('CPU usage')??[]).length===1);
+ const stale=structuredClone(view);
+ stale.pages.Processes.rows=[];
+ managerReceive(stale);
+ check('duplicate-snapshot-does-not-replace-view',view.pages.Processes.rows.length===1);
+ choose('Processes','process:fixture:42:1');
+ q('#pause').click();
+ const replacement=structuredClone(view);replacement.nativeSample.clock=String(clock+1000n);replacement.clientInstance='later-client';
+ managerReceive(replacement);
+ check('paused-view-not-replaced',view.clientInstance==='fixture-client'&&selected==='process:fixture:42:1');
+ check('paused-native-actions-disabled',[...q('#inspect').querySelectorAll('[data-native]')].every(b=>b.disabled));
+ q('#pause').click();
+ apply(base,v=>{v.clientInstance='later-client';});
+ check('resumed-new-client-clears-selection',selected===null);
+
  return JSON.stringify({ready:true,checks,passed:Object.values(checks).filter(Boolean).length,total:Object.keys(checks).length});
 })()""".replace("BASE",json.dumps(base))
 def finish():
