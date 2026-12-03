@@ -32,4 +32,27 @@ function nativeSelectionReport(source,receipt,props,historical=false){
   receipt:receipt??null,observation:historical?'HISTORICAL':'DISPLAYED_SOURCE_OBSERVATION',
   facts:Object.fromEntries(props)},null,2);
 }
-if(typeof module!=='undefined')module.exports={nativeRatePair,nativeClockTransition,nativeHistoryAppend,nativeSelectionReport};
+// Derive thread CPU from successive explicit inspections of the same thread
+// instance. A first observation, reset, clock gap or tick-rate change is absent.
+function nativeThreadRates(section,previous){
+ const valid=v=>typeof v==='string'&&/^(0|[1-9][0-9]{0,19})$/.test(v)&&BigInt(v)<=18446744073709551615n;
+ const prior=new Map((previous?.rows??[]).map(x=>[x.values.Instance,x.values]));
+ const label='CPU (% of one logical CPU)';
+ const rows=section.rows.map(row=>{
+  const v=row.values,b=prior.get(v.Instance);
+  let result=null;
+  if(b&&v.Instance&&[v.CPU_ticks,b.CPU_ticks,v['Clock ticks/sec'],b['Clock ticks/sec']].every(valid)&&
+     v['Clock ticks/sec']===b['Clock ticks/sec']&&BigInt(v['Clock ticks/sec'])>0n&&
+     nativeClockTransition(v['Sample clock (ns)'],b['Sample clock (ns)'])==='CONTIGUOUS'){
+   const delta=BigInt(v.CPU_ticks)-BigInt(b.CPU_ticks);
+   if(delta>=0n){
+    const elapsed=BigInt(v['Sample clock (ns)'])-BigInt(b['Sample clock (ns)']);
+    const hundredths=delta*1000000000n*10000n/(BigInt(v['Clock ticks/sec'])*elapsed);
+    result=(hundredths/100n).toString()+'.'+(hundredths%100n).toString().padStart(2,'0')+'%';
+   }
+  }
+  return {...row,values:{...v,[label]:result}};
+ });
+ return {...section,columns:[...section.columns.filter(x=>x!==label),label],rows};
+}
+if(typeof module!=='undefined')module.exports={nativeRatePair,nativeClockTransition,nativeHistoryAppend,nativeSelectionReport,nativeThreadRates};

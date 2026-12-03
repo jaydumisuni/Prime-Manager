@@ -972,6 +972,7 @@ def thread_observations(pid,start,names):
         if not name.isascii() or not name.isdecimal():
             continue
         t=proc_stat(pid,name)
+        sampled=str(time.monotonic_ns())
         if not t or str(t["pid"])!=name:
             continue
         status=kv(PROC/str(pid)/"task"/name/"status")
@@ -980,7 +981,7 @@ def thread_observations(pid,start,names):
             continue
         rows.append({"TID":name,"Instance":f"thread:{b}:{pid}:{start}:{name}:{t['start']}",
                      "Name":t["name"],"State":t["state"],"CPU_ticks":str(t["ticks"]),
-                     "CPU time (µs)":str(t["ticks"]*1000000//CLK),
+                     "CPU time (µs)":str(t["ticks"]*1000000//CLK),"Sample clock (ns)":sampled,"Clock ticks/sec":str(CLK),
                      "Nice":str(t["nice"]),"Affinity":status.get("Cpus_allowed_list")})
     return rows
 
