@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-const {nativeRatePair}=createRequire(import.meta.url)('../app/desktop/native-rates.js');
+const {nativeRatePair,nativeClockTransition,nativeHistoryAppend,nativeSelectionReport}=createRequire(import.meta.url)('../app/desktop/native-rates.js');
 const a={identity:'device:1',clock:'1000000000',counters:['9007199254740993','5']};
 const b={identity:'device:1',clock:'3000000000',counters:['9007199254741003','9']};
 test('exact network and disk counter deltas',()=>{
@@ -11,4 +11,29 @@ test('exact network and disk counter deltas',()=>{
 test('no cross-source, reset, missing or malformed rate',()=>{
  for(const bad of [null,{...b,identity:'new'},{...b,clock:a.clock},{...b,counters:['1','9']},{...b,counters:['bad','9']},{...b,counters:[null,'9']}])
   assert.equal(nativeRatePair(bad,a),null);
+});
+
+test('native pull clock rejects stale observations and marks gaps',()=>{
+ assert.equal(nativeClockTransition('100',null),'INITIAL');
+ assert.equal(nativeClockTransition('100','100'),'STALE');
+ assert.equal(nativeClockTransition('99','100'),'STALE');
+ assert.equal(nativeClockTransition('bad','100'),'INVALID');
+ assert.equal(nativeClockTransition('101','100'),'CONTIGUOUS');
+ assert.equal(nativeClockTransition('40000000100','100'),'GAP');
+});
+test('bounded telemetry history survives high-rate input without joining gaps',()=>{
+ let h=[];
+ for(let i=0;i<10000;i++)h=nativeHistoryAppend(h,i%101);
+ assert.equal(h.length,120);
+ h=nativeHistoryAppend(h,42,true);
+ assert.equal(h.at(-2),null);assert.equal(h.at(-1),42);
+ h=nativeHistoryAppend(h,undefined);
+ assert.equal(h.at(-1),null);
+});
+test('selection report preserves exact values, missing fields and historical provenance',()=>{
+ const source={host:{id:'h',generation:'boot'},transport:{kind:'LINUX_NATIVE'}};
+ const r=JSON.parse(nativeSelectionReport(source,'receipt',[['Exact','9007199254740993'],['Missing',null]],true));
+ assert.equal(r.observation,'HISTORICAL');assert.equal(r.source.generation,'boot');
+ assert.equal(r.facts.Exact,'9007199254740993');assert.equal(r.facts.Missing,null);
+ assert.equal(JSON.parse(nativeSelectionReport(source,'receipt',[],false)).observation,'DISPLAYED_SOURCE_OBSERVATION');
 });

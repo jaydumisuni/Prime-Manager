@@ -59,7 +59,9 @@ export function nativeView(matrix,s){
  fill('Compute',['Resource','Capacity','Utilization'],[
  row('cpu',['CPU',s.logical_cpus==null?null:s.logical_cpus+' logical CPUs',null],{Processor:s.cpu_model}),
  row('memory',['Physical RAM',kib(s.memory_kib?.MemTotal),null],{'Available':kib(s.memory_kib?.MemAvailable)}),
- row('swap',['Swap',kib(s.memory_kib?.SwapTotal),null],{'Free':kib(s.memory_kib?.SwapFree)})
+ row('swap',['Swap',kib(s.memory_kib?.SwapTotal),null],{'Free':kib(s.memory_kib?.SwapFree)}),
+ ...Object.entries(s.pressure??{}).filter(([k])=>['cpu','memory','io'].includes(k)).map(([k,values])=>row('pressure:'+k,[k.toUpperCase()+' pressure',null,values?.some?.avg10==null?null:values.some.avg10+'%'],{'Source':'Linux PSI; some stalled time, 10-second average',...kv(values.some),'Full stalled time avg10':values.full?.avg10??null})),
+ ...(s.hardware??[]).filter(x=>x.kind==='Display'&&/^card[0-9]+$/.test(x.label)&&x.facts?.['GPU driver']).map(x=>deviceRow(x,[x.label,'GPU frequency',x.facts?.['Actual GPU frequency (MHz)']==null?null:x.facts['Actual GPU frequency (MHz)']+' MHz'],kv(x.facts)))
  ],'CPU utilization requires two samples; physical RAM uses MemAvailable');
  set('Compute',{'Processor':s.cpu_model,'Logical CPUs':s.logical_cpus,'RAM available':kib(s.memory_kib?.MemAvailable)});
  fill('Hardware',['Component','Identity','Driver / capability'],(s.hardware??[]).map(x=>deviceRow(x,[x.kind,x.label,x.driver],kv(x.facts))), 'Native sysfs observations');
@@ -87,7 +89,10 @@ export function nativeView(matrix,s){
  const swap=s.memory_kib?.SwapTotal!=null&&s.memory_kib?.SwapFree!=null?s.memory_kib.SwapTotal-s.memory_kib.SwapFree:null;
  v.overview=[metric('Overview','CPU',null,'Requires two native counter samples'),metric('Overview','Memory',kib(used),'Total minus MemAvailable'),
  metric('Overview','Storage',bytes(root?.used),'Root filesystem only'),metric('Overview','Swap',kib(swap),'Native swap counters'),
- metric('Overview','GPU',null,'No native GPU utilization source'),metric('Overview','Temperature',null,'See individual Power sensors')];
+ metric('Overview','GPU',null,'Utilization unavailable; per-device frequency in Compute'),
+ metric('Overview','Temperature',null,'See individual Power sensors')];
+ const packageSensor=(s.power??[]).find(x=>x.facts?.Type==='x86_pkg_temp'&&/^-?[0-9]+$/.test(x.facts?.['Temperature (m°C)']??''));
+ if(packageSensor)Object.assign(v.overview[5],cell(Number(packageSensor.facts['Temperature (m°C)'])/1000+' °C'),{note:'CPU package sensor: '+packageSensor.id});
  // Exact decimal counters for client-side rates, bounded to observed entities.
  v.nativeSample={boot:s.boot,clock:s.monotonic_ns,cpu:s.cpu,memory:s.memory_kib,disk:s.disk_sectors,
   processes:Object.fromEntries(proc.map(x=>[x.id,String(x.ticks)])),processClocks:Object.fromEntries(proc.map(x=>[x.id,x.sampled_ns??null])),
