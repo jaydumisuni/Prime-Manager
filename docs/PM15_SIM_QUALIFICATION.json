@@ -1,0 +1,508 @@
+{
+  "schema": "prime.manager.pm15-sim-qualification.v1",
+  "date": "2026-12-03",
+  "source": "5d504044e4d17ea9f94edf9b5fa83f3f3149fb2d",
+  "source_generation": {
+    "sim": "77c18429c79a557f331db778db8cb5bce76b44a8",
+    "tenfold": "120c071438f07ee9e669414855a2d27bebb0a411",
+    "cookpit": "277e02c6db9044a091cb90f69e20957a41aeb7f3",
+    "ptah": "8ba8b1fe4b904f76d836e7c3ab57830a8274f9bd",
+    "formula": "b4ce42695fb981b45a08b4b5b9e846b1c7454726",
+    "srg": "3a19dffe398b2b2499383782b9c89684acf25d68",
+    "manager": "5d504044e4d17ea9f94edf9b5fa83f3f3149fb2d"
+  },
+  "status": "CONTRACT_FIXTURE_PROVEN_FOR_ENUMERATED_CASES",
+  "milestone_status": "OPEN",
+  "physical_acceptance": false,
+  "production_promotion": false,
+  "workflow": "Cookpit Director -> Tenfold isolated workers -> SIM evaluate_run -> Ptah receipt -> SRG",
+  "campaign": "/home/kratos/projects/TTG-Simulation/artifacts/proofs/prime-manager-pm15-director-20261203-v3",
+  "workspace": "/home/kratos/projects/Ptah-space/.workspace/workspaces/cookpit-projects/projects/simulation-prime-manager-pm15-20261203-v3",
+  "ptah_evidence_sha256": "sha256:d0ac9100cb7fc512a0abfe0dfedfb707c4aa5cf48bf2046c6425767aab6b37ab",
+  "director": "PASS",
+  "director_exit_code": 0,
+  "tenfold_completed_workers": 3,
+  "srg": {
+    "confidence": 0.88,
+    "notes": [
+      "External reviewer comments are optional learning inputs, not required gates.",
+      "Model support was not available; Cpl still completed the deterministic permanent-officer formation."
+    ],
+    "reason": "The deterministic permanent-officer formation completed, Judge admitted no actionable defects, and all explicit assurance obligations were satisfied.",
+    "required_actions": [],
+    "verdict": "APPROVE"
+  },
+  "campaign_tests": 3,
+  "repeat_result_files_byte_identical": true,
+  "runs": {
+    "replay": {
+      "executions": 57,
+      "passed": 57,
+      "score": 100.0,
+      "manifest_digest": "sha256:9c8684b2cb1d113e94718e5f807f299c780c956a2830acc4401af19e4b443314",
+      "gates": {
+        "observer": 7,
+        "telemetry": 15,
+        "history": 6,
+        "thermal": 6,
+        "distress": 12,
+        "hotplug": 11
+      }
+    },
+    "fresh": {
+      "executions": 57,
+      "passed": 57,
+      "score": 100.0,
+      "manifest_digest": "sha256:dc9614fd00252a9f560712af6bf6f26179714c5f4e72f8477f063e3a0a93df1d",
+      "gates": {
+        "distress": 12,
+        "telemetry": 15,
+        "history": 6,
+        "hotplug": 11,
+        "observer": 7,
+        "thermal": 6
+      }
+    },
+    "holdout": {
+      "executions": 63,
+      "passed": 63,
+      "score": 100.0,
+      "manifest_digest": "sha256:5d1350c52dd796c681dbfd7bc52d2359b6d84aae485453c59825331a555491ca",
+      "gates": {
+        "observer": 8,
+        "hotplug": 12,
+        "history": 7,
+        "thermal": 7,
+        "telemetry": 16,
+        "distress": 13
+      }
+    }
+  },
+  "distinct_case_count": 63,
+  "executions": 177,
+  "case_results": [
+    {
+      "actual": "95.00%",
+      "expected": "95.00%",
+      "gate": "distress",
+      "id": "cpu-pressure"
+    },
+    {
+      "actual": "1",
+      "expected": "1",
+      "gate": "distress",
+      "id": "essential-network-during-pressure"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "gate": "distress",
+      "id": "failed-service-visible"
+    },
+    {
+      "actual": null,
+      "expected": null,
+      "gate": "distress",
+      "id": "failed-service-with-partial-coverage"
+    },
+    {
+      "actual": "10.00",
+      "expected": "10.00",
+      "gate": "distress",
+      "id": "full-pressure-meaning"
+    },
+    {
+      "actual": "91.50%",
+      "expected": "91.50%",
+      "gate": "distress",
+      "id": "io-pressure"
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "gate": "distress",
+      "id": "malformed-pressure-absent"
+    },
+    {
+      "actual": "10240 B",
+      "expected": "10240 B",
+      "gate": "distress",
+      "id": "memory-low-available"
+    },
+    {
+      "actual": "80.25%",
+      "expected": "80.25%",
+      "gate": "distress",
+      "id": "memory-pressure"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "gate": "distress",
+      "id": "optional-deferral-visible"
+    },
+    {
+      "actual": null,
+      "expected": null,
+      "gate": "distress",
+      "id": "partial-provider-not-zero"
+    },
+    {
+      "actual": "9007199254740993",
+      "expected": "9007199254740993",
+      "gate": "distress",
+      "id": "pressure-counter-exact"
+    },
+    {
+      "actual": "980000 B",
+      "expected": "980000 B",
+      "gate": "distress",
+      "id": "storage-nearly-full"
+    },
+    {
+      "actual": "9007199254740993",
+      "expected": "9007199254740993",
+      "gate": "history",
+      "id": "exact-value"
+    },
+    {
+      "actual": 120,
+      "expected": 120,
+      "gate": "history",
+      "id": "flood-bound"
+    },
+    {
+      "actual": null,
+      "expected": null,
+      "gate": "history",
+      "id": "gap-break"
+    },
+    {
+      "actual": "HISTORICAL",
+      "expected": "HISTORICAL",
+      "gate": "history",
+      "id": "historical-label"
+    },
+    {
+      "actual": null,
+      "expected": null,
+      "gate": "history",
+      "id": "missing-not-zero"
+    },
+    {
+      "actual": null,
+      "expected": null,
+      "gate": "history",
+      "id": "missing-point-gap"
+    },
+    {
+      "actual": "fixture",
+      "expected": "fixture",
+      "gate": "history",
+      "id": "source-binding"
+    },
+    {
+      "actual": "disconnected",
+      "expected": "disconnected",
+      "gate": "hotplug",
+      "id": "display-disconnected"
+    },
+    {
+      "actual": "connected",
+      "expected": "connected",
+      "gate": "hotplug",
+      "id": "display-restored"
+    },
+    {
+      "actual": "0",
+      "expected": "0",
+      "gate": "hotplug",
+      "id": "ethernet-down"
+    },
+    {
+      "actual": "down",
+      "expected": "down",
+      "gate": "hotplug",
+      "id": "ethernet-down-operstate"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "gate": "hotplug",
+      "id": "ethernet-replacement"
+    },
+    {
+      "actual": "1",
+      "expected": "1",
+      "gate": "hotplug",
+      "id": "ethernet-restored"
+    },
+    {
+      "actual": null,
+      "expected": null,
+      "gate": "hotplug",
+      "id": "old-network-rate-rejected"
+    },
+    {
+      "actual": "152d",
+      "expected": "152d",
+      "gate": "hotplug",
+      "id": "usb-present"
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "gate": "hotplug",
+      "id": "usb-removed"
+    },
+    {
+      "actual": "9999",
+      "expected": "9999",
+      "gate": "hotplug",
+      "id": "usb-replacement"
+    },
+    {
+      "actual": "0583",
+      "expected": "0583",
+      "gate": "hotplug",
+      "id": "usb-restored"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "gate": "hotplug",
+      "id": "usb-restored-new-instance"
+    },
+    {
+      "actual": "350 MHz",
+      "expected": "350 MHz",
+      "gate": "observer",
+      "id": "active-gpu-freq"
+    },
+    {
+      "actual": null,
+      "expected": null,
+      "gate": "observer",
+      "id": "deferred-no-freq"
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "gate": "observer",
+      "id": "deferred-no-optional-read"
+    },
+    {
+      "actual": "9999",
+      "expected": "9999",
+      "gate": "observer",
+      "id": "deferred-usb-retained"
+    },
+    {
+      "actual": null,
+      "expected": null,
+      "gate": "observer",
+      "id": "dormant-no-freq"
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "gate": "observer",
+      "id": "dormant-no-optional-read"
+    },
+    {
+      "actual": "1",
+      "expected": "1",
+      "gate": "observer",
+      "id": "essential-network-retained"
+    },
+    {
+      "actual": null,
+      "expected": null,
+      "gate": "observer",
+      "id": "utilization-not-inferred"
+    },
+    {
+      "actual": "INVALID",
+      "expected": "INVALID",
+      "gate": "telemetry",
+      "id": "clock-bad"
+    },
+    {
+      "actual": "STALE",
+      "expected": "STALE",
+      "gate": "telemetry",
+      "id": "clock-duplicate"
+    },
+    {
+      "actual": "GAP",
+      "expected": "GAP",
+      "gate": "telemetry",
+      "id": "clock-gap"
+    },
+    {
+      "actual": "CONTIGUOUS",
+      "expected": "CONTIGUOUS",
+      "gate": "telemetry",
+      "id": "clock-new"
+    },
+    {
+      "actual": "STALE",
+      "expected": "STALE",
+      "gate": "telemetry",
+      "id": "clock-old"
+    },
+    {
+      "actual": [
+        "10",
+        "4"
+      ],
+      "expected": [
+        "10",
+        "4"
+      ],
+      "gate": "telemetry",
+      "id": "exact-delta"
+    },
+    {
+      "actual": "INVALID",
+      "expected": "INVALID",
+      "gate": "telemetry",
+      "id": "future-unsafe-clock"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "gate": "telemetry",
+      "id": "parser-0"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "gate": "telemetry",
+      "id": "parser-1"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "gate": "telemetry",
+      "id": "parser-2"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "gate": "telemetry",
+      "id": "parser-3"
+    },
+    {
+      "actual": null,
+      "expected": null,
+      "gate": "telemetry",
+      "id": "rate-bad-counter"
+    },
+    {
+      "actual": null,
+      "expected": null,
+      "gate": "telemetry",
+      "id": "rate-duplicate"
+    },
+    {
+      "actual": null,
+      "expected": null,
+      "gate": "telemetry",
+      "id": "rate-missing"
+    },
+    {
+      "actual": null,
+      "expected": null,
+      "gate": "telemetry",
+      "id": "rate-replacement"
+    },
+    {
+      "actual": null,
+      "expected": null,
+      "gate": "telemetry",
+      "id": "rate-reset"
+    },
+    {
+      "actual": "950 MHz",
+      "expected": "950 MHz",
+      "gate": "thermal",
+      "id": "changed-gpu-frequency"
+    },
+    {
+      "actual": null,
+      "expected": null,
+      "gate": "thermal",
+      "id": "dormant-gpu-utilization-unavailable"
+    },
+    {
+      "actual": 1,
+      "expected": 1,
+      "gate": "thermal",
+      "id": "duplicate-drm-client-dedup"
+    },
+    {
+      "actual": "9007199254740993",
+      "expected": "9007199254740993",
+      "gate": "thermal",
+      "id": "exact-drm-client-engine-time"
+    },
+    {
+      "actual": "45 \u00b0C",
+      "expected": "45 \u00b0C",
+      "gate": "thermal",
+      "id": "initial-package-temperature"
+    },
+    {
+      "actual": "72 \u00b0C",
+      "expected": "72 \u00b0C",
+      "gate": "thermal",
+      "id": "loaded-package-temperature"
+    },
+    {
+      "actual": "55 \u00b0C",
+      "expected": "55 \u00b0C",
+      "gate": "thermal",
+      "id": "recovered-package-temperature"
+    }
+  ],
+  "sha256": {
+    "context.json": "964ce2a993dc102c6a85c99f679ff0006848a1b78b11523be998735cd20db695",
+    "donors.json": "bbe72c096f59d500a7f5ad673a0a02997c82a0b41f55cafa57ad43d86bb32f37",
+    "profile.json": "6b4a31cde67e25049ca08d768335cf8e1be69455c12cc9d5ad19a2fe839b27d3",
+    "probe.py": "44dfaa58f39a3e372aec81fc90249e254ac5e0f5feeaf0a0d3864e5295918639",
+    "probe.mjs": "07df97fcbf93c0062f4669978d812bf03913a97afc1eb62ac1344948463e3972",
+    "explore.py": "5318af45f14a9544ae7b879911f7ffa6a6e9b31bf9fbf195ad012e9be981da62",
+    "campaign.py": "afb153885eb66c6acd9551e720710b8a88a47df506b40f51f32bf848b00828ec",
+    "test_campaign.py": "d1c9a3fd5f031cdf9d655d830b87f0be6a451646ec96799bae087271816361ff",
+    "replay.json": "48c4078ae86d2ee2ae30c1f3705f670c4e3fc78bced1d7faa167330b1bd377df",
+    "fresh.json": "c49a9dc9daf60199eea3ece4b7cdc554041b920820d41eba5a6515a9637f588a",
+    "holdout.json": "f28ad6cef1db1a81242ae1648bb9709c6c0298cbf3228bc6171f39ad85d2c857",
+    "receipt.json": "6c59a36dc06da7c7341bb53c5bef61d61ce36c994e88c77de28040d1c46b7d6b",
+    "cookpit.json": "d3e0e52a614fdbceb983084abaed8afc8074298b85f18cb680727c08a3af6b39",
+    "summary.json": "83192ebfa234a942469c4650166383f93de59fd2d3cbb4dc2361c415bc13d557",
+    "srg-review.json": "ae7ac46095b422f112a5360c2fc3f9137ea5306e9dfbbfdaf40572fe92ae6bb8",
+    "review-files.txt": "716bf3d7851a6bcb674624e0fc605916961391decb4efdd22ddb6b5e7dbb6c80",
+    "director-exit.json": "1fa6e4ad28bf7d3bbe145c6a9b8537499a0b8002b00dfe4a913ab2e41085a7a2",
+    "replay-check.sha256": "68af80a8f89ab25e4f69bfa2fbdc646c05fb01e7d7f33d5d026399d44d60904a"
+  },
+  "manifest_sha256": "b4979764ba9b43e90f98531a828fd5a40014577eb3e20c47b1d81f2dc9d7c470",
+  "limitations": [
+    "Frozen Manager collector, decoder, view, rate and history functions executed against synthetic sysfs/procfs; no real unplug/replug, physical GPU response, scheduler saturation or GUI lifecycle inferred.",
+    "Fresh run reorders the same 57 checks; holdout adds six combined checks authored in the same campaign.",
+    "Formula is source-bound as an ecosystem donor, not a separate executed solver in this campaign.",
+    "SRG completed deterministic assurance without model support.",
+    "No mutation authority exercised; SIM score is not production acceptance."
+  ],
+  "remaining_physical": [
+    "USB removal/reinsertion and independent live witness",
+    "Ethernet carrier down/up and local witness",
+    "Display cable state transition/restoration",
+    "Thermally safe positive end-to-end native DRM client activity proof",
+    "Full physical distress and observer-cost qualification"
+  ],
+  "remaining_contract": [
+    "Broader fault/stream/history matrix where applicable; native pull collector does not expose a replayable event subscription.",
+    "Complete actual desktop device-selection transition proof; simulation currently proves collector, decoder and projection."
+  ]
+}
