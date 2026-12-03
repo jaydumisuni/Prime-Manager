@@ -72,6 +72,13 @@ export function nativeView(matrix,s){
  ],'CPU utilization requires two samples; physical RAM uses MemAvailable');
  set('Compute',{'Processor':s.cpu_model,'Logical CPUs':s.logical_cpus,'RAM available':kib(s.memory_kib?.MemAvailable)});
  fill('Hardware',['Component','Identity','Driver / capability'],(s.hardware??[]).map(x=>deviceRow(x,[x.kind,x.label,x.driver],kv(x.facts))), 'Native sysfs observations');
+ const platform=s.host_platform;
+ if(platform){
+  p.Hardware.rows.unshift(row('host:platform',['Host platform',platform.facts?.Product??null,platform.chassis_type??null],{
+   ...kv(platform.facts),'Reported chassis type':platform.chassis_type??null,
+   'SMBIOS chassis code':platform.chassis_code??null,'Source':platform.source??null
+  }));
+ }
  set('Hardware',{'Platform':s.os,'Architecture':s.architecture});
  const classes={USB:'Universal Serial Bus devices',Input:'Input devices (unclassified)'};
  fill('Accessories',['Device / class','Interface','Driver','State'],(s.accessories??[]).map(x=>deviceRow(x,[x.label,x.kind,x.driver,null],kv(x.facts),classes[x.kind]??x.kind)),
@@ -86,7 +93,14 @@ export function nativeView(matrix,s){
  fill('Network',['Interface','Wireless','Carrier','Link state','Receive','Transmit'],(s.network??[]).map(x=>deviceRow(x,[x.label,x.wireless?'Yes':'No',x.facts?.Carrier,x.facts?.State,null,null],kv(x.facts))),
   'Native interface counters; link status does not establish internet reachability');
  fill('Power',['Control','Current value','Availability'],(s.power??[]).map(x=>deviceRow(x,[x.label,x.facts?.['Temperature (m°C)']??x.facts?.['Charge (%)']??x.facts?.Status,null],kv(x.facts))),
-  'Source-reported thermal and power readings; no host power effects');
+  'Source-reported thermal and power readings. Select hwmon or CPU sources for fan, sensor and cumulative throttle inspection; no host power effects');
+ if(platform){
+  const batteryLabels={OS_VISIBLE:'Battery reported by OS',NONE_OBSERVED:'No OS-visible battery reported',UNKNOWN:'Battery inventory unknown'};
+  p.Power.rows.unshift(row('host:battery-context',['Battery applicability',batteryLabels[platform.battery_observation]??batteryLabels.UNKNOWN,platform.battery_expectation??null],{
+   'Reported chassis':platform.chassis_type??null,'Battery observation':batteryLabels[platform.battery_observation]??batteryLabels.UNKNOWN,
+   'Chassis expectation':platform.battery_expectation??null,'Scope':'OS-visible inventory; chassis type is not proof of physical battery absence'
+  }));
+ }
  fill('Diagnostics',['Finding','Severity','Evidence'],[
  ...services.filter(x=>x.active==='failed').map(x=>row('failed:'+x.id,[x.name,'Failed service',x.sub],{Scope:x.scope})),
  ...proc.filter(x=>x.state==='Z').map(x=>row('zombie:'+x.id,[x.name,'Zombie process',String(x.pid)],{'Process identity':x.id}))

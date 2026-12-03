@@ -341,9 +341,9 @@ RESOURCE_FIELDS = {
     "IOWriteBandwidthMax": ("io", "io.max", "Write bandwidth (major:minor bytes/s or max)"),
 }
 
-def group_path(unit):
+def group_path(unit, *, read_only=False):
     path = unit.get("ControlGroup","")
-    if not path.startswith("/") or path=="/" or ".." in Path(path).parts:
+    if not path.startswith("/") or (path=="/" and not read_only) or ".." in Path(path).parts:
         return None
     root=SYS/"fs/cgroup"
     group=root/path.lstrip("/")
@@ -591,7 +591,7 @@ def service_history(scope,name):
     # inferred from a unit name; each event retains its own source identifier.
     unit_flag="--user-unit=" if scope=="user" else "--unit="
     args=["journalctl","--no-pager","--quiet","--boot","--lines=64","--output=json",
-          "--output-fields=MESSAGE_ID,PRIORITY,_SYSTEMD_INVOCATION_ID",unit_flag+name]
+          "--output-fields=MESSAGE_ID,PRIORITY,_SYSTEMD_INVOCATION_ID,INVOCATION_ID,UNIT,USER_UNIT,EXIT_CODE,EXIT_STATUS,JOB_RESULT,UNIT_RESULT,SERVICE_RESULT",unit_flag+name]
     if scope=="user":args.insert(1,"--user")
     raw=command(args,timeout=3)
     rows=[]
@@ -606,10 +606,32 @@ def service_history(scope,name):
             return value if isinstance(value,str) and len(value)<=4096 else None
         rows.append({"id":cursor,"values":{"Realtime (µs)":field("__REALTIME_TIMESTAMP"),
                      "Boot monotonic (µs)":field("__MONOTONIC_TIMESTAMP"),"Invocation":field("_SYSTEMD_INVOCATION_ID"),
-                     "Message ID":field("MESSAGE_ID"),"Priority":field("PRIORITY")}})
+                     "Message ID":field("MESSAGE_ID"),"Priority":field("PRIORITY"),
+                     "Manager invocation":field("INVOCATION_ID"),"Reported unit":field("USER_UNIT" if scope=="user" else "UNIT"),
+                     "Exit code":field("EXIT_CODE"),"Exit status":field("EXIT_STATUS"),"Job result":field("JOB_RESULT"),
+                     "Unit result":field("UNIT_RESULT"),"Service result":field("SERVICE_RESULT")}})
     return {"title":"Activation history","state":"PARTIAL" if rows else "UNAVAILABLE",
             "reason":"Bounded journal metadata, current boot, selected unit; not a complete activation or crash history",
-            "columns":["Realtime (µs)","Boot monotonic (µs)","Invocation","Message ID","Priority"],"rows":rows}
+            "columns":["Realtime (µs)","Boot monotonic (µs)","Invocation","Message ID","Priority",
+                       "Manager invocation","Reported unit","Exit code","Exit status","Job result","Unit result","Service result"],"rows":rows}
+
+def memory_event_observations(group):
+    # memory.events includes descendants; .local is the selected cgroup only.
+    # Retained counters belong to the current cgroup instance, not a historic
+    # process, and an absent counter is not zero.
+    facts={}
+    if group is not None:
+        try:
+            before=group.stat()
+            for filename in ("memory.events","memory.events.local"):
+                for line in (read(group/filename,8192) or "").splitlines():
+                    parts=line.split()
+                    if len(parts)==2 and parts[0] in {"low","high","max","oom","oom_kill","oom_group_kill","sock_throttled"} and re.fullmatch(r"[0-9]{1,20}",parts[1]) and int(parts[1])<2**64:
+                        facts[filename+" "+parts[0]]=str(int(parts[1]))
+            after=group.stat()
+            if (before.st_dev,before.st_ino)!=(after.st_dev,after.st_ino):facts={}
+        except OSError:facts={}
+    return facts
 
 def service_detail(target):
     scope,name=parse_unit(target)
@@ -620,6 +642,7 @@ def service_detail(target):
     extra=unit_records(scope,[name],SERVICE_DETAIL_FIELDS).get(name,{})
     if extra.get("InvocationID")!=current.get("InvocationID"):extra={}
     history=service_history(scope,name)
+    events=memory_event_observations(group_path(current))
     sections=[
         {"title":"Runtime duration","state":"PARTIAL" if current.get("RuntimeMaxUSec") else "UNAVAILABLE",
          "reason":"Runtime definition control uses native systemd edit, separate from cgroup mutation; enforcement on next activation must be verified",
@@ -634,6 +657,9 @@ def service_detail(target):
         {"title":"Resource attribution","state":"PARTIAL" if extra else "UNAVAILABLE",
          "reason":"Systemd accounting for the selected service; not exclusive application ownership or startup-only cost",
          "facts":{k:extra[k] for k in ("CPUUsageNSec","MemoryCurrent","MemoryPeak","TasksCurrent","IOReadBytes","IOWriteBytes","User","Group","DynamicUser") if k in extra and extra[k] not in ("","[not set]","18446744073709551615")}},
+        {"title":"Memory pressure / OOM evidence","state":"PARTIAL" if events or extra.get("Result") else "UNAVAILABLE",
+         "reason":"Current cgroup counters and selected service result; hierarchical and local counters are separate. Not a complete OOM history or process attribution.",
+         "facts":{**events,"Service result":extra.get("Result"),"OOM policy":extra.get("OOMPolicy")}},
         history]
     after=unit_records(scope,[name]).get(name,{})
     if unit_token(scope,after)!=target:
@@ -807,7 +833,11 @@ def device_identity(path, key):
 
 DEVICE_DETAIL_SOURCES={
     "Block":("class/block","diskseq",re.compile(r"[A-Za-z0-9_.!-]{1,128}")),
-    "PCI":("bus/pci/devices","device",re.compile(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]"))
+    "PCI":("bus/pci/devices","device",re.compile(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]")),
+    "USB":("bus/usb/devices","devnum",re.compile(r"(?:usb[0-9]+|[0-9]+-[0-9]+(?:\.[0-9]+)*)")),
+    "Hwmon":("class/hwmon","name",re.compile(r"hwmon[0-9]+")),
+    "CPU":("devices/system/cpu","topology/core_id",re.compile(r"cpu[0-9]+")),
+    "Power supply":("class/power_supply","type",re.compile(r"[A-Za-z0-9_.-]{1,128}")),
 }
 
 def device_detail_target(kind,name,instance):
@@ -889,6 +919,61 @@ def block_health(name,path):
     facts=smart_facts(data,code)
     return facts, "Explicit selected-device SMART query; utility/bridge may not expose all attributes" if facts else "SMART data unavailable, inaccessible, deferred, or unsupported"
 
+def numeric_observation(path,signed=False):
+    raw=read(path,128)
+    if raw is None or not re.fullmatch(r"-?[0-9]{1,20}" if signed else r"[0-9]{1,20}",raw):
+        return None
+    n=int(raw)
+    if not -(2**63)<=n<2**64:return None
+    return str(n)
+
+def hwmon_detail(path):
+    # Inspect a selected source only. A suspended physical device is never
+    # probed for optional sensor readings. Runtime-PM unsupported platform
+    # and virtual sources (e.g. coretemp/acpitz) expose kernel sensor values
+    # without a runtime-PM activation request. Physical devices with unknown
+    # power state retain their identity but not a claimed reading.
+    runtime=read(path/"device/power/runtime_status",128)
+    if runtime=="unsupported" and (path/"device/device/power/runtime_status").exists():
+        runtime=read(path/"device/device/power/runtime_status",128)
+    resolved=path.resolve()
+    local_platform=any(part in {"platform","virtual"} for part in resolved.parts)
+    available=runtime=="active" or (runtime=="unsupported" and local_platform)
+    facts={"Runtime power state":runtime}
+    rows=[]
+    names,complete=entries(path,MAX_DEVICES)
+    if available:
+        units={"temp":"m°C","fan":"RPM","power":"µW","energy":"µJ","in":"mV","curr":"mA","humidity":"m%"}
+        for name in sorted(names):
+            m=re.fullmatch(r"(temp|fan|power|energy|in|curr|humidity)([0-9]{1,4})_input",name)
+            if not m or len(rows)>=256:continue
+            value=numeric_observation(path/name,signed=m[1] in {"temp","in","curr"})
+            if value is None:continue
+            stem=m[1]+m[2]
+            rows.append({"id":stem,"values":{"Sensor":stem,"Label":read(path/(stem+"_label"),256),
+                "Reading":value,"Unit":units[m[1]],"Alarm":numeric_observation(path/(stem+"_alarm")),
+                "Critical":numeric_observation(path/(stem+"_crit"),signed=m[1]=="temp")}})
+        # A power transition during the observation invalidates the reading.
+        end=read(path/"device/power/runtime_status",128)
+        if end=="unsupported" and (path/"device/device/power/runtime_status").exists():
+            end=read(path/"device/device/power/runtime_status",128)
+        if end!=runtime:rows=[]
+    return {"title":"Native sensor readings","state":"PARTIAL" if rows else "UNAVAILABLE",
+            "reason":"Selected kernel hwmon channels; no inferred fan or battery reading" if rows else
+                     "No accessible sensor channels or runtime power unavailable",
+            "facts":facts,"columns":["Sensor","Label","Reading","Unit","Alarm","Critical"],"rows":rows}
+
+def cpu_throttle_detail(path):
+    facts={}
+    fields=("core_throttle_count","core_throttle_max_time_ms","core_throttle_total_time_ms",
+            "package_throttle_count","package_throttle_max_time_ms","package_throttle_total_time_ms")
+    for name in fields:
+        value=numeric_observation(path/"thermal_throttle"/name)
+        if value is not None:facts[name]=value
+    return {"title":"Thermal throttle counters","state":"PARTIAL" if facts else "UNAVAILABLE",
+            "reason":"Kernel cumulative counters; shared core/package counters can repeat across logical CPUs. Not a current throttling flag.",
+            "facts":facts}
+
 def device_detail(target):
     try:
         kind,name,path,before=device_detail_path(target)
@@ -900,7 +985,19 @@ def device_detail(target):
                      "Controller state":"device/state","Transport":"device/transport"},
             "PCI":{"Vendor":"vendor","Device":"device","Class":"class","Revision":"revision",
                    "NUMA node":"numa_node","SR-IOV total VFs":"sriov_totalvfs","SR-IOV enabled VFs":"sriov_numvfs",
-                   "Runtime power state":"power/runtime_status"}
+                   "Runtime power state":"power/runtime_status"},
+            "USB":{"Vendor":"idVendor","Product ID":"idProduct","Product":"product","Manufacturer":"manufacturer",
+                   "Negotiated speed (Mb/s)":"speed","USB version":"version","Active configuration":"bConfigurationValue",
+                   "Configuration max power":"bMaxPower","Bus":"busnum","Device number":"devnum",
+                   "Runtime power state":"power/runtime_status","Power control":"power/control"},
+            "Hwmon":{"Sensor driver":"name"},
+            "CPU":{"Core ID":"topology/core_id","Package ID":"topology/physical_package_id",
+                   "Thread siblings":"topology/thread_siblings_list","Online":"online"},
+            "Power supply":{"Type":"type","Status":"status","Charge (%)":"capacity","Cycle count":"cycle_count",
+                "Energy (µWh)":"energy_now","Full energy (µWh)":"energy_full","Design energy (µWh)":"energy_full_design",
+                "Charge (µAh)":"charge_now","Full charge (µAh)":"charge_full","Design charge (µAh)":"charge_full_design",
+                "Voltage (µV)":"voltage_now","Current (µA)":"current_now","Power (µW)":"power_now","Online":"online",
+                "Technology":"technology","Manufacturer":"manufacturer","Model":"model_name"}
         }[kind]
         facts={k:v for k,f in fields.items() if (v:=read(path/f,8192)) is not None}
         if kind=="PCI":
@@ -914,6 +1011,23 @@ def device_detail(target):
         if kind=="Block":
             health,reason=block_health(name,path)
             sections.append({"title":"Device health / SMART / NVMe","state":"PARTIAL" if health else "UNAVAILABLE","reason":reason,"facts":health})
+        if kind=="Hwmon":sections.append(hwmon_detail(path))
+        if kind=="CPU":sections.append(cpu_throttle_detail(path))
+        if kind=="PCI" and facts.get("Bound driver")=="i915":
+            policy={}
+            if facts.get("Runtime power state")=="active":
+                cards,_=entries(path/"drm",64)
+                for card in sorted(cards):
+                    if not re.fullmatch(r"card[0-9]+",card):continue
+                    for filename,label in (("gt_min_freq_mhz","Configured minimum (MHz)"),("gt_max_freq_mhz","Configured maximum (MHz)"),
+                        ("gt_RPn_freq_mhz","Hardware minimum (MHz)"),("gt_RP0_freq_mhz","Hardware maximum (MHz)"),
+                        ("gt_boost_freq_mhz","Configured boost (MHz)")):
+                        value=numeric_observation(path/"drm"/card/filename)
+                        if value is not None:policy[card+" "+label]=value
+                if read(path/"power/runtime_status",128)!="active":policy={}
+            sections.append({"title":"GPU frequency constraints","state":"PARTIAL" if policy else "UNAVAILABLE",
+                             "reason":"Source-reported i915 bounds, not workload GPU policy or GPU utilization; no mutation",
+                             "facts":policy})
         device_detail_path(target)
         return {"target":target,"state":"PARTIAL","observed":utc(),"sections":sections}
     except (ValueError,OSError) as exc:
@@ -922,7 +1036,8 @@ def device_detail(target):
 def devices(optional_allowed=lambda:True):
     hardware, accessories, power, network = [], [], [], []
     def item(name, kind, path, fields):
-        identity_key={"USB":"devnum","Network":"ifindex","Block":"diskseq","Input":"dev","PCI":"device"}.get(kind,"uevent")
+        spec=DEVICE_DETAIL_SOURCES.get(kind)
+        identity_key=spec[1] if spec else {"Network":"ifindex","Input":"dev"}.get(kind,"uevent")
         before=device_identity(path,identity_key)
         facts = {}
         for label,file in fields.items():
@@ -1002,6 +1117,23 @@ def devices(optional_allowed=lambda:True):
             if kind=="Thermal" and not name.startswith("thermal_zone"):
                 continue
             power.append(item(name,kind,root/name,fields))
+    # Enumerate selected inspection surfaces only; routine refresh does not
+    # probe optional hwmon readings, fan controls, or GPU policy registers.
+    if optional_allowed():
+        root=SYS/"class/hwmon"
+        names,_=entries(root,128)
+        for name in sorted(names):
+            if len(power)>=2048 or not optional_allowed():break
+            if not re.fullmatch(r"hwmon[0-9]+",name):continue
+            d=item(name,"Hwmon",root/name,{"Sensor driver":"name"})
+            d["label"]=(d["facts"].get("Sensor driver") or name)+" ("+name+")"
+            power.append(d)
+        root=SYS/"devices/system/cpu"
+        names,_=entries(root,MAX_DEVICES)
+        for name in sorted(names):
+            if not re.fullmatch(r"cpu[0-9]+",name) or not (root/name/"thermal_throttle").is_dir():continue
+            if len(power)>=2048 or not optional_allowed():break
+            power.append(item(name,"CPU",root/name,{"Core ID":"topology/core_id","Package ID":"topology/physical_package_id"}))
     return hardware,accessories,network,power
 
 def pressure_samples():
@@ -1018,6 +1150,36 @@ def pressure_samples():
                 observations[fields[0]]=values
         if observations:result[name]=observations
     return result
+
+# SMBIOS chassis types describe reported enclosure form factor, not an
+# exhaustive physical inventory. Do not infer battery presence from chassis.
+CHASSIS_TYPES={3:"Desktop",4:"Low profile desktop",5:"Pizza box",6:"Mini tower",7:"Tower",8:"Portable",
+    9:"Laptop",10:"Notebook",11:"Handheld",12:"Docking station",13:"All-in-one",14:"Sub notebook",
+    15:"Space-saving",16:"Lunch box",17:"Main server chassis",23:"Rack mount",30:"Tablet",
+    31:"Convertible",32:"Detachable",35:"Mini PC",36:"Stick PC"}
+DESKTOP_TYPES={3,4,5,6,7,13,15,17,23,35,36}
+PORTABLE_TYPES={8,9,10,11,14,30,31,32}
+
+def host_platform_context():
+    dmi=SYS/"class/dmi/id"
+    names={"Manufacturer":"sys_vendor","Product":"product_name","Board vendor":"board_vendor",
+           "Board":"board_name","Board revision":"board_version","BIOS vendor":"bios_vendor",
+           "BIOS version":"bios_version","BIOS date":"bios_date"}
+    facts={k:read(dmi/v,512) for k,v in names.items()}
+    code=numeric_observation(dmi/"chassis_type")
+    n=integer(code)
+    form=CHASSIS_TYPES.get(n)
+    root=SYS/"class/power_supply"
+    supplies,complete=entries(root,MAX_DEVICES)
+    types=[read(root/name/"type",128) for name in supplies]
+    if "Battery" in types:presence="OS_VISIBLE"
+    elif complete and all(types):presence="NONE_OBSERVED"
+    else:presence="UNKNOWN"
+    expectation=("Not normally expected for this chassis" if n in DESKTOP_TYPES else
+                 "Normally expected for this chassis" if n in PORTABLE_TYPES else "Unknown")
+    return {"source":"/sys/class/dmi/id; /sys/class/power_supply","chassis_code":code,
+            "chassis_type":form,"battery_observation":presence,"battery_expectation":expectation,
+            "facts":{k:v for k,v in facts.items() if v}}
 
 def snapshot():
     b=boot()
@@ -1062,7 +1224,7 @@ def snapshot():
                 cpu=cpu_samples(),memory_kib=memory,pressure=pressure_samples(),processes=processes,
                 process_coverage="PARTIAL" if not complete or len(pids)!=len(processes) or len(pids)==MAX_PROCESSES else "COMPLETE_FOR_VISIBLE_PROC",
                 services=services,activation=activation,service_coverage=service_coverage,
-                hardware=hardware,accessories=accessories,network=network,power=power,
+                hardware=hardware,accessories=accessories,network=network,power=power,host_platform=host_platform_context(),
                 mounts=mounts(),disk_sectors=disk,optional_deferred=deferred)
 
 def parse_target(target):
@@ -1386,10 +1548,11 @@ def deep_process(target):
     cgroup=read(path/"cgroup",16384)
     unified=next((line[3:] for line in (cgroup or "").splitlines() if line.startswith("0::")),None)
     controls={}
-    if unified and unified.startswith("/") and ".." not in Path(unified).parts:
-        cg=SYS/"fs/cgroup"/unified.lstrip("/")
+    cg=group_path({"ControlGroup":unified or ""},read_only=True)
+    if cg is not None:
         for filename in ("cpu.max","cpu.weight","cpuset.cpus.effective","memory.current","memory.max","memory.high","memory.swap.max","pids.current","pids.max","io.max","io.weight"):
             controls[filename]=read(cg/filename,8192)
+    events=memory_event_observations(cg)
     for title,facts in [
         ("Local cgroup constraints",controls),
         ("Working directory",{"Path":link(path/"cwd")}),
@@ -1397,12 +1560,18 @@ def deep_process(target):
         ("Page faults / context switches",{"Minor faults":str(before["minor"]),"Major faults":str(before["major"]),
             **{k:v.strip() for k,v in kv(path/"status").items() if k in {"voluntary_ctxt_switches","nonvoluntary_ctxt_switches"}}}),
         ("Swap / limits",{"Limits":read(path/"limits",16384),"VmSwap":kv(path/"status").get("VmSwap")}),
+        ("OOM selection state",{"Process OOM score":numeric_observation(path/"oom_score"),"Process OOM score adjustment":numeric_observation(path/"oom_score_adj",signed=True)}),
     ]:
         facts={k:v for k,v in facts.items() if v is not None}
         sections.append(dict(title=title,state="PARTIAL" if facts else "UNAVAILABLE",reason="Native procfs observation",facts=facts))
     after=proc_stat(pid)
     if not after or after["start"]!=start:
         return {"target":target,"state":"UNAVAILABLE","sections":[]}
+    if read(path/"cgroup",16384)!=cgroup:
+        sections=[x for x in sections if x["title"]!="Local cgroup constraints"]
+        events={}
+    sections.append({"title":"Cgroup memory pressure / OOM evidence","state":"PARTIAL" if events else "UNAVAILABLE",
+                     "reason":"Current cgroup counters; not process-specific kills or historical per-process events","facts":events})
     return {"target":target,"state":"PARTIAL","observed":utc(),"sections":sections}
 
 def native_action_lock_path():

@@ -104,7 +104,7 @@ class NativeProof(unittest.TestCase):
 
     def test_service_history_keeps_boot_and_invocation_separate(self):
         b=native.boot().replace("-","")
-        events=[{"_BOOT_ID":b,"__CURSOR":"cursor-1","__REALTIME_TIMESTAMP":"9007199254740993","_SYSTEMD_INVOCATION_ID":"older"},
+        events=[{"_BOOT_ID":b,"__CURSOR":"cursor-1","__REALTIME_TIMESTAMP":"9007199254740993","_SYSTEMD_INVOCATION_ID":"older","EXIT_CODE":"exited","EXIT_STATUS":"1","USER_UNIT":"fixture.service"},
                 {"_BOOT_ID":"different","__CURSOR":"cursor-2"},
                 {"_BOOT_ID":b,"__CURSOR":"cursor-3","_SYSTEMD_INVOCATION_ID":["invalid"]}]
         with patch.object(native,"command",return_value="\n".join(json.dumps(e) for e in events)) as call:
@@ -113,6 +113,9 @@ class NativeProof(unittest.TestCase):
         self.assertEqual(len(history["rows"]),2)
         self.assertEqual(history["rows"][0]["values"]["Realtime (µs)"],"9007199254740993")
         self.assertEqual(history["rows"][0]["values"]["Invocation"],"older")
+        self.assertEqual(history["rows"][0]["values"]["Exit status"],"1")
+        self.assertEqual(history["rows"][0]["values"]["Reported unit"],"fixture.service")
+        self.assertIsNone(history["rows"][1]["values"]["Exit status"])
         self.assertIsNone(history["rows"][1]["values"]["Invocation"])
 
     def test_stale_target_and_invalid_scope(self):
@@ -321,6 +324,145 @@ class NativeProof(unittest.TestCase):
                 self.assertEqual(facts,{})
                 self.assertIn("whole",reason)
                 command.assert_not_called()
+
+    def test_selected_sensor_and_throttle_detail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            def put(path,value):
+                p=root/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(value)
+            sensor="class/hwmon/hwmon1/"
+            put(sensor+"name","fixture")
+            put(sensor+"device/power/runtime_status","active")
+            put(sensor+"temp1_input","-5000")
+            put(sensor+"temp1_label","Fixture")
+            put(sensor+"fan1_input","1200")
+            put(sensor+"fan2_input","bad")
+            put(sensor+"humidity1_input","55000")
+            cpu="devices/system/cpu/cpu0/"
+            put(cpu+"topology/core_id","0")
+            put(cpu+"thermal_throttle/package_throttle_count","9007199254740993")
+            put(cpu+"thermal_throttle/core_throttle_count","0")
+            with patch.object(native,"SYS",root):
+                hw,_,_,power=native.devices()
+                sources={r["id"]:r for r in power}
+                self.assertIn("Hwmon:hwmon1",sources)
+                self.assertIn("CPU:cpu0",sources)
+                self.assertNotIn("Reading",sources["Hwmon:hwmon1"]["facts"])
+                token=sources["Hwmon:hwmon1"]["detail_target"]
+                detail=native.device_detail(token)
+                self.assertEqual(detail["state"],"PARTIAL")
+                rows={r["id"]:r["values"] for r in detail["sections"][1]["rows"]}
+                self.assertEqual(rows["temp1"]["Reading"],"-5000")
+                self.assertEqual(rows["fan1"]["Unit"],"RPM")
+                self.assertEqual(rows["fan1"]["Reading"],"1200")
+                self.assertEqual(rows["humidity1"]["Unit"],"m%")
+                self.assertNotIn("fan2",rows)
+                put(sensor+"device/power/runtime_status","suspended")
+                real=native.read
+                with patch.object(native,"read",wraps=real) as read:
+                    detail=native.device_detail(token)
+                    self.assertEqual(detail["sections"][1]["state"],"UNAVAILABLE")
+                    self.assertFalse(any(str(c.args[0]).endswith("_input") for c in read.call_args_list))
+                put(sensor+"name","replacement")
+                self.assertEqual(native.device_detail(token)["state"],"UNAVAILABLE")
+                throttles=native.device_detail(sources["CPU:cpu0"]["detail_target"])["sections"][1]
+                self.assertEqual(throttles["facts"]["package_throttle_count"],"9007199254740993")
+                self.assertEqual(throttles["facts"]["core_throttle_count"],"0")
+                self.assertIn("Not a current throttling flag",throttles["reason"])
+
+    def test_power_transition_and_gpu_constraints(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            def put(path,value):
+                p=root/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(value)
+            sensor=root/"class/hwmon/hwmon1"
+            put("class/hwmon/hwmon1/fan1_input","1200")
+            real=native.read
+            states=iter(["active","suspended"])
+            def read(p,limit=native.MAX_TEXT):
+                if str(p).endswith("runtime_status"):return next(states)
+                return real(p,limit)
+            with patch.object(native,"read",side_effect=read):
+                self.assertEqual(native.hwmon_detail(sensor)["rows"],[])
+            pci="bus/pci/devices/0000:00:02.0/"
+            put(pci+"device","0x1234")
+            put(pci+"power/runtime_status","active")
+            put(pci+"drm/card1/gt_min_freq_mhz","300")
+            put(pci+"drm/card1/gt_max_freq_mhz","1150")
+            (root/pci/"driver").symlink_to("/fixture/i915")
+            with patch.object(native,"SYS",root):
+                target=native.device_detail_target("PCI","0000:00:02.0",native.device_identity(root/pci,"device"))
+                facts=native.device_detail(target)["sections"][-1]["facts"]
+                self.assertEqual(facts["card1 Configured minimum (MHz)"],"300")
+                self.assertEqual(facts["card1 Configured maximum (MHz)"],"1150")
+                put(pci+"power/runtime_status","suspended")
+                self.assertEqual(native.device_detail(target)["sections"][-1]["state"],"UNAVAILABLE")
+
+    def test_selected_usb_and_battery_sources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            def put(path,value):
+                p=root/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(value)
+            usb="bus/usb/devices/2-7/"
+            for key,value in {"devnum":"1","idVendor":"152d","idProduct":"0583","speed":"5000","version":"3.20"}.items():put(usb+key,value)
+            battery="class/power_supply/BAT0/"
+            for key,value in {"type":"Battery","cycle_count":"89","energy_full":"44000000","energy_full_design":"50000000"}.items():put(battery+key,value)
+            with patch.object(native,"SYS",root):
+                _,accessories,_,power=native.devices()
+                detail=native.device_detail(accessories[0]["detail_target"])
+                self.assertEqual(detail["sections"][0]["facts"]["Negotiated speed (Mb/s)"],"5000")
+                self.assertEqual(detail["sections"][0]["facts"]["USB version"],"3.20")
+                detail=native.device_detail(power[0]["detail_target"])
+                self.assertEqual(detail["sections"][0]["facts"]["Cycle count"],"89")
+                self.assertNotIn("Charge (%)",detail["sections"][0]["facts"])
+                self.assertEqual(detail["sections"][0]["facts"]["Full energy (µWh)"],"44000000")
+
+    def test_memory_events_keep_local_and_hierarchical_separate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"memory.events").write_text("oom 9007199254740993\noom_kill 7\nmax invalid\n")
+            (root/"memory.events.local").write_text("oom 0\noom_kill 0\n")
+            facts=native.memory_event_observations(root)
+            self.assertEqual(facts["memory.events oom"],"9007199254740993")
+            self.assertEqual(facts["memory.events.local oom_kill"],"0")
+            self.assertNotIn("memory.events max",facts)
+            self.assertNotIn("memory.events.local max",facts)
+            self.assertEqual(native.memory_event_observations(None),{})
+
+    def test_platform_chassis_and_battery_observations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);dmi=root/"class/dmi/id";dmi.mkdir(parents=True)
+            supplies=root/"class/power_supply";supplies.mkdir(parents=True)
+            (dmi/"chassis_type").write_text("3")
+            (dmi/"product_name").write_text("Fixture desktop")
+            with patch.object(native,"SYS",root):
+                context=native.host_platform_context()
+                self.assertEqual(context["chassis_type"],"Desktop")
+                self.assertEqual(context["battery_observation"],"NONE_OBSERVED")
+                self.assertIn("Not normally expected",context["battery_expectation"])
+                battery=supplies/"BAT0";battery.mkdir()
+                self.assertEqual(native.host_platform_context()["battery_observation"],"UNKNOWN")
+                (battery/"type").write_text("Battery")
+                self.assertEqual(native.host_platform_context()["battery_observation"],"OS_VISIBLE")
+                (dmi/"chassis_type").write_text("10")
+                context=native.host_platform_context()
+                self.assertEqual(context["chassis_type"],"Notebook")
+                self.assertIn("Normally expected",context["battery_expectation"])
+                (battery/"type").unlink();battery.rmdir();supplies.rmdir()
+                self.assertEqual(native.host_platform_context()["battery_observation"],"UNKNOWN")
+                (dmi/"chassis_type").write_text("999")
+                self.assertIsNone(native.host_platform_context()["chassis_type"])
+
+    def test_cgroup_namespace_root_read_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);cg=root/"fs/cgroup";cg.mkdir(parents=True)
+            (cg/"memory.max").write_text("4294967296")
+            (cg/"memory.events").write_text("oom_kill 2")
+            with patch.object(native,"SYS",root):
+                self.assertIsNone(native.group_path({"ControlGroup":"/"}))
+                self.assertEqual(native.group_path({"ControlGroup":"/"},read_only=True),cg)
+                self.assertEqual(native.memory_event_observations(native.group_path({"ControlGroup":"/"},read_only=True))["memory.events oom_kill"],"2")
+                self.assertIsNone(native.group_path({"ControlGroup":"/../"},read_only=True))
 
     def test_native_snapshot_source(self):
         s=native.snapshot()
