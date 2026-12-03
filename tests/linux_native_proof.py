@@ -104,7 +104,7 @@ class NativeProof(unittest.TestCase):
 
     def test_service_history_keeps_boot_and_invocation_separate(self):
         b=native.boot().replace("-","")
-        events=[{"_BOOT_ID":b,"__CURSOR":"cursor-1","__REALTIME_TIMESTAMP":"9007199254740993","_SYSTEMD_INVOCATION_ID":"older"},
+        events=[{"_BOOT_ID":b,"__CURSOR":"cursor-1","__REALTIME_TIMESTAMP":"9007199254740993","_SYSTEMD_INVOCATION_ID":"older","EXIT_CODE":"exited","EXIT_STATUS":"1","USER_UNIT":"fixture.service"},
                 {"_BOOT_ID":"different","__CURSOR":"cursor-2"},
                 {"_BOOT_ID":b,"__CURSOR":"cursor-3","_SYSTEMD_INVOCATION_ID":["invalid"]}]
         with patch.object(native,"command",return_value="\n".join(json.dumps(e) for e in events)) as call:
@@ -113,6 +113,9 @@ class NativeProof(unittest.TestCase):
         self.assertEqual(len(history["rows"]),2)
         self.assertEqual(history["rows"][0]["values"]["Realtime (µs)"],"9007199254740993")
         self.assertEqual(history["rows"][0]["values"]["Invocation"],"older")
+        self.assertEqual(history["rows"][0]["values"]["Exit status"],"1")
+        self.assertEqual(history["rows"][0]["values"]["Reported unit"],"fixture.service")
+        self.assertIsNone(history["rows"][1]["values"]["Exit status"])
         self.assertIsNone(history["rows"][1]["values"]["Invocation"])
 
     def test_stale_target_and_invalid_scope(self):
@@ -413,6 +416,18 @@ class NativeProof(unittest.TestCase):
                 self.assertEqual(detail["sections"][0]["facts"]["Cycle count"],"89")
                 self.assertNotIn("Charge (%)",detail["sections"][0]["facts"])
                 self.assertEqual(detail["sections"][0]["facts"]["Full energy (µWh)"],"44000000")
+
+    def test_memory_events_keep_local_and_hierarchical_separate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"memory.events").write_text("oom 9007199254740993\noom_kill 7\nmax invalid\n")
+            (root/"memory.events.local").write_text("oom 0\noom_kill 0\n")
+            facts=native.memory_event_observations(root)
+            self.assertEqual(facts["memory.events oom"],"9007199254740993")
+            self.assertEqual(facts["memory.events.local oom_kill"],"0")
+            self.assertNotIn("memory.events max",facts)
+            self.assertNotIn("memory.events.local max",facts)
+            self.assertEqual(native.memory_event_observations(None),{})
 
     def test_native_snapshot_source(self):
         s=native.snapshot()

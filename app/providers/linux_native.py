@@ -591,7 +591,7 @@ def service_history(scope,name):
     # inferred from a unit name; each event retains its own source identifier.
     unit_flag="--user-unit=" if scope=="user" else "--unit="
     args=["journalctl","--no-pager","--quiet","--boot","--lines=64","--output=json",
-          "--output-fields=MESSAGE_ID,PRIORITY,_SYSTEMD_INVOCATION_ID",unit_flag+name]
+          "--output-fields=MESSAGE_ID,PRIORITY,_SYSTEMD_INVOCATION_ID,INVOCATION_ID,UNIT,USER_UNIT,EXIT_CODE,EXIT_STATUS,JOB_RESULT,UNIT_RESULT,SERVICE_RESULT",unit_flag+name]
     if scope=="user":args.insert(1,"--user")
     raw=command(args,timeout=3)
     rows=[]
@@ -606,10 +606,32 @@ def service_history(scope,name):
             return value if isinstance(value,str) and len(value)<=4096 else None
         rows.append({"id":cursor,"values":{"Realtime (µs)":field("__REALTIME_TIMESTAMP"),
                      "Boot monotonic (µs)":field("__MONOTONIC_TIMESTAMP"),"Invocation":field("_SYSTEMD_INVOCATION_ID"),
-                     "Message ID":field("MESSAGE_ID"),"Priority":field("PRIORITY")}})
+                     "Message ID":field("MESSAGE_ID"),"Priority":field("PRIORITY"),
+                     "Manager invocation":field("INVOCATION_ID"),"Reported unit":field("USER_UNIT" if scope=="user" else "UNIT"),
+                     "Exit code":field("EXIT_CODE"),"Exit status":field("EXIT_STATUS"),"Job result":field("JOB_RESULT"),
+                     "Unit result":field("UNIT_RESULT"),"Service result":field("SERVICE_RESULT")}})
     return {"title":"Activation history","state":"PARTIAL" if rows else "UNAVAILABLE",
             "reason":"Bounded journal metadata, current boot, selected unit; not a complete activation or crash history",
-            "columns":["Realtime (µs)","Boot monotonic (µs)","Invocation","Message ID","Priority"],"rows":rows}
+            "columns":["Realtime (µs)","Boot monotonic (µs)","Invocation","Message ID","Priority",
+                       "Manager invocation","Reported unit","Exit code","Exit status","Job result","Unit result","Service result"],"rows":rows}
+
+def memory_event_observations(group):
+    # memory.events includes descendants; .local is the selected cgroup only.
+    # Retained counters belong to the current cgroup instance, not a historic
+    # process, and an absent counter is not zero.
+    facts={}
+    if group is not None:
+        try:
+            before=group.stat()
+            for filename in ("memory.events","memory.events.local"):
+                for line in (read(group/filename,8192) or "").splitlines():
+                    parts=line.split()
+                    if len(parts)==2 and parts[0] in {"low","high","max","oom","oom_kill","oom_group_kill","sock_throttled"} and re.fullmatch(r"[0-9]{1,20}",parts[1]) and int(parts[1])<2**64:
+                        facts[filename+" "+parts[0]]=str(int(parts[1]))
+            after=group.stat()
+            if (before.st_dev,before.st_ino)!=(after.st_dev,after.st_ino):facts={}
+        except OSError:facts={}
+    return facts
 
 def service_detail(target):
     scope,name=parse_unit(target)
@@ -620,6 +642,7 @@ def service_detail(target):
     extra=unit_records(scope,[name],SERVICE_DETAIL_FIELDS).get(name,{})
     if extra.get("InvocationID")!=current.get("InvocationID"):extra={}
     history=service_history(scope,name)
+    events=memory_event_observations(group_path(current))
     sections=[
         {"title":"Runtime duration","state":"PARTIAL" if current.get("RuntimeMaxUSec") else "UNAVAILABLE",
          "reason":"Runtime definition control uses native systemd edit, separate from cgroup mutation; enforcement on next activation must be verified",
@@ -634,6 +657,9 @@ def service_detail(target):
         {"title":"Resource attribution","state":"PARTIAL" if extra else "UNAVAILABLE",
          "reason":"Systemd accounting for the selected service; not exclusive application ownership or startup-only cost",
          "facts":{k:extra[k] for k in ("CPUUsageNSec","MemoryCurrent","MemoryPeak","TasksCurrent","IOReadBytes","IOWriteBytes","User","Group","DynamicUser") if k in extra and extra[k] not in ("","[not set]","18446744073709551615")}},
+        {"title":"Memory pressure / OOM evidence","state":"PARTIAL" if events or extra.get("Result") else "UNAVAILABLE",
+         "reason":"Current cgroup counters and selected service result; hierarchical and local counters are separate. Not a complete OOM history or process attribution.",
+         "facts":{**events,"Service result":extra.get("Result"),"OOM policy":extra.get("OOMPolicy")}},
         history]
     after=unit_records(scope,[name]).get(name,{})
     if unit_token(scope,after)!=target:
@@ -1492,10 +1518,11 @@ def deep_process(target):
     cgroup=read(path/"cgroup",16384)
     unified=next((line[3:] for line in (cgroup or "").splitlines() if line.startswith("0::")),None)
     controls={}
-    if unified and unified.startswith("/") and ".." not in Path(unified).parts:
-        cg=SYS/"fs/cgroup"/unified.lstrip("/")
+    cg=group_path({"ControlGroup":unified or ""})
+    if cg is not None:
         for filename in ("cpu.max","cpu.weight","cpuset.cpus.effective","memory.current","memory.max","memory.high","memory.swap.max","pids.current","pids.max","io.max","io.weight"):
             controls[filename]=read(cg/filename,8192)
+    events=memory_event_observations(cg)
     for title,facts in [
         ("Local cgroup constraints",controls),
         ("Working directory",{"Path":link(path/"cwd")}),
@@ -1503,12 +1530,18 @@ def deep_process(target):
         ("Page faults / context switches",{"Minor faults":str(before["minor"]),"Major faults":str(before["major"]),
             **{k:v.strip() for k,v in kv(path/"status").items() if k in {"voluntary_ctxt_switches","nonvoluntary_ctxt_switches"}}}),
         ("Swap / limits",{"Limits":read(path/"limits",16384),"VmSwap":kv(path/"status").get("VmSwap")}),
+        ("OOM selection state",{"Process OOM score":numeric_observation(path/"oom_score"),"Process OOM score adjustment":numeric_observation(path/"oom_score_adj",signed=True)}),
     ]:
         facts={k:v for k,v in facts.items() if v is not None}
         sections.append(dict(title=title,state="PARTIAL" if facts else "UNAVAILABLE",reason="Native procfs observation",facts=facts))
     after=proc_stat(pid)
     if not after or after["start"]!=start:
         return {"target":target,"state":"UNAVAILABLE","sections":[]}
+    if read(path/"cgroup",16384)!=cgroup:
+        sections=[x for x in sections if x["title"]!="Local cgroup constraints"]
+        events={}
+    sections.append({"title":"Cgroup memory pressure / OOM evidence","state":"PARTIAL" if events else "UNAVAILABLE",
+                     "reason":"Current cgroup counters; not process-specific kills or historical per-process events","facts":events})
     return {"target":target,"state":"PARTIAL","observed":utc(),"sections":sections}
 
 def native_action_lock_path():
