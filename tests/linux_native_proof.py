@@ -429,6 +429,41 @@ class NativeProof(unittest.TestCase):
             self.assertNotIn("memory.events.local max",facts)
             self.assertEqual(native.memory_event_observations(None),{})
 
+    def test_platform_chassis_and_battery_observations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);dmi=root/"class/dmi/id";dmi.mkdir(parents=True)
+            supplies=root/"class/power_supply";supplies.mkdir(parents=True)
+            (dmi/"chassis_type").write_text("3")
+            (dmi/"product_name").write_text("Fixture desktop")
+            with patch.object(native,"SYS",root):
+                context=native.host_platform_context()
+                self.assertEqual(context["chassis_type"],"Desktop")
+                self.assertEqual(context["battery_observation"],"NONE_OBSERVED")
+                self.assertIn("Not normally expected",context["battery_expectation"])
+                battery=supplies/"BAT0";battery.mkdir()
+                self.assertEqual(native.host_platform_context()["battery_observation"],"UNKNOWN")
+                (battery/"type").write_text("Battery")
+                self.assertEqual(native.host_platform_context()["battery_observation"],"OS_VISIBLE")
+                (dmi/"chassis_type").write_text("10")
+                context=native.host_platform_context()
+                self.assertEqual(context["chassis_type"],"Notebook")
+                self.assertIn("Normally expected",context["battery_expectation"])
+                (battery/"type").unlink();battery.rmdir();supplies.rmdir()
+                self.assertEqual(native.host_platform_context()["battery_observation"],"UNKNOWN")
+                (dmi/"chassis_type").write_text("999")
+                self.assertIsNone(native.host_platform_context()["chassis_type"])
+
+    def test_cgroup_namespace_root_read_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);cg=root/"fs/cgroup";cg.mkdir(parents=True)
+            (cg/"memory.max").write_text("4294967296")
+            (cg/"memory.events").write_text("oom_kill 2")
+            with patch.object(native,"SYS",root):
+                self.assertIsNone(native.group_path({"ControlGroup":"/"}))
+                self.assertEqual(native.group_path({"ControlGroup":"/"},read_only=True),cg)
+                self.assertEqual(native.memory_event_observations(native.group_path({"ControlGroup":"/"},read_only=True))["memory.events oom_kill"],"2")
+                self.assertIsNone(native.group_path({"ControlGroup":"/../"},read_only=True))
+
     def test_native_snapshot_source(self):
         s=native.snapshot()
         self.assertEqual(s["schema"],"manager.native.linux.v1")

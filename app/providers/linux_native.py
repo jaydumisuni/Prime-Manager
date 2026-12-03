@@ -341,9 +341,9 @@ RESOURCE_FIELDS = {
     "IOWriteBandwidthMax": ("io", "io.max", "Write bandwidth (major:minor bytes/s or max)"),
 }
 
-def group_path(unit):
+def group_path(unit, *, read_only=False):
     path = unit.get("ControlGroup","")
-    if not path.startswith("/") or path=="/" or ".." in Path(path).parts:
+    if not path.startswith("/") or (path=="/" and not read_only) or ".." in Path(path).parts:
         return None
     root=SYS/"fs/cgroup"
     group=root/path.lstrip("/")
@@ -1151,6 +1151,36 @@ def pressure_samples():
         if observations:result[name]=observations
     return result
 
+# SMBIOS chassis types describe reported enclosure form factor, not an
+# exhaustive physical inventory. Do not infer battery presence from chassis.
+CHASSIS_TYPES={3:"Desktop",4:"Low profile desktop",5:"Pizza box",6:"Mini tower",7:"Tower",8:"Portable",
+    9:"Laptop",10:"Notebook",11:"Handheld",12:"Docking station",13:"All-in-one",14:"Sub notebook",
+    15:"Space-saving",16:"Lunch box",17:"Main server chassis",23:"Rack mount",30:"Tablet",
+    31:"Convertible",32:"Detachable",35:"Mini PC",36:"Stick PC"}
+DESKTOP_TYPES={3,4,5,6,7,13,15,17,23,35,36}
+PORTABLE_TYPES={8,9,10,11,14,30,31,32}
+
+def host_platform_context():
+    dmi=SYS/"class/dmi/id"
+    names={"Manufacturer":"sys_vendor","Product":"product_name","Board vendor":"board_vendor",
+           "Board":"board_name","Board revision":"board_version","BIOS vendor":"bios_vendor",
+           "BIOS version":"bios_version","BIOS date":"bios_date"}
+    facts={k:read(dmi/v,512) for k,v in names.items()}
+    code=numeric_observation(dmi/"chassis_type")
+    n=integer(code)
+    form=CHASSIS_TYPES.get(n)
+    root=SYS/"class/power_supply"
+    supplies,complete=entries(root,MAX_DEVICES)
+    types=[read(root/name/"type",128) for name in supplies]
+    if "Battery" in types:presence="OS_VISIBLE"
+    elif complete and all(types):presence="NONE_OBSERVED"
+    else:presence="UNKNOWN"
+    expectation=("Not normally expected for this chassis" if n in DESKTOP_TYPES else
+                 "Normally expected for this chassis" if n in PORTABLE_TYPES else "Unknown")
+    return {"source":"/sys/class/dmi/id; /sys/class/power_supply","chassis_code":code,
+            "chassis_type":form,"battery_observation":presence,"battery_expectation":expectation,
+            "facts":{k:v for k,v in facts.items() if v}}
+
 def snapshot():
     b=boot()
     if not b:
@@ -1194,7 +1224,7 @@ def snapshot():
                 cpu=cpu_samples(),memory_kib=memory,pressure=pressure_samples(),processes=processes,
                 process_coverage="PARTIAL" if not complete or len(pids)!=len(processes) or len(pids)==MAX_PROCESSES else "COMPLETE_FOR_VISIBLE_PROC",
                 services=services,activation=activation,service_coverage=service_coverage,
-                hardware=hardware,accessories=accessories,network=network,power=power,
+                hardware=hardware,accessories=accessories,network=network,power=power,host_platform=host_platform_context(),
                 mounts=mounts(),disk_sectors=disk,optional_deferred=deferred)
 
 def parse_target(target):
@@ -1518,7 +1548,7 @@ def deep_process(target):
     cgroup=read(path/"cgroup",16384)
     unified=next((line[3:] for line in (cgroup or "").splitlines() if line.startswith("0::")),None)
     controls={}
-    cg=group_path({"ControlGroup":unified or ""})
+    cg=group_path({"ControlGroup":unified or ""},read_only=True)
     if cg is not None:
         for filename in ("cpu.max","cpu.weight","cpuset.cpus.effective","memory.current","memory.max","memory.high","memory.swap.max","pids.current","pids.max","io.max","io.weight"):
             controls[filename]=read(cg/filename,8192)

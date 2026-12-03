@@ -86,3 +86,14 @@ test('block and PCI inspection is device-bound, mount capacity is not aggregated
  assert.equal(v.pages.Hardware.rows[1].nativeKind,'device');
  assert.equal(v.pages.Storage.rows[0].nativeTarget,undefined);
 });
+
+test('host chassis context distinguishes desktop expectation from actual battery observation',()=>{
+ const x=structuredClone(input);
+ x.host_platform={chassis_code:'3',chassis_type:'Desktop',facts:{Product:'HP fixture'},battery_observation:'NONE_OBSERVED',battery_expectation:'Not normally expected for this chassis'};
+ const v=nativeView(matrix,x);
+ assert.equal(v.pages.Hardware.rows[0].detail['Reported chassis type'],'Desktop');
+ assert.equal(v.pages.Power.rows[0].cells[1].value,'No OS-visible battery reported');
+ x.host_platform.battery_observation='OS_VISIBLE';
+ assert.equal(nativeView(matrix,x).pages.Power.rows[0].cells[1].value,'Battery reported by OS');
+ assert.equal(v.pages.Power.rows[0].nativeTarget,undefined);
+});
