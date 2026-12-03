@@ -61,25 +61,36 @@ try:
         row.click();
         if(!q('#resource-property')||![...q('#resource-property').options].some(x=>x.value==='TasksMax'))throw Error('no native resource control');
         if(pending||nativePending)return JSON.stringify({ready:false});
+        window.proofSubmittedTarget=view.pages.Services.rows.find(r=>r.id===selected)?.nativeTarget;
+        if(!window.proofSubmittedTarget)throw Error('missing submitted target');
         q('#resource-property').value='TasksMax';q('#resource-value').value='48';
         q('[data-native="set-resource"]').click();
         return JSON.stringify({ready:true,pages:13,liveService:true,resourceControl:true});
       }
       if(STAGE===1){
-        if(nativePending||pending||nativeReply?.operation!=='set-resource')return JSON.stringify({ready:false});
-        if(nativeReply.result!=='SUCCESS'||nativeReply.readback!=='48')throw Error(JSON.stringify(nativeReply));
+        if(nativePending||pending)return JSON.stringify({ready:false});
+        const recorded=operationLog.find(x=>x.operation==='set-resource'&&x.target===window.proofSubmittedTarget);
+        if(!recorded)return JSON.stringify({ready:false});
+        if(recorded.result!=='SUCCESS'||recorded.readback!=='48')throw Error(JSON.stringify(recorded));
+        const durable=(view.nativeReceipts??[]).find(x=>x.id===recorded.id);
+        if(!durable)return JSON.stringify({ready:false});
+        if(durable.result!=='SUCCESS'||durable.target!==recorded.target||durable.readback!=='48')throw Error('durable receipt mismatch');
+        const current=view.pages.Services.rows.find(x=>x.cells[0].value===name);
+        if(!current)throw Error('updated service missing');
+        if(current.nativeTarget!==window.proofSubmittedTarget&&selected!==null)throw Error('stale activation remains selected');
         if(!view.history.some(g=>g.label==='CPU usage'&&g.values?.some(x=>Number.isFinite(x))))return JSON.stringify({ready:false});
         const net=view.pages.Network.rows.find(r=>r.id==='Network:lo');
         if(!net||!/^\d+ B\/s$/.test(net.cells[4]?.value??''))throw Error('live interface rate missing');
         const disk=view.pages.Hardware.rows.find(r=>r.id.startsWith('Block:')&&r.detail['Read rate']!=null);
         if(!disk||!/^\d+ B\/s$/.test(disk.detail['Read rate']))throw Error('live block rate missing');
+        const replacementCleared=current.nativeTarget===window.proofSubmittedTarget?null:selected===null;
         q('[data-page="Processes"]').click();
         q('#search').value=pid;q('#search').dispatchEvent(new Event('input'));
         const row=[...document.querySelectorAll('#inventory tbody tr')].find(x=>x.cells[1]?.textContent===pid);
         if(!row)throw Error('live process missing');
         row.querySelector('.row-select').click();
         q('[data-native="detail"]').click();
-        return JSON.stringify({ready:true,kernelReadback:nativeReply?.readback??'48',cpuHistory:true,liveProcess:true,networkRate:net.cells[4].value,blockRate:disk.detail['Read rate'],blockDevice:disk.id});
+        return JSON.stringify({ready:true,kernelReadback:recorded.readback,durableReceipt:true,activationReplacementCleared:replacementCleared,cpuHistory:true,liveProcess:true,networkRate:net.cells[4].value,blockRate:disk.detail['Read rate'],blockDevice:disk.id});
       }
       if(nativePending||pending||!nativeReply?.sections)return JSON.stringify({ready:false});
       if(!nativeReply.sections.some(x=>x.title==='Threads'&&x.rows?.length))throw Error('thread observation absent');
