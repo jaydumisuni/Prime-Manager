@@ -504,5 +504,263 @@
   "remaining_contract": [
     "Broader fault/stream/history matrix where applicable; native pull collector does not expose a replayable event subscription.",
     "Complete actual desktop device-selection transition proof; simulation currently proves collector, decoder and projection."
-  ]
+  ],
+  "desktop_follow_up": {
+    "source": "a99ccae8e63f0b275a0b9b7f5e519c4a2505fe8c",
+    "source_generation": {
+      "sim": "77c18429c79a557f331db778db8cb5bce76b44a8",
+      "tenfold": "120c071438f07ee9e669414855a2d27bebb0a411",
+      "cookpit": "277e02c6db9044a091cb90f69e20957a41aeb7f3",
+      "ptah": "8ba8b1fe4b904f76d836e7c3ab57830a8274f9bd",
+      "formula": "b4ce42695fb981b45a08b4b5b9e846b1c7454726",
+      "srg": "3a19dffe398b2b2499383782b9c89684acf25d68",
+      "manager": "a99ccae8e63f0b275a0b9b7f5e519c4a2505fe8c"
+    },
+    "campaign": "/home/kratos/projects/TTG-Simulation/artifacts/proofs/prime-manager-pm15-director-20261203-v4",
+    "workspace": "/home/kratos/projects/Ptah-space/.workspace/workspaces/cookpit-projects/projects/simulation-prime-manager-pm15-20261203-v4",
+    "ptah_evidence_sha256": "sha256:f41ceff5d336bc538d083f60c30ac24444713dab17c63d6b81413ee8129a5212",
+    "status": "CONTRACT_FIXTURE_PROVEN_FOR_ENUMERATED_CASES",
+    "director": "PASS",
+    "director_exit_code": 0,
+    "tenfold_workers": 3,
+    "srg": {
+      "confidence": 0.88,
+      "notes": [
+        "External reviewer comments are optional learning inputs, not required gates.",
+        "Model support was not available; Cpl still completed the deterministic permanent-officer formation."
+      ],
+      "reason": "The deterministic permanent-officer formation completed, Judge admitted no actionable defects, and all explicit assurance obligations were satisfied.",
+      "required_actions": [],
+      "verdict": "APPROVE"
+    },
+    "campaign_tests": 3,
+    "repeat_result_files_byte_identical": true,
+    "runs": {
+      "replay": {
+        "executions": 81,
+        "passed": 81,
+        "score": 100.0,
+        "manifest_digest": "sha256:98e951c91aa62716e926d616c8546c8c50a758259211f64189da9a75429ff5ed",
+        "gates": {
+          "desktop": 24,
+          "thermal": 6,
+          "hotplug": 11,
+          "observer": 7,
+          "distress": 12,
+          "telemetry": 15,
+          "history": 6
+        }
+      },
+      "fresh": {
+        "executions": 81,
+        "passed": 81,
+        "score": 100.0,
+        "manifest_digest": "sha256:1f30481f667b51cc669f7c135df49715c21469796598696d82484ee96d038d60",
+        "gates": {
+          "thermal": 6,
+          "telemetry": 15,
+          "distress": 12,
+          "history": 6,
+          "desktop": 24,
+          "hotplug": 11,
+          "observer": 7
+        }
+      },
+      "holdout": {
+        "executions": 87,
+        "passed": 87,
+        "score": 100.0,
+        "manifest_digest": "sha256:696e3273ddda823b671699ae6d1a8bd823ae4bcd26853f703e12e6972fd269b1",
+        "gates": {
+          "hotplug": 12,
+          "distress": 13,
+          "telemetry": 16,
+          "desktop": 24,
+          "observer": 8,
+          "thermal": 7,
+          "history": 7
+        }
+      }
+    },
+    "distinct_case_count": 87,
+    "executions": 249,
+    "desktop_checks": [
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-boot-restart-clears-selection"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-client-restart-clears-selection"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-display-disconnect-visible"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-display-restore-visible"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-duplicate-snapshot-does-not-replace-view"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-ethernet-down-retains-instance"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-ethernet-restoration-retains-instance"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-native-history-started"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-no-native-effects"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-paused-native-actions-disabled"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-paused-view-not-replaced"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-process-disappearance-no-action"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-process-image-replacement-clears"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-provider-loss-clears-view"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-provider-recovery-no-auto-selection"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-provider-switch-clears-native-context"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-resumed-new-client-clears-selection"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-return-to-native-starts-new-history"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-service-activation-replacement-clears"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-service-degradation-clears-action"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-unknown-device-identity-clears"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-usb-removal-tombstone"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-usb-replacement-clears-selection"
+      },
+      {
+        "actual": true,
+        "expected": true,
+        "gate": "desktop",
+        "id": "desktop-usb-replacement-fresh-selection"
+      }
+    ],
+    "sha256": {
+      "context.json": "71af7ddb20dd0b67baafacee7181cd6e8d6f50d292a51afad9a6eba033ed0aa3",
+      "donors.json": "bbe72c096f59d500a7f5ad673a0a02997c82a0b41f55cafa57ad43d86bb32f37",
+      "profile.json": "7d934e2889344a86a9f803bab64f2323ddad33a4bb309f6cc9f6216729c3ac1b",
+      "probe.py": "44dfaa58f39a3e372aec81fc90249e254ac5e0f5feeaf0a0d3864e5295918639",
+      "probe.mjs": "07df97fcbf93c0062f4669978d812bf03913a97afc1eb62ac1344948463e3972",
+      "explore.py": "87cf32f4b58b867934d62e23dde1ce2d1933de81ba75cc4d2c76355939484079",
+      "campaign.py": "03b0f65b779d8fb3ec3aae09426fe334d5a24acb79850e8a35b343b0f5c78092",
+      "test_campaign.py": "fb28e6bb3bce562ce9da62a81289c86c098263f4afea01f92e6a6d1670554026",
+      "replay.json": "298ce9da941a38d52ab9d032e7c326bd0ab49821eaf1da07927a0998dbf71286",
+      "fresh.json": "a0e8ad9e4054bf63e0efb02326756e1655459c68fc72e0f9470902c36d454848",
+      "holdout.json": "a74e2ab7b2fc7062ddc256c0011bd755dea47f6e399f9ddbc69e956eb84addf4",
+      "receipt.json": "76e8f6b123de9f17ba1aa00e3a855fddf377bfe7e2db00bd3e174f6126b30181",
+      "cookpit.json": "ce7f1d83205c1fb99a7a3e5e9247694c72a5ad2f3848bb9612a919832e3dabf8",
+      "summary.json": "4f7378bd635eaf8b04d77e76ca269de2c7f2038d73df9e7cd8002d81527319a7",
+      "srg-review.json": "77d63c0abf3ebd3e09a9dc41023b2c9667b41d2857ca892231919b3bdeafe3e3",
+      "review-files.txt": "938af4ba6ae7f28d88a8b740914a951e960fab11ef2572d479865463bd1d7721",
+      "director-exit.json": "1fa6e4ad28bf7d3bbe145c6a9b8537499a0b8002b00dfe4a913ab2e41085a7a2",
+      "replay-check.sha256": "dcad08df15f11a21bca61e59e309adff6db7c040f873cbbb9e7604dd1d332d0a"
+    },
+    "manifest_sha256": "8b16dda6527fb888bb9e532e9b0e079e33474ea34198966235b106c7a96a4929",
+    "corrections": [
+      "Clear selected native action token and revision on replacement, including same service row ID.",
+      "Clear selected device on replacement or unknown instance; preserve historical tombstone on absence.",
+      "Clear source-specific selection/history/detail across client, boot and transport changes."
+    ],
+    "limitations": [
+      "Synthetic snapshots in actual GTK/WebKit window on isolated Xvfb display, not physical cable changes.",
+      "No native mutation dispatched.",
+      "Reordered run uses same base checks; holdout adds six combined collector cases.",
+      "Physical DRM response, full distress and wider applicable contract cases remain open."
+    ]
+  }
 }
