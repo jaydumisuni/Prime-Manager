@@ -1,7 +1,7 @@
 import {desktopProjection} from '../desktop/view.mjs';
 const cell=value=>({value:value??null,state:value==null?'UNAVAILABLE':'SOURCE_REPORTED'});
 const row=(id,values,detail={},group=null)=>({id,cells:values.map(cell),detail,group});
-const deviceRow=(device,values,detail,group=null)=>({...row(device.id,values,detail,group),sourceInstance:device.instance??null,deviceObservation:true});
+const deviceRow=(device,values,detail,group=null)=>({...row(device.id,values,detail,group),sourceInstance:device.instance??null,deviceObservation:true,nativeTarget:device.detail_target??null,nativeKind:device.detail_target?"device":null});
 const bytes=n=>n==null?null:String(n)+' B';
 const kib=n=>Number.isSafeInteger(n)&&n>=0?bytes(n*1024):null;
 const kv=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!=null));
@@ -78,9 +78,9 @@ export function nativeView(matrix,s){
   'Native USB and input enumeration; logical input classes not inferred');
  p.Accessories.groups=[...new Set(p.Accessories.rows.map(r=>r.group))];
  set('Accessories',{'Devices':p.Accessories.rows.length,'USB':p.Accessories.rows.filter(r=>r.group===classes.USB).length});
- fill('Storage',['Storage object','Type','Usage / state'],(s.mounts??[]).map(x=>row(x.id,[x.path,x.filesystem,bytes(x.capacity?.used)],kv({
+ fill('Storage',['Storage object','Type','Usage / state'],[...(s.mounts??[]).map(x=>row(x.id,[x.path,x.filesystem,bytes(x.capacity?.used)],kv({
   'Mount source':x.source,'Device':x.device,'Mount root':x.root,'Options':x.options,'Capacity':bytes(x.capacity?.total),'Used':bytes(x.capacity?.used),'Free':bytes(x.capacity?.free),'Available':bytes(x.capacity?.available)
- }))), 'Mountinfo topology; capacity sampled for root only; no remote or sleeping media probes');
+ }))),...(s.hardware??[]).filter(x=>x.kind==='Block').map(x=>deviceRow(x,[x.label,'Block device',null],kv(x.facts)))], 'Mountinfo and block topology; capacity sampled for root only; select a block device for explicit health/firmware inspection');
  const root=s.mounts?.find(x=>x.path==='/')?.capacity;
  set('Storage',{'Capacity':bytes(root?.total),'Used':bytes(root?.used),'Available':bytes(root?.available)});
  fill('Network',['Interface','Wireless','Carrier','Link state','Receive','Transmit'],(s.network??[]).map(x=>deviceRow(x,[x.label,x.wireless?'Yes':'No',x.facts?.Carrier,x.facts?.State,null,null],kv(x.facts))),

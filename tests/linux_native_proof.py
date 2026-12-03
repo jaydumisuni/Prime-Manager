@@ -263,6 +263,65 @@ class NativeProof(unittest.TestCase):
                     self.assertEqual(any(x.endswith("current_link_speed") for x in paths),observed)
                     self.assertIsNone(gpu["facts"]["GPU utilization (%)"])
 
+    def test_device_detail_identity_and_health_provenance(self):
+        with tempfile.TemporaryDirectory() as root:
+            base=Path(root)
+            path=base/"class/block/sdz"
+            path.mkdir(parents=True)
+            (path/"diskseq").write_text("1")
+            (path/"dev").write_text("8:240")
+            (path/"size").write_text("4096")
+            (path/"device").mkdir()
+            (path/"device/model").write_text("fixture disk")
+            with patch.object(native,"SYS",base),patch.object(native.shutil,"which",return_value=None):
+                token=native.device_detail_target("Block","sdz",native.device_identity(path,"diskseq"))
+                result=native.device_detail(token)
+                self.assertEqual(result["sections"][0]["facts"]["Model"],"fixture disk")
+                self.assertEqual(result["sections"][1]["state"],"UNAVAILABLE")
+                self.assertNotIn("SMART overall assessment",result["sections"][1]["facts"])
+                self.assertEqual(native.dispatch_action(token,"force-stop")["result"],"UNAVAILABLE")
+                (path/"diskseq").write_text("2")
+                self.assertEqual(native.device_detail(token)["state"],"UNAVAILABLE")
+                self.assertIsNone(native.device_detail_target("Block","../sdz","fixture"))
+    def test_pci_detail_identity_and_assignment_facts(self):
+        with tempfile.TemporaryDirectory() as root:
+            base=Path(root)
+            path=base/"bus/pci/devices/0000:02:00.0"
+            path.mkdir(parents=True)
+            (path/"device").write_text("0xa80d")
+            (path/"vendor").write_text("0x144d")
+            (path/"iommu_group").symlink_to("/fixture/groups/17")
+            with patch.object(native,"SYS",base):
+                target=native.device_detail_target("PCI",path.name,native.device_identity(path,"device"))
+                self.assertIsNotNone(target)
+                detail=native.device_detail(target)
+                facts=detail["sections"][0]["facts"]
+                self.assertEqual(facts["IOMMU group"],"17")
+                self.assertEqual(facts["Vendor"],"0x144d")
+                self.assertNotIn("Negotiated link speed",facts)
+                self.assertIsNone(native.device_detail_target("PCI","0000:02:00/0","fixture"))
+                (path/"device").write_text("0xa80e")
+                self.assertEqual(native.device_detail(target)["state"],"UNAVAILABLE")
+
+    def test_smart_failure_bitmask_exact_endurance_and_counter(self):
+        d={"smart_status":{"passed":False},"nvme_smart_health_information_log":{"percentage_used":105,"media_errors":9007199254740993,"critical_warning":1},"ata_smart_attributes":{"table":[{"id":5,"raw":{"value":17}}]}}
+        facts=native.smart_facts(d,8)
+        self.assertEqual(facts["SMART overall assessment"],"FAILED")
+        self.assertEqual(facts["Estimated endurance used (%)"],"105")
+        self.assertEqual(facts["Media/data integrity errors"],"9007199254740993")
+        self.assertEqual(facts["ATA raw attribute 5"],"17")
+        self.assertEqual(native.smart_facts(d,2),{})
+        self.assertEqual(native.smart_facts({"smart_status":{"passed":"yes"}},0),{})
+    def test_block_health_missing_tool_and_runtime_guard(self):
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)
+            (path/"partition").write_text("1")
+            with patch.object(native.shutil,"which",return_value="/fixture/smartctl"),patch.object(native,"command_result") as command:
+                facts,reason=native.block_health("sdz1",path)
+                self.assertEqual(facts,{})
+                self.assertIn("whole",reason)
+                command.assert_not_called()
+
     def test_native_snapshot_source(self):
         s=native.snapshot()
         self.assertEqual(s["schema"],"manager.native.linux.v1")

@@ -136,7 +136,7 @@ class ManagerWindow:
                     revision=packet.get("revision")
                     if target.startswith("process:") and (not isinstance(revision,str) or self.native_revisions.get(target)!=revision):
                         raise ValueError("Process action preconditions unavailable or changed; refresh selection")
-                    allowed = {"start-service", "stop-service", "restart-service", "enable-service", "disable-service", "set-resource", "freeze-service", "thaw-service"} if target.startswith("service:") else {"terminate", "force-stop", "suspend", "resume", "terminate-tree", "set-priority", "set-affinity"}
+                    allowed = set() if target.startswith("device:") else {"start-service", "stop-service", "restart-service", "enable-service", "disable-service", "set-resource", "freeze-service", "thaw-service"} if target.startswith("service:") else {"terminate", "force-stop", "suspend", "resume", "terminate-tree", "set-priority", "set-affinity"}
                     if operation not in allowed:
                         raise ValueError("Unsupported action")
                     property_name, value = packet.get("property"), packet.get("value")
