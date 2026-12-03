@@ -136,7 +136,7 @@ class ManagerWindow:
                     revision=packet.get("revision")
                     if target.startswith("process:") and (not isinstance(revision,str) or self.native_revisions.get(target)!=revision):
                         raise ValueError("Process action preconditions unavailable or changed; refresh selection")
-                    allowed = {"start-service", "stop-service", "restart-service", "enable-service", "disable-service", "set-resource", "freeze-service", "thaw-service"} if target.startswith("service:") else {"terminate", "force-stop", "suspend", "resume", "terminate-tree", "set-priority", "set-affinity"}
+                    allowed = set() if target.startswith("device:") else {"start-activation","stop-activation","enable-activation","disable-activation"} if target.startswith("activation:") else {"start-service", "stop-service", "restart-service", "enable-service", "disable-service", "set-resource", "freeze-service", "thaw-service"} if target.startswith("service:") else {"terminate", "force-stop", "suspend", "resume", "terminate-tree", "set-priority", "set-affinity"}
                     if operation not in allowed:
                         raise ValueError("Unsupported action")
                     property_name, value = packet.get("property"), packet.get("value")
@@ -146,6 +146,10 @@ class ManagerWindow:
                         message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.OK_CANCEL,
                         text=f"{operation} selected native target?")
                     dialog.format_secondary_text(target + ("\n"+property_name+" = "+value if operation in {"set-resource","set-priority","set-affinity"} else "") + "\nThe native backend will recheck the selected target.")
+                    if target.startswith("activation:") and operation=="start-activation":
+                        dialog.format_secondary_text(target+"\nStarting this trigger may activate its associated service. The native backend will recheck the selected target.")
+                    if operation=="set-resource" and property_name=="RuntimeMaxSec":
+                        dialog.format_secondary_text(target+"\nRuntime duration = "+value+"\nEdit the temporary systemd definition; no restart is requested. This can limit the service on its next activation.")
                     self.confirming = True
                     try:
                         accepted = dialog.run() == Gtk.ResponseType.OK

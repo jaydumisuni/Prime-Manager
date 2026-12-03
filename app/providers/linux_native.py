@@ -14,6 +14,7 @@ import platform
 import pwd
 import re
 import select
+import shutil
 import signal
 import socket
 import stat
@@ -157,7 +158,7 @@ def process(pid, b, accounts):
         a[field] = str(a[field])
     return a
 
-def command(args, timeout=2):
+def command_result(args, timeout=2):
     # Fixed internal call sites. Bound bytes while collecting, not afterward.
     deadline=time.monotonic()+timeout
     child=None
@@ -174,8 +175,8 @@ def command(args, timeout=2):
             if not chunk:break
             if len(data)+len(chunk)>MAX_TEXT:return None
             data.extend(chunk)
-        if child.wait(timeout=max(0,deadline-time.monotonic()))!=0:return None
-        return data.decode("utf-8","replace")
+        status=child.wait(timeout=max(0,deadline-time.monotonic()))
+        return status,data.decode("utf-8","replace")
     except (OSError,subprocess.TimeoutExpired):
         return None
     finally:
@@ -183,11 +184,20 @@ def command(args, timeout=2):
             if child.poll() is None:child.kill();child.wait()
             child.stdout.close()
 
+def command(args,timeout=2):
+    result=command_result(args,timeout)
+    return result[1] if result is not None and result[0]==0 else None
+
 UNIT_FIELDS=("Id","LoadState","ActiveState","SubState","InvocationID","FragmentPath","DropInPaths",
              "NeedDaemonReload","UnitFileState","MainPID","NRestarts","Result","Requires","Wants","After","Type",
              "ControlGroup","CPUWeight","CPUQuotaPerSecUSec","CPUQuotaPeriodUSec","MemoryMax","MemoryHigh",
              "MemorySwapMax","TasksMax","AllowedCPUs","EffectiveCPUs","IOWeight","RuntimeMaxUSec")
 UNIT_NAME=re.compile(r"[A-Za-z0-9_.@:\\-]{1,240}\.service")
+
+TRIGGER_NAME=re.compile(r"[A-Za-z0-9_.@:\\-]{1,240}\.(?:timer|socket|path)")
+TRIGGER_FIELDS=("Id","LoadState","ActiveState","SubState","InvocationID","FragmentPath","DropInPaths",
+    "NeedDaemonReload","UnitFileState","Triggers","TriggeredBy","Result","NextElapseUSecRealtime",
+    "NextElapseUSecMonotonic","LastTriggerUSec","TimersCalendar","TimersMonotonic","Listen","Paths")
 
 def unit_prefix(scope):
     if scope not in {"system","user"}:
@@ -242,6 +252,67 @@ def unit_token(scope, values):
     revision=hashlib.sha256(json.dumps([definition,*[values.get(k) for k in fields]],separators=(",",":")).encode()).hexdigest()
     b=boot()
     return f"service:{b}:{scope}:{name}:{revision}" if b else None
+
+def activation_token(scope,values):
+    name=values.get("Id","")
+    if scope not in {"system","user"} or not TRIGGER_NAME.fullmatch(name) or values.get("LoadState")!="loaded" or values.get("NeedDaemonReload")!="no":
+        return None
+    definition=unit_definition_revision(values)
+    b=boot()
+    if definition is None or not b:return None
+    fields=("Id","LoadState","FragmentPath","DropInPaths","NeedDaemonReload","UnitFileState","ActiveState","InvocationID","Triggers")
+    revision=hashlib.sha256(json.dumps([definition,*[values.get(k) for k in fields]],separators=(",",":")).encode()).hexdigest()
+    return f"activation:{b}:{scope}:{name}:{revision}"
+
+def parse_activation(target):
+    if not isinstance(target,str) or len(target)>400:raise ValueError("Invalid activation target")
+    parts=target.split(":",3)
+    if len(parts)!=4 or parts[0]!="activation" or parts[1]!=boot() or parts[2] not in {"system","user"}:
+        raise ValueError("Activation source changed")
+    name,sep,rev=parts[3].rpartition(":")
+    if not sep or not TRIGGER_NAME.fullmatch(name) or not re.fullmatch(r"[0-9a-f]{64}",rev):
+        raise ValueError("Invalid activation identity")
+    return parts[2],name
+
+def activation_detail(target):
+    scope,name=parse_activation(target)
+    current=unit_records(scope,[name],TRIGGER_FIELDS).get(name,{})
+    if activation_token(scope,current)!=target:
+        return {"target":target,"state":"UNAVAILABLE","reason":"Trigger definition or activation changed","sections":[]}
+    return {"target":target,"state":"PARTIAL","observed":utc(),"sections":[
+        {"title":"Activation trigger","state":"PARTIAL","reason":"Native systemd trigger properties; enabling is distinct from starting","facts":current},
+        {"title":"Triggered units","state":"PARTIAL" if current.get("Triggers") else "UNAVAILABLE",
+         "reason":"Reported trigger relationship, not a guarantee of execution","facts":{"Triggers":current.get("Triggers")}}]}
+
+def activation_action(target,operation):
+    verbs={"start-activation":"start","stop-activation":"stop","enable-activation":"enable","disable-activation":"disable"}
+    result={"id":str(uuid.uuid4()),"target":target,"operation":operation,"observed":utc(),"result":"UNAVAILABLE"}
+    submitted=False
+    try:
+        if operation not in verbs:raise ValueError("Unsupported activation action")
+        scope,name=parse_activation(target)
+        before=unit_records(scope,[name],TRIGGER_FIELDS).get(name,{})
+        if activation_token(scope,before)!=target:
+            return {**result,"reason":"Trigger definition or activation changed"}
+        definition=unit_definition_revision(before)
+        verb=verbs[operation]
+        field,wanted=("UnitFileState","enabled" if verb=="enable" else "disabled") if verb in {"enable","disable"} else ("ActiveState","active" if verb=="start" else "inactive")
+        if before.get(field)==wanted:
+            return {**result,"result":"ALREADY_SATISFIED","reason":"Selected state already observed","readback":wanted}
+        if verb in {"enable","disable"} and before.get(field) not in {"enabled","disabled"}:
+            return {**result,"reason":"Persistent enable/disable does not apply to the reported unit-file state"}
+        if definition is None or activation_token(scope,before)!=target:
+            return {**result,"reason":"Trigger definition changed before submission"}
+        submitted=True
+        reply=subprocess.run(unit_prefix(scope)+[verb,"--",name],stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=12,check=False)
+        after=unit_records(scope,[name],TRIGGER_FIELDS).get(name,{})
+        verified=reply.returncode==0 and after.get("Id")==name and after.get("NeedDaemonReload")=="no" and unit_definition_revision(after)==definition and after.get(field)==wanted
+        return {**result,"result":"SUCCESS" if verified else "UNKNOWN_FINAL_STATE",
+                "reason":"Systemd requested trigger state independently observed" if verified else "Trigger effect not confirmed; inspect current state",
+                "readback":after.get(field),"after":after}
+    except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
+        return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "UNAVAILABLE","reason":str(exc)}
 
 def parse_unit(target):
     if not isinstance(target,str) or len(target)>400:
@@ -383,7 +454,97 @@ def resource_matches(key,expected,raw):
     except (ValueError,TypeError):
         return False
 
+RUNTIME_DROPIN="90-prime-manager-runtime.conf"
+RUNTIME_HEADER="# Prime Manager runtime duration v1"
+def runtime_editor_supported():
+    # Feature detection, not a distribution/version assumption. Older
+    # systemctl (including Ubuntu 24.04's 255) lacks edit --stdin.
+    help_text=command(["systemctl","--help"])
+    return bool(help_text and re.search(r"(?m)^\s*--stdin(?:\s|$)",help_text)
+                and re.search(r"(?m)^\s*--drop-in=NAME(?:\s|$)",help_text))
+
+def runtime_request(value):
+    if value=="max":return "infinity","18446744073709551615"
+    if not isinstance(value,str) or not re.fullmatch(r"[1-9][0-9]{0,12}",value):
+        raise ValueError("Use positive whole seconds or max")
+    micros=int(value)*1000000
+    if micros>=2**64-1:raise ValueError("Duration outside native range")
+    return value+"s",str(micros)
+
+def runtime_readback(scope,name):
+    prefix=["busctl",* (["--user"] if scope=="user" else ["--system"]),"--no-pager"]
+    bus="org.freedesktop.systemd1"
+    raw=command(prefix+["call",bus,"/org/freedesktop/systemd1",bus+".Manager","LoadUnit","s",name],timeout=3)
+    match=re.fullmatch(r'o "(/org/freedesktop/systemd1/unit/[A-Za-z0-9_]+)"\s*',raw or "")
+    if not match:return None
+    raw=command(prefix+["get-property",bus,match[1],bus+".Service","RuntimeMaxUSec"],timeout=3)
+    match=re.fullmatch(r"t ([0-9]{1,20})\s*",raw or "")
+    return match[1] if match and int(match[1])<2**64 else None
+
+def runtime_dropin_path(scope,name):
+    if scope=="system":root=Path("/run/systemd/system")
+    elif scope=="user":root=Path(os.environ.get("XDG_RUNTIME_DIR",f"/run/user/{os.getuid()}"))/"systemd/user"
+    else:raise ValueError("Unsupported service scope")
+    if not root.is_absolute() or not UNIT_NAME.fullmatch(name):raise ValueError("Invalid runtime definition location")
+    return root/(name+".d")/RUNTIME_DROPIN
+
+def runtime_basis(values,managed_path):
+    # Exclude only this unit's exact temporary definition, not inherited
+    # drop-ins or persistent files with the same basename.
+    rest=[p for p in values.get("DropInPaths","").split() if Path(p)!=managed_path]
+    return unit_definition_revision({**values,"DropInPaths":" ".join(rest)})
+
+def runtime_override_owned(values,managed_path):
+    paths=[Path(p) for p in values.get("DropInPaths","").split()]
+    if any(p.name==RUNTIME_DROPIN and p!=managed_path for p in paths):return False
+    if managed_path.is_symlink() or managed_path.parent.is_symlink():return False
+    if not managed_path.exists():return managed_path not in paths
+    if managed_path not in paths or not managed_path.is_file():return False
+    content=read(managed_path,4096)
+    return bool(content and re.fullmatch(re.escape(RUNTIME_HEADER)+r"\n\[Service\]\nRuntimeMaxSec=(?:infinity|[1-9][0-9]{0,12}s)",content))
+
+def runtime_duration_action(target,value):
+    result={"id":str(uuid.uuid4()),"target":target,"operation":"set-resource","property":"RuntimeMaxSec",
+            "requested":value,"observed":utc(),"result":"UNAVAILABLE"}
+    submitted=False
+    try:
+        setting,expected=runtime_request(value)
+        if not runtime_editor_supported():
+            return {**result,"reason":"Installed systemctl lacks typed stdin/drop-in editing; runtime duration remains observable"}
+        scope,name=parse_unit(target)
+        before=unit_records(scope,[name]).get(name,{})
+        if unit_token(scope,before)!=target or before.get("Type")=="oneshot":
+            return {**result,"reason":"Selected service changed or runtime duration does not apply to oneshot"}
+        previous=runtime_readback(scope,name)
+        if previous is None:return {**result,"reason":"Exact native runtime-duration readback unavailable"}
+        result["before"]=previous
+        managed_path=runtime_dropin_path(scope,name)
+        basis=runtime_basis(before,managed_path)
+        if basis is None:return {**result,"reason":"Service definition unavailable"}
+        if not runtime_override_owned(before,managed_path):
+            return {**result,"reason":"Existing runtime override location or contents do not match Manager's typed duration file"}
+        if unit_token(scope,unit_records(scope,[name]).get(name,{}))!=target:
+            return {**result,"reason":"Service changed before definition edit"}
+        submitted=True
+        reply=subprocess.run(unit_prefix(scope)+["--runtime","--stdin","--drop-in="+RUNTIME_DROPIN,"edit","--",name],
+            input=(RUNTIME_HEADER+"\n[Service]\nRuntimeMaxSec="+setting+"\n").encode(),
+            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=12,check=False)
+        after=unit_records(scope,[name]).get(name,{})
+        readback=runtime_readback(scope,name)
+        final=unit_records(scope,[name]).get(name,{})
+        verified=(reply.returncode==0 and after.get("Id")==name and after.get("NeedDaemonReload")=="no" and
+            runtime_basis(after,managed_path)==basis and after.get("InvocationID")==before.get("InvocationID") and
+            after.get("ActiveState")==before.get("ActiveState") and
+            str(managed_path) in after.get("DropInPaths","").split() and runtime_override_owned(after,managed_path) and
+            readback==expected and unit_token(scope,after) is not None and unit_token(scope,final)==unit_token(scope,after))
+        return {**result,"result":"SUCCESS" if verified else "UNKNOWN_FINAL_STATE",
+                "reason":"Runtime definition limit observed; no restart requested; effect applies subject to systemd activation semantics" if verified else "Runtime definition edit or exact readback not confirmed",
+                "readback":readback,"scope":"RUNTIME_DEFINITION_MICROSECONDS","observed":utc()}
+    except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
+        return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "UNAVAILABLE","reason":str(exc)}
+
 def resource_action(target,property_name,value):
+    if property_name=="RuntimeMaxSec":return runtime_duration_action(target,value)
     result={"id":str(uuid.uuid4()),"target":target,"operation":"set-resource","property":property_name,
             "requested":value,"observed":utc(),"result":"UNAVAILABLE"}
     submitted=False
@@ -461,7 +622,7 @@ def service_detail(target):
     history=service_history(scope,name)
     sections=[
         {"title":"Runtime duration","state":"PARTIAL" if current.get("RuntimeMaxUSec") else "UNAVAILABLE",
-         "reason":"Existing runtime duration is observable; live mutation is not supported by this systemd resource adapter",
+         "reason":"Runtime definition control uses native systemd edit, separate from cgroup mutation; enforcement on next activation must be verified",
          "facts":{"Service runtime limit":current.get("RuntimeMaxUSec")}},
         {"title":"Local cgroup constraints","state":"PARTIAL" if local else "UNAVAILABLE","reason":"Local kernel values; ancestor constraints may be stronger","facts":local},
         {"title":"Service definition and activation","state":"PARTIAL","reason":"systemd reported properties","facts":current},
@@ -544,6 +705,7 @@ def service_action(target,operation):
 
 def systemd_inventory(optional_allowed=lambda:True):
     services, activation, coverage = [], [], {}
+    runtime_editor=None
     for scope, flags in (("system", []), ("user", ["--user"])):
         prefix = ["systemctl", *flags, "--no-pager", "--plain", "--no-legend"]
         raw = command(prefix + ["list-units", "--all", "--type=service"])
@@ -568,6 +730,15 @@ def systemd_inventory(optional_allowed=lambda:True):
                 service["resource_choices"]=choices
                 service["resource_local"]=local
                 service["freezer"]=bool(group_path(facts) and (group_path(facts)/"cgroup.freeze").exists())
+            if service["target"] and facts.get("Type") not in {None,"","oneshot"}:
+                if runtime_editor is None:
+                    runtime_editor=runtime_editor_supported() if optional_allowed() else False
+                if runtime_editor:
+                    service.setdefault("resource_choices",[]).append({"property":"RuntimeMaxSec",
+                        "label":"Runtime duration (seconds or max; runtime definition, no restart)","current":facts.get("RuntimeMaxUSec")})
+                else:
+                    service["facts"]["Runtime duration editing"]="Unavailable: required typed editor capability not observed"
+
     # Startup inventory is supplemental: collect both scopes' service
     # descriptors first, and never start optional commands after the budget.
     for scope, flags in (("system", []), ("user", ["--user"])):
@@ -578,6 +749,13 @@ def systemd_inventory(optional_allowed=lambda:True):
             parts = line.split()
             if len(parts) >= 2 and parts[0].endswith((".service",".timer",".socket",".path")):
                 activation.append(dict(id=f"startup:{scope}:{parts[0]}",name=parts[0],scope=scope,state=parts[1]))
+        if optional_allowed():
+            triggers=[v for v in activation if v["scope"]==scope and TRIGGER_NAME.fullmatch(v["name"])][:128]
+            descriptors=unit_records(scope,[v["name"] for v in triggers],TRIGGER_FIELDS)
+            for item in triggers:
+                facts=descriptors.get(item["name"],{})
+                item["facts"]=facts
+                item["target"]=activation_token(scope,facts)
     return services, activation, coverage
 
 def cpu_samples():
@@ -627,6 +805,120 @@ def device_identity(path, key):
     except OSError:
         return None
 
+DEVICE_DETAIL_SOURCES={
+    "Block":("class/block","diskseq",re.compile(r"[A-Za-z0-9_.!-]{1,128}")),
+    "PCI":("bus/pci/devices","device",re.compile(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]"))
+}
+
+def device_detail_target(kind,name,instance):
+    b=boot()
+    spec=DEVICE_DETAIL_SOURCES.get(kind)
+    if not b or not instance or not spec or not spec[2].fullmatch(name):return None
+    digest=hashlib.sha256(instance.encode()).hexdigest()
+    return f"device:{b}:{kind}:{name}:{digest}"
+
+def device_detail_path(target):
+    if not isinstance(target,str) or len(target)>400:raise ValueError("Invalid device selection")
+    parts=target.split(":",3)
+    if len(parts)!=4 or parts[0]!="device" or parts[1]!=boot():raise ValueError("Device source changed")
+    kind=parts[2]
+    name,sep,digest=parts[3].rpartition(":")
+    spec=DEVICE_DETAIL_SOURCES.get(kind)
+    if not spec or not sep or not spec[2].fullmatch(name) or not re.fullmatch(r"[0-9a-f]{64}",digest):
+        raise ValueError("Invalid device selection")
+    path=SYS/spec[0]/name
+    instance=device_identity(path,spec[1])
+    if device_detail_target(kind,name,instance)!=target:raise ValueError("Device instance changed")
+    return kind,name,path,instance
+
+def smart_facts(data,status):
+    # SMART's exit code is a bitmask, not an ordinary success code.
+    # Bits 0-2 mean command/open/SMART command failures. Preserve reported
+    # negative health even when exit bit 3 or higher is set.
+    if not isinstance(data,dict) or status<0 or status&7:return {}
+    facts={}
+    health=data.get("smart_status")
+    if isinstance(health,dict) and type(health.get("passed")) is bool:
+        facts["SMART overall assessment"]="PASSED" if health["passed"] else "FAILED"
+    nvme=data.get("nvme_smart_health_information_log")
+    if isinstance(nvme,dict):
+        for key,label in (
+            ("critical_warning","NVMe critical warning mask"),("available_spare","Available spare (%)"),
+            ("available_spare_threshold","Available spare threshold (%)"),("percentage_used","Estimated endurance used (%)"),
+            ("temperature","Composite temperature (°C)"),("data_units_read","Data units read"),
+            ("data_units_written","Data units written"),("power_cycles","Power cycles"),
+            ("power_on_hours","Power-on hours"),("unsafe_shutdowns","Unsafe shutdowns"),
+            ("media_errors","Media/data integrity errors"),("num_err_log_entries","Error log entries")):
+            value=nvme.get(key)
+            if type(value) is int and value>=0:facts[label]=str(value)
+    ata=data.get("ata_smart_attributes")
+    if isinstance(ata,dict) and isinstance(ata.get("table"),list):
+        for attr in ata["table"][:256]:
+            if not isinstance(attr,dict) or type(attr.get("id")) is not int:continue
+            raw=attr.get("raw")
+            value=raw.get("value") if isinstance(raw,dict) else None
+            if type(value) is int and value>=0:
+                # Vendor-specific raw attributes, never infer endurance.
+                facts["ATA raw attribute "+str(attr["id"])]=str(value)
+    return facts
+
+def block_health(name,path):
+    tool=shutil.which("smartctl")
+    if not tool:return {}, "Optional smartctl is not installed"
+    if (path/"partition").exists():return {}, "Select the whole physical drive"
+    node=Path("/dev")/name
+    try:
+        st=node.stat()
+        if not stat.S_ISBLK(st.st_mode) or read(path/"dev",128)!=f"{os.major(st.st_rdev)}:{os.minor(st.st_rdev)}":
+            return {}, "Block node identity unavailable or changed"
+    except OSError:return {}, "Block node unavailable"
+    # Explicit query only. For NVMe, require its PCI parent to be active
+    # when the controller itself reports unsupported runtime PM.
+    runtime=read(path/"device/power/runtime_status",128)
+    is_nvme=bool(re.fullmatch(r"nvme[0-9]+n[0-9]+",name))
+    if is_nvme and runtime=="unsupported":
+        runtime=read(path/"device/device/power/runtime_status",128)
+    if runtime!="active":return {}, "Runtime power not observed active; health probe deferred"
+    args=[tool,"--json","--health","--attributes"]
+    if not is_nvme:args+=["--nocheck=standby,0"]
+    result=command_result(args+[str(node)],timeout=5)
+    if result is None:return {}, "SMART reader unavailable or timed out"
+    code,raw=result
+    try:data=json.loads(raw)
+    except ValueError:return {}, "SMART response not valid JSON"
+    facts=smart_facts(data,code)
+    return facts, "Explicit selected-device SMART query; utility/bridge may not expose all attributes" if facts else "SMART data unavailable, inaccessible, deferred, or unsupported"
+
+def device_detail(target):
+    try:
+        kind,name,path,before=device_detail_path(target)
+        fields={
+            "Block":{"Device number":"dev","Size (512-byte sectors)":"size","Partition":"partition",
+                     "Read only":"ro","Logical block size":"queue/logical_block_size","Physical block size":"queue/physical_block_size",
+                     "Rotational":"queue/rotational","Discard max bytes":"queue/discard_max_bytes",
+                     "Model":"device/model","Firmware":"device/firmware_rev","SCSI revision":"device/rev",
+                     "Controller state":"device/state","Transport":"device/transport"},
+            "PCI":{"Vendor":"vendor","Device":"device","Class":"class","Revision":"revision",
+                   "NUMA node":"numa_node","SR-IOV total VFs":"sriov_totalvfs","SR-IOV enabled VFs":"sriov_numvfs",
+                   "Runtime power state":"power/runtime_status"}
+        }[kind]
+        facts={k:v for k,f in fields.items() if (v:=read(path/f,8192)) is not None}
+        if kind=="PCI":
+            for label,filename in (("Bound driver","driver"),("IOMMU group","iommu_group"),("Physical function","physfn")):
+                if (v:=link(path/filename)):facts[label]=Path(v).name
+            if facts.get("Runtime power state")=="active":
+                for label,filename in (("Negotiated link speed","current_link_speed"),("Negotiated link width","current_link_width")):
+                    if (v:=read(path/filename,128)):facts[label]=v
+        sections=[{"title":"Device identity and operational facts","state":"PARTIAL" if facts else "UNAVAILABLE",
+                   "reason":"Selected kernel sysfs device; assignment or health is not inferred from driver binding","facts":facts}]
+        if kind=="Block":
+            health,reason=block_health(name,path)
+            sections.append({"title":"Device health / SMART / NVMe","state":"PARTIAL" if health else "UNAVAILABLE","reason":reason,"facts":health})
+        device_detail_path(target)
+        return {"target":target,"state":"PARTIAL","observed":utc(),"sections":sections}
+    except (ValueError,OSError) as exc:
+        return {"target":target,"state":"UNAVAILABLE","reason":str(exc),"sections":[]}
+
 def devices(optional_allowed=lambda:True):
     hardware, accessories, power, network = [], [], [], []
     def item(name, kind, path, fields):
@@ -643,6 +935,7 @@ def devices(optional_allowed=lambda:True):
         after=device_identity(path,identity_key)
         instance=before if before and before==after else None
         return dict(id=kind+":"+name, label=name, kind=kind, instance=instance,
+                    detail_target=device_detail_target(kind,name,instance) if kind in DEVICE_DETAIL_SOURCES else None,
                     driver=Path(driver).name if driver else None, facts=facts)
     for relative, kind, fields in [
         ("bus/pci/devices","PCI",{"Vendor":"vendor","Device":"device","Class":"class","Current link speed":"current_link_speed","Current link width":"current_link_width"}),
@@ -1119,6 +1412,8 @@ def native_action_lock_path():
 
 def dispatch_action(target,operation,property_name=None,value=None,revision=None):
     context={"id":str(uuid.uuid4()),"target":target,"operation":operation,"observed":utc(),"result":"UNAVAILABLE"}
+    if (target or "").startswith("device:"):
+        return {**context,"reason":"Device inspection has no mutation route"}
     if (target or "").startswith("process:") and not (isinstance(revision,str) and re.fullmatch(r"[0-9a-f]{64}",revision)):
         return {**context,"reason":"Current process action revision required"}
     fd=None
@@ -1132,6 +1427,8 @@ def dispatch_action(target,operation,property_name=None,value=None,revision=None
         if fd is not None:os.close(fd)
         return {**context,"reason":"Native action serialization unavailable: "+str(exc)}
     try:
+        if (target or "").startswith("activation:"):
+            return activation_action(target,operation)
         if operation=="terminate-tree":
             return process_tree_action(target,revision)
         if operation in {"set-priority","set-affinity"}:
@@ -1154,7 +1451,7 @@ def main():
     if args.mode=="snapshot":
         value=snapshot()
     elif args.mode=="detail":
-        value=service_detail(args.target) if (args.target or "").startswith("service:") else deep_process(args.target)
+        value=device_detail(args.target) if (args.target or "").startswith("device:") else activation_detail(args.target) if (args.target or "").startswith("activation:") else service_detail(args.target) if (args.target or "").startswith("service:") else deep_process(args.target)
     else:
         value=dispatch_action(args.target,args.operation,args.property_name,args.value,args.revision)
     print(json.dumps(value,ensure_ascii=True,separators=(",",":")))

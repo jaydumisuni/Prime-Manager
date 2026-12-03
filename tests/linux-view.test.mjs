@@ -61,11 +61,28 @@ test('native hotplug observations preserve independent device-instance identitie
 test('startup inventory distinguishes trigger type and current native service authority',()=>{
  const x=structuredClone(input);
  x.activation=[{id:'startup:user:test.service',name:'test.service',scope:'user',state:'enabled'},
- {id:'startup:user:test.timer',name:'test.timer',scope:'user',state:'enabled'}];
+ {id:'startup:user:test.timer',name:'test.timer',scope:'user',state:'enabled',target:'activation:fixture:user:test.timer:revision',facts:{Triggers:'test.service',ActiveState:'active'}}];
  const [svc,timer]=nativeView(matrix,x).pages.Automation.rows;
  assert.equal(svc.nativeTarget,x.services[0].target);
  assert.equal(svc.detail['Startup cost'],null);
  assert.equal(timer.cells[3].value,'Timer / scheduled');
- assert.equal(timer.nativeTarget,null);
+ assert.equal(timer.nativeTarget,'activation:fixture:user:test.timer:revision');
+ assert.equal(timer.nativeKind,'activation');
+ assert.equal(timer.detail.Triggers,'test.service');
  assert.match(svc.cells[3].value,/not inferred/);
+});
+
+test('block and PCI inspection is device-bound, mount capacity is not aggregated',()=>{
+ const x=structuredClone(input);
+ x.hardware=[{id:'Block:sdz',kind:'Block',label:'sdz',instance:'disk1',detail_target:'device:fixture:Block:sdz:revision',facts:{'Size (512-byte sectors)':'4096'}},
+ {id:'PCI:0000:00:01.0',kind:'PCI',label:'0000:00:01.0',instance:'pci1',detail_target:'device:fixture:PCI:0000:00:01.0:revision',facts:{}}];
+ x.mounts=[{id:'mount:1',path:'/',filesystem:'ext4',capacity:{used:'50',total:'100',available:'50'}}];
+ const v=nativeView(matrix,x);
+ const disk=v.pages.Storage.rows.find(x=>x.id==='Block:sdz');
+ assert.equal(disk.nativeKind,'device');
+ assert.equal(disk.nativeTarget,x.hardware[0].detail_target);
+ assert.equal(disk.cells[2].value,null);
+ assert.equal(v.overview[2].value,'50 B');
+ assert.equal(v.pages.Hardware.rows[1].nativeKind,'device');
+ assert.equal(v.pages.Storage.rows[0].nativeTarget,undefined);
 });
