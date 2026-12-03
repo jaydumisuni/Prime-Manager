@@ -451,6 +451,13 @@ def resource_matches(key,expected,raw):
 
 RUNTIME_DROPIN="90-prime-manager-runtime.conf"
 RUNTIME_HEADER="# Prime Manager runtime duration v1"
+def runtime_editor_supported():
+    # Feature detection, not a distribution/version assumption. Older
+    # systemctl (including Ubuntu 24.04's 255) lacks edit --stdin.
+    help_text=command(["systemctl","--help"])
+    return bool(help_text and re.search(r"(?m)^\s*--stdin(?:\s|$)",help_text)
+                and re.search(r"(?m)^\s*--drop-in=NAME(?:\s|$)",help_text))
+
 def runtime_request(value):
     if value=="max":return "infinity","18446744073709551615"
     if not isinstance(value,str) or not re.fullmatch(r"[1-9][0-9]{0,12}",value):
@@ -497,6 +504,8 @@ def runtime_duration_action(target,value):
     submitted=False
     try:
         setting,expected=runtime_request(value)
+        if not runtime_editor_supported():
+            return {**result,"reason":"Installed systemctl lacks typed stdin/drop-in editing; runtime duration remains observable"}
         scope,name=parse_unit(target)
         before=unit_records(scope,[name]).get(name,{})
         if unit_token(scope,before)!=target or before.get("Type")=="oneshot":
@@ -691,6 +700,7 @@ def service_action(target,operation):
 
 def systemd_inventory(optional_allowed=lambda:True):
     services, activation, coverage = [], [], {}
+    runtime_editor=None
     for scope, flags in (("system", []), ("user", ["--user"])):
         prefix = ["systemctl", *flags, "--no-pager", "--plain", "--no-legend"]
         raw = command(prefix + ["list-units", "--all", "--type=service"])
@@ -716,8 +726,13 @@ def systemd_inventory(optional_allowed=lambda:True):
                 service["resource_local"]=local
                 service["freezer"]=bool(group_path(facts) and (group_path(facts)/"cgroup.freeze").exists())
             if service["target"] and facts.get("Type") not in {None,"","oneshot"}:
-                service.setdefault("resource_choices",[]).append({"property":"RuntimeMaxSec",
-                    "label":"Runtime duration (seconds or max; runtime definition, no restart)","current":facts.get("RuntimeMaxUSec")})
+                if runtime_editor is None:
+                    runtime_editor=runtime_editor_supported() if optional_allowed() else False
+                if runtime_editor:
+                    service.setdefault("resource_choices",[]).append({"property":"RuntimeMaxSec",
+                        "label":"Runtime duration (seconds or max; runtime definition, no restart)","current":facts.get("RuntimeMaxUSec")})
+                else:
+                    service["facts"]["Runtime duration editing"]="Unavailable: required typed editor capability not observed"
 
     # Startup inventory is supplemental: collect both scopes' service
     # descriptors first, and never start optional commands after the budget.

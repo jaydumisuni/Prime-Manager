@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 import uuid
+from unittest.mock import patch
 
 sys.dont_write_bytecode=True
 spec=importlib.util.spec_from_file_location("linux_native",Path(__file__).resolve().parents[1]/"app/providers/linux_native.py")
@@ -32,6 +33,28 @@ class ResourceContract(unittest.TestCase):
         self.assertEqual(native.runtime_request("max"),("infinity","18446744073709551615"))
         for value in ("0","-1","1.5","1s","1;false","99999999999999"):
             with self.assertRaises(ValueError):native.runtime_request(value)
+
+    def test_runtime_editor_capability_and_dispatch_guard(self):
+        old="     --drop-in=NAME      Edit unit files\n"
+        new=old+"     --stdin             Read new contents\n"
+        for help_text,expected in ((old,False),(new,True),(None,False),("--stdin text only",False)):
+            with patch.object(native,"command",return_value=help_text):
+                self.assertEqual(native.runtime_editor_supported(),expected)
+        with patch.object(native,"runtime_editor_supported",return_value=False),patch.object(native.subprocess,"run") as run:
+            result=native.runtime_duration_action("fixture","3")
+            self.assertEqual(result["result"],"UNAVAILABLE")
+            run.assert_not_called()
+
+    def test_runtime_editor_inventory_capability(self):
+        def command(args,timeout=2):
+            return "fixture.service loaded inactive dead Fixture" if "list-units" in args else ""
+        facts={"Id":"fixture.service","Type":"exec","RuntimeMaxUSec":"infinity"}
+        for supported in (False,True):
+            with patch.object(native,"command",side_effect=command),patch.object(native,"unit_records",return_value={"fixture.service":facts.copy()}),patch.object(native,"unit_token",return_value="fixture"),patch.object(native,"runtime_editor_supported",return_value=supported) as probe:
+                services,_,_=native.systemd_inventory()
+            self.assertEqual(probe.call_count,1)
+            for svc in services:
+                self.assertEqual(any(x["property"]=="RuntimeMaxSec" for x in svc.get("resource_choices",[])),supported)
 
     def test_runtime_override_ownership(self):
         with tempfile.TemporaryDirectory() as tmp:
