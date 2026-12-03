@@ -84,6 +84,11 @@ export function nativeView(matrix,s){
  ...services.filter(x=>x.active==='failed').map(x=>row('failed:'+x.id,[x.name,'Failed service',x.sub],{Scope:x.scope})),
  ...proc.filter(x=>x.state==='Z').map(x=>row('zombie:'+x.id,[x.name,'Zombie process',String(x.pid)],{'Process identity':x.id}))
  ],'Reported states, not inferred causes');
+ if(s.optional_deferred){
+  p.Diagnostics.rows.unshift(row('observer:budget',['Optional collection deferred','Partial observation','Reader deadline reserve'],{'Source':'Native collection budget','Meaning':'Essential inventory remains available; supplemental startup/link/frequency readings may be absent'}));
+  p.Automation.note+='; optional startup coverage may be deferred';
+  p.Hardware.note+='; optional device readings may be deferred';
+ }
  set('Diagnostics',{'Failed workers':s.service_coverage?.system&&s.service_coverage?.user?services.filter(x=>x.active==='failed').length:null,'Disk usage':bytes(root?.used),'Zombies':proc.filter(x=>x.state==='Z').length});
  const used=s.memory_kib?.MemTotal!=null&&s.memory_kib?.MemAvailable!=null?Math.max(0,s.memory_kib.MemTotal-s.memory_kib.MemAvailable):null;
  const swap=s.memory_kib?.SwapTotal!=null&&s.memory_kib?.SwapFree!=null?s.memory_kib.SwapTotal-s.memory_kib.SwapFree:null;

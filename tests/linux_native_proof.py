@@ -153,6 +153,42 @@ class NativeProof(unittest.TestCase):
                 self.assertEqual(result["result"],"UNAVAILABLE")
                 call.assert_not_called()
 
+    def test_optional_startup_deferred_after_essential_scopes(self):
+        calls=[]
+        def command(args,timeout=2):
+            calls.append(args)
+            return "sample.service loaded active running Fixture" if "list-units" in args else ""
+        with patch.object(native,"command",side_effect=command),patch.object(native,"unit_records",return_value={}):
+            services,activation,coverage=native.systemd_inventory(lambda:False)
+        self.assertEqual({r["scope"] for r in services},{"system","user"})
+        self.assertTrue(coverage["system"] and coverage["user"])
+        self.assertFalse(coverage["system_startup"] or coverage["user_startup"])
+        self.assertEqual(activation,[])
+        self.assertTrue(all("list-units" in a for a in calls))
+        self.assertEqual(len(calls),2)
+
+    def test_dormant_and_deferred_optional_device_reads(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            for runtime,allowed in (("suspended",True),("active",False),("active",True)):
+                with self.subTest(runtime=runtime,allowed=allowed):
+                    paths=[]
+                    def entries(path,maximum):
+                        return (["card1"],True) if path==root/"class/drm" else (["0000:00:02.0"],True) if path==root/"bus/pci/devices" else ([],True)
+                    def read(path,limit=native.MAX_TEXT):
+                        paths.append(str(path))
+                        if str(path).endswith("runtime_status"):return runtime
+                        if str(path).endswith("freq_mhz"):return "350"
+                        return None
+                    with patch.object(native,"SYS",root),patch.object(native,"entries",side_effect=entries),patch.object(native,"read",side_effect=read),patch.object(native,"link",return_value="/fixture/i915"),patch.object(native,"device_identity",return_value="fixture-instance"):
+                        hardware,*_=native.devices(lambda:allowed)
+                    gpu=next(x for x in hardware if x["id"]=="Display:card1")
+                    observed=runtime=="active" and allowed
+                    self.assertEqual(gpu["facts"]["Actual GPU frequency (MHz)"],"350" if observed else None)
+                    self.assertEqual(any(x.endswith("gt_act_freq_mhz") for x in paths),observed)
+                    self.assertEqual(any(x.endswith("current_link_speed") for x in paths),observed)
+                    self.assertIsNone(gpu["facts"]["GPU utilization (%)"])
+
     def test_native_snapshot_source(self):
         s=native.snapshot()
         self.assertEqual(s["schema"],"manager.native.linux.v1")

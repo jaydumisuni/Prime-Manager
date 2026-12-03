@@ -1,5 +1,6 @@
 """Verify uncertain helper responses retain the exact submitted context."""
 import sys
+import json
 import subprocess
 import os
 import tempfile
@@ -56,7 +57,7 @@ class BridgeProof(unittest.TestCase):
                 p=FakeProcess(output,success)
                 w.process=p;w.job="action";w.job_context=context;w.closed=False
                 results=[];w.native_reply=results.append
-                w.on_result(p,None,None)
+                w.finish_result(p,output,success)
                 self.assertEqual(results,[{**context,"result":"UNKNOWN_FINAL_STATE","reason":"Native helper did not return a usable result"}])
                 self.assertIsNone(w.process)
                 self.assertIsNone(w.job_context)
@@ -208,8 +209,58 @@ class BridgeProof(unittest.TestCase):
             self.assertIn("deadline",results[0]["reason"])
             self.assertEqual(w.receipts.list()[0]["result"],"UNKNOWN_FINAL_STATE")
             # A late completion must not replace or replay the timed-out action.
-            w.on_result(helper,None,None)
+            w.finish_result(helper,"",False)
             self.assertEqual(len(results),1)
+
+    def test_helper_flood_is_bounded_before_collection(self):
+        with tempfile.TemporaryDirectory() as d:
+            w=ManagerWindow.__new__(ManagerWindow)
+            w.closed=False;w.process=None;w.job=None;w.job_context=None
+            w.helper_max_bytes=8192
+            w.job_deadline_ms=3000
+            w.receipts=ReceiptJournal(Path(d)/"receipts.sqlite3")
+            context={"id":"flood","target":"unit-a","operation":"stop"}
+            loop=GLib.MainLoop()
+            results=[]
+            w.native_reply=lambda value:(results.append(value),loop.quit())
+            w.start_job([sys.executable,"-c","import os,time;os.write(1,b'x'*1048576);time.sleep(30)"],"action",context)
+            helper=w.process
+            reader=w.job_reader
+            timer=GLib.timeout_add_seconds(5,lambda:(loop.quit(),False)[1])
+            loop.run()
+            GLib.source_remove(timer)
+            helper.wait(None)
+            self.assertIsNone(w.process)
+            self.assertIsNone(w.job_reader)
+            self.assertEqual(len(reader["bytes"]),0)
+            self.assertEqual(len(results),1)
+            self.assertEqual(results[0]["result"],"UNKNOWN_FINAL_STATE")
+            self.assertEqual(w.receipts.list()[0]["result"],"UNKNOWN_FINAL_STATE")
+            self.assertIn("usable result",results[0]["reason"])
+
+    def test_native_refresh_expiry_and_duplicates_invalidate_actions(self):
+        w=ManagerWindow.__new__(ManagerWindow)
+        w.backend="linux";w.instance="fixture";w.closed=False
+        w.native_targets=set();w.native_revisions={}
+        received=[];w.deliver=received.append
+        def send(clock,boot="b",generation="b"):
+            data={"schema":"manager.desktop.view.v1",
+                "source":{"host":{"id":"h","generation":generation},"transport":{"kind":"LINUX_NATIVE"}},
+                "nativeSample":{"boot":boot,"clock":str(clock)},
+                "pages":{"Processes":{"rows":[{"nativeTarget":"process:fixture","nativeRevision":"revision"}]}}}
+            p=FakeProcess("",True)
+            w.process=p;w.job="refresh";w.job_context=None
+            w.finish_result(p,json.dumps(data),True)
+        stamp=time.monotonic_ns()
+        send(stamp)
+        self.assertIsNotNone(received[-1]);self.assertEqual(w.native_targets,{"process:fixture"})
+        for value in (stamp,stamp-1,stamp-40_000_000_000,stamp+40_000_000_000):
+            send(value)
+            self.assertIsNone(received[-1]);self.assertFalse(w.native_targets);self.assertFalse(w.native_revisions)
+        send(time.monotonic_ns(),boot="other")
+        self.assertIsNone(received[-1])
+        send(time.monotonic_ns())
+        self.assertIsNotNone(received[-1])
 
     def test_final_receipt_precedes_client_delivery(self):
         with tempfile.TemporaryDirectory() as d:
