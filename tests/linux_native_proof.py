@@ -96,6 +96,25 @@ class NativeProof(unittest.TestCase):
         with patch.object(native,"proc_stat",side_effect=[a,{**a,"start":2}]),patch.object(native,"kv",return_value={}):
             self.assertEqual(native.thread_observations(1,1,["42"]),[])
 
+    def test_bounded_command_output_and_deadline(self):
+        with patch.object(native,"MAX_TEXT",1024):
+            self.assertEqual(native.command([sys.executable,"-c","print('ok')"]),"ok\n")
+            self.assertIsNone(native.command([sys.executable,"-c","print('x'*2048)"]))
+            self.assertIsNone(native.command([sys.executable,"-c","import time;time.sleep(2)"],timeout=.1))
+
+    def test_service_history_keeps_boot_and_invocation_separate(self):
+        b=native.boot().replace("-","")
+        events=[{"_BOOT_ID":b,"__CURSOR":"cursor-1","__REALTIME_TIMESTAMP":"9007199254740993","_SYSTEMD_INVOCATION_ID":"older"},
+                {"_BOOT_ID":"different","__CURSOR":"cursor-2"},
+                {"_BOOT_ID":b,"__CURSOR":"cursor-3","_SYSTEMD_INVOCATION_ID":["invalid"]}]
+        with patch.object(native,"command",return_value="\n".join(json.dumps(e) for e in events)) as call:
+            history=native.service_history("user","fixture.service")
+        self.assertIn("--user-unit=fixture.service",call.call_args.args[0])
+        self.assertEqual(len(history["rows"]),2)
+        self.assertEqual(history["rows"][0]["values"]["Realtime (µs)"],"9007199254740993")
+        self.assertEqual(history["rows"][0]["values"]["Invocation"],"older")
+        self.assertIsNone(history["rows"][1]["values"]["Invocation"])
+
     def test_stale_target_and_invalid_scope(self):
         s=native.proc_stat(os.getpid())
         wrong=f"process:{native.boot()}:{os.getpid()}:{s['start']+1}"

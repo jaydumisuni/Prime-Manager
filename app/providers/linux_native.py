@@ -158,16 +158,30 @@ def process(pid, b, accounts):
     return a
 
 def command(args, timeout=2):
-    # Fixed internal call sites, never user-supplied command strings.
+    # Fixed internal call sites. Bound bytes while collecting, not afterward.
+    deadline=time.monotonic()+timeout
+    child=None
     try:
-        result = subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                stderr=subprocess.DEVNULL, timeout=timeout, check=False,
-                                env={**os.environ, "LC_ALL":"C", "SYSTEMD_COLORS":"0", "SYSTEMD_PAGER":""})
-        if result.returncode != 0 or len(result.stdout) > MAX_TEXT:
-            return None
-        return result.stdout.decode("utf-8", "replace")
-    except (OSError, subprocess.TimeoutExpired):
+        child=subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
+                               stderr=subprocess.DEVNULL,
+                               env={**os.environ,"LC_ALL":"C","SYSTEMD_COLORS":"0","SYSTEMD_PAGER":""})
+        data=bytearray()
+        while True:
+            left=deadline-time.monotonic()
+            if left<=0 or not select.select([child.stdout],[],[],left)[0]:
+                return None
+            chunk=os.read(child.stdout.fileno(),min(65536,MAX_TEXT-len(data)+1))
+            if not chunk:break
+            if len(data)+len(chunk)>MAX_TEXT:return None
+            data.extend(chunk)
+        if child.wait(timeout=max(0,deadline-time.monotonic()))!=0:return None
+        return data.decode("utf-8","replace")
+    except (OSError,subprocess.TimeoutExpired):
         return None
+    finally:
+        if child is not None:
+            if child.poll() is None:child.kill();child.wait()
+            child.stdout.close()
 
 UNIT_FIELDS=("Id","LoadState","ActiveState","SubState","InvocationID","FragmentPath","DropInPaths",
              "NeedDaemonReload","UnitFileState","MainPID","NRestarts","Result","Requires","Wants","After","Type",
@@ -180,10 +194,10 @@ def unit_prefix(scope):
         raise ValueError("Unsupported service scope")
     return ["systemctl",*(["--user"] if scope=="user" else []),"--no-pager","--no-ask-password"]
 
-def unit_records(scope,names):
+def unit_records(scope,names,fields=UNIT_FIELDS):
     if not names:
         return {}
-    raw=command(unit_prefix(scope)+["show","--property="+",".join(UNIT_FIELDS),"--",*names],timeout=3)
+    raw=command(unit_prefix(scope)+["show","--property="+",".join(fields),"--",*names],timeout=3)
     result={}
     for block in (raw or "").split("\n\n"):
         values=dict(line.split("=",1) for line in block.splitlines() if "=" in line)
@@ -405,20 +419,65 @@ def resource_action(target,property_name,value):
     except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
         return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "UNAVAILABLE","reason":str(exc)}
 
+SERVICE_DETAIL_FIELDS=("Id","User","Group","DynamicUser","Type","ExecMainCode","ExecMainStatus",
+    "ExecMainStartTimestampMonotonic","ExecMainExitTimestampMonotonic","ActiveEnterTimestampMonotonic",
+    "InactiveEnterTimestampMonotonic","TriggeredBy","Triggers","PartOf","BindsTo","Before","Requisite",
+    "Conflicts","RequiredBy","WantedBy","CPUUsageNSec","MemoryCurrent","MemoryPeak","TasksCurrent",
+    "IOReadBytes","IOWriteBytes","OOMPolicy","OOMScoreAdjust","NRestarts","Result","InvocationID")
+
+def service_history(scope,name):
+    # Selected service only, current boot only. No invocation attribution
+    # inferred from a unit name; each event retains its own source identifier.
+    unit_flag="--user-unit=" if scope=="user" else "--unit="
+    args=["journalctl","--no-pager","--quiet","--boot","--lines=64","--output=json",
+          "--output-fields=MESSAGE_ID,PRIORITY,_SYSTEMD_INVOCATION_ID",unit_flag+name]
+    if scope=="user":args.insert(1,"--user")
+    raw=command(args,timeout=3)
+    rows=[]
+    for line in (raw or "").splitlines()[:64]:
+        try:event=json.loads(line)
+        except (ValueError,TypeError):continue
+        if not isinstance(event,dict) or event.get("_BOOT_ID")!=(boot() or "").replace("-",""):continue
+        cursor=event.get("__CURSOR")
+        if not isinstance(cursor,str) or not cursor or len(cursor)>4096:continue
+        def field(k):
+            value=event.get(k)
+            return value if isinstance(value,str) and len(value)<=4096 else None
+        rows.append({"id":cursor,"values":{"Realtime (µs)":field("__REALTIME_TIMESTAMP"),
+                     "Boot monotonic (µs)":field("__MONOTONIC_TIMESTAMP"),"Invocation":field("_SYSTEMD_INVOCATION_ID"),
+                     "Message ID":field("MESSAGE_ID"),"Priority":field("PRIORITY")}})
+    return {"title":"Activation history","state":"PARTIAL" if rows else "UNAVAILABLE",
+            "reason":"Bounded journal metadata, current boot, selected unit; not a complete activation or crash history",
+            "columns":["Realtime (µs)","Boot monotonic (µs)","Invocation","Message ID","Priority"],"rows":rows}
+
 def service_detail(target):
     scope,name=parse_unit(target)
     current=unit_records(scope,[name]).get(name,{})
     if unit_token(scope,current)!=target:
         return {"target":target,"state":"UNAVAILABLE","reason":"Service changed","sections":[]}
     local, choices=group_facts(current)
-    return {"target":target,"state":"PARTIAL","observed":utc(),"sections":[
+    extra=unit_records(scope,[name],SERVICE_DETAIL_FIELDS).get(name,{})
+    if extra.get("InvocationID")!=current.get("InvocationID"):extra={}
+    history=service_history(scope,name)
+    sections=[
         {"title":"Runtime duration","state":"PARTIAL" if current.get("RuntimeMaxUSec") else "UNAVAILABLE",
          "reason":"Existing runtime duration is observable; live mutation is not supported by this systemd resource adapter",
          "facts":{"Service runtime limit":current.get("RuntimeMaxUSec")}},
         {"title":"Local cgroup constraints","state":"PARTIAL" if local else "UNAVAILABLE","reason":"Local kernel values; ancestor constraints may be stronger","facts":local},
         {"title":"Service definition and activation","state":"PARTIAL","reason":"systemd reported properties","facts":current},
-        {"title":"Dependencies / failure graph","state":"PARTIAL","reason":"Reported dependencies, not inferred failure causality",
-         "facts":{k:current.get(k) for k in ("Requires","Wants","After","Result")}}]}
+        {"title":"Dependencies / failure graph","state":"PARTIAL","reason":"Reported dependency edges, not inferred failure causality",
+         "facts":{k:current.get(k) for k in ("Requires","Wants","After","Result")}|{k:extra[k] for k in ("Before","PartOf","BindsTo","Requisite","Conflicts","RequiredBy","WantedBy","TriggeredBy","Triggers") if k in extra}},
+        {"title":"Activation and exit accounting","state":"PARTIAL" if extra else "UNAVAILABLE",
+         "reason":"Selected systemd activation; native exit code/status, monotonic timestamps and restart count; not inferred process history",
+         "facts":{k:extra[k] for k in ("InvocationID","Type","ExecMainCode","ExecMainStatus","ExecMainStartTimestampMonotonic","ExecMainExitTimestampMonotonic","ActiveEnterTimestampMonotonic","InactiveEnterTimestampMonotonic","NRestarts","Result","OOMPolicy","OOMScoreAdjust") if k in extra}},
+        {"title":"Resource attribution","state":"PARTIAL" if extra else "UNAVAILABLE",
+         "reason":"Systemd accounting for the selected service; not exclusive application ownership or startup-only cost",
+         "facts":{k:extra[k] for k in ("CPUUsageNSec","MemoryCurrent","MemoryPeak","TasksCurrent","IOReadBytes","IOWriteBytes","User","Group","DynamicUser") if k in extra and extra[k] not in ("","[not set]","18446744073709551615")}},
+        history]
+    after=unit_records(scope,[name]).get(name,{})
+    if unit_token(scope,after)!=target:
+        return {"target":target,"state":"UNAVAILABLE","reason":"Service changed during inspection","sections":[]}
+    return {"target":target,"state":"PARTIAL","observed":utc(),"sections":sections}
 
 def service_action(target,operation):
     verbs={"start-service":"start","stop-service":"stop","restart-service":"restart",
