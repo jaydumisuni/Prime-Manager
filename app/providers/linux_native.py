@@ -469,11 +469,27 @@ def runtime_readback(scope,name):
     match=re.fullmatch(r"t ([0-9]{1,20})\s*",raw or "")
     return match[1] if match and int(match[1])<2**64 else None
 
-def runtime_basis(values):
-    # The Manager drop-in is the intended change. Every other observed
-    # definition component must remain unchanged.
-    rest=[p for p in values.get("DropInPaths","").split() if Path(p).name!=RUNTIME_DROPIN]
+def runtime_dropin_path(scope,name):
+    if scope=="system":root=Path("/run/systemd/system")
+    elif scope=="user":root=Path(os.environ.get("XDG_RUNTIME_DIR",f"/run/user/{os.getuid()}"))/"systemd/user"
+    else:raise ValueError("Unsupported service scope")
+    if not root.is_absolute() or not UNIT_NAME.fullmatch(name):raise ValueError("Invalid runtime definition location")
+    return root/(name+".d")/RUNTIME_DROPIN
+
+def runtime_basis(values,managed_path):
+    # Exclude only this unit's exact temporary definition, not inherited
+    # drop-ins or persistent files with the same basename.
+    rest=[p for p in values.get("DropInPaths","").split() if Path(p)!=managed_path]
     return unit_definition_revision({**values,"DropInPaths":" ".join(rest)})
+
+def runtime_override_owned(values,managed_path):
+    paths=[Path(p) for p in values.get("DropInPaths","").split()]
+    if any(p.name==RUNTIME_DROPIN and p!=managed_path for p in paths):return False
+    if managed_path.is_symlink() or managed_path.parent.is_symlink():return False
+    if not managed_path.exists():return managed_path not in paths
+    if managed_path not in paths or not managed_path.is_file():return False
+    content=read(managed_path,4096)
+    return bool(content and re.fullmatch(re.escape(RUNTIME_HEADER)+r"\n\[Service\]\nRuntimeMaxSec=(?:infinity|[1-9][0-9]{0,12}s)",content))
 
 def runtime_duration_action(target,value):
     result={"id":str(uuid.uuid4()),"target":target,"operation":"set-resource","property":"RuntimeMaxSec",
@@ -488,14 +504,11 @@ def runtime_duration_action(target,value):
         previous=runtime_readback(scope,name)
         if previous is None:return {**result,"reason":"Exact native runtime-duration readback unavailable"}
         result["before"]=previous
-        basis=runtime_basis(before)
+        managed_path=runtime_dropin_path(scope,name)
+        basis=runtime_basis(before,managed_path)
         if basis is None:return {**result,"reason":"Service definition unavailable"}
-        # Do not replace an unrelated override using our reserved filename.
-        for path in before.get("DropInPaths","").split():
-            if Path(path).name==RUNTIME_DROPIN:
-                content=read(path,4096)
-                if not content or not re.fullmatch(re.escape(RUNTIME_HEADER)+r"\n\[Service\]\nRuntimeMaxSec=(?:infinity|[1-9][0-9]{0,12}s)",content):
-                    return {**result,"reason":"Existing runtime override is not Manager's typed duration file"}
+        if not runtime_override_owned(before,managed_path):
+            return {**result,"reason":"Existing runtime override location or contents do not match Manager's typed duration file"}
         if unit_token(scope,unit_records(scope,[name]).get(name,{}))!=target:
             return {**result,"reason":"Service changed before definition edit"}
         submitted=True
@@ -506,12 +519,12 @@ def runtime_duration_action(target,value):
         readback=runtime_readback(scope,name)
         final=unit_records(scope,[name]).get(name,{})
         verified=(reply.returncode==0 and after.get("Id")==name and after.get("NeedDaemonReload")=="no" and
-            runtime_basis(after)==basis and after.get("InvocationID")==before.get("InvocationID") and
+            runtime_basis(after,managed_path)==basis and after.get("InvocationID")==before.get("InvocationID") and
             after.get("ActiveState")==before.get("ActiveState") and
-            any(Path(p).name==RUNTIME_DROPIN for p in after.get("DropInPaths","").split()) and
+            str(managed_path) in after.get("DropInPaths","").split() and runtime_override_owned(after,managed_path) and
             readback==expected and unit_token(scope,after) is not None and unit_token(scope,final)==unit_token(scope,after))
         return {**result,"result":"SUCCESS" if verified else "UNKNOWN_FINAL_STATE",
-                "reason":"Runtime definition limit observed; no restart requested; enforcement qualified on next activation" if verified else "Runtime definition edit or exact readback not confirmed",
+                "reason":"Runtime definition limit observed; no restart requested; effect applies subject to systemd activation semantics" if verified else "Runtime definition edit or exact readback not confirmed",
                 "readback":readback,"scope":"RUNTIME_DEFINITION_MICROSECONDS","observed":utc()}
     except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
         return {**result,"result":"UNKNOWN_FINAL_STATE" if submitted else "UNAVAILABLE","reason":str(exc)}

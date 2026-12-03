@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 import uuid
 
@@ -31,6 +32,24 @@ class ResourceContract(unittest.TestCase):
         self.assertEqual(native.runtime_request("max"),("infinity","18446744073709551615"))
         for value in ("0","-1","1.5","1s","1;false","99999999999999"):
             with self.assertRaises(ValueError):native.runtime_request(value)
+
+    def test_runtime_override_ownership(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); managed=root/"fixture.service.d"/native.RUNTIME_DROPIN
+            managed.parent.mkdir()
+            values={"DropInPaths":""}
+            self.assertTrue(native.runtime_override_owned(values,managed))
+            managed.write_text("[Service]\nExecStart=/usr/bin/false\n")
+            self.assertFalse(native.runtime_override_owned(values,managed))
+            values["DropInPaths"]=str(managed)
+            self.assertFalse(native.runtime_override_owned(values,managed))
+            managed.write_text(native.RUNTIME_HEADER+"\n[Service]\nRuntimeMaxSec=3s\n")
+            self.assertTrue(native.runtime_override_owned(values,managed))
+            inherited=root/"service.d"/native.RUNTIME_DROPIN
+            self.assertFalse(native.runtime_override_owned({"DropInPaths":str(inherited)},managed))
+            managed.unlink()
+            managed.symlink_to(inherited)
+            self.assertFalse(native.runtime_override_owned(values,managed))
 
     def test_kernel_readback_not_command_success(self):
         self.assertTrue(native.resource_matches("CPUQuota",25,"25000 100000"))
